@@ -1,0 +1,78 @@
+# Aero Ótica — o que é provisório nos dois modelos
+
+*Frieren, 27/11. Tudo abaixo sai ou muda quando chegar o material da cliente (tarefa 78a67e38) ou a decisão dos sócios. No código, cada item tem um comentário `PROVISÓRIO`, `[EXEMPLO]`, `A CONFIRMAR`, `FALTA DADO` ou `REVISAR COM ADVOGADO` no lugar em que aparece.*
+
+## 1. Visual
+| Item | Onde | Situação |
+|---|---|---|
+| Fonte do nome e dos títulos: **Cormorant** (Google Fonts, SIL OFL, auto-hospedada em `assets/fonts/`) | todas as páginas | provisória até chegar a letra do Instagram da cliente. Troquei da Cormorant Garamond porque o acento circunflexo dela sai fora do lugar ("você", "Goiânia") |
+| Fonte do texto: Outfit (SIL OFL, auto-hospedada) | todas as páginas | pode ficar |
+| Favicon com a letra "A" | todas as páginas | provisório (sem logo, por decisão da call) |
+
+## 2. Fotos (todas de exemplo, visíveis com a etiqueta "Exemplo" ou "Foto de exemplo")
+Licença: **Licença Unsplash** (uso comercial liberado, sem atribuição obrigatória; não pode revender a foto solta). Todas são fotos de produto ou de vitrine, **sem pessoa identificável**. Troquei duas candidatas que mostravam marca de grife na lente ou na haste. Os arquivos foram recortados e comprimidos em WebP (480 e 800 px; produto de 3 a 28 KB).
+
+| Chave | Produto / uso | Arquivos | Origem |
+|---|---|---|---|
+| p01 | Armação acetato redonda | assets/img/produtos/p01-480/-800.webp e p01-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/nq0g2tHBcXs |
+| p02 | Armação metal retangular fina | assets/img/produtos/p02-480/-800.webp e p02-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/-CqbjEPj6Q8 |
+| p03 | Armação acetato gatinho | assets/img/produtos/p03-480/-800.webp e p03-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/PnsfHpDrY5o |
+| p04 | Armação acetato quadrada | assets/img/produtos/p04-480/-800.webp e p04-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/ZvvahuKRGNY |
+| p05 | Solar aviador metal | assets/img/produtos/p05-480/-800.webp e p05-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/MivM1hirbUI |
+| p06 | Solar acetato quadrado | assets/img/produtos/p06-480/-800.webp e p06-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/e9uWKA9-CFE |
+| p07 | Solar redondo fino | assets/img/produtos/p07-480/-800.webp e p07-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/tUyg4nIQHPk |
+| p08 | Solar gatinho oversized | assets/img/produtos/p08-480/-800.webp e p08-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/FlP6C5pkMKs |
+| p09 | Armação acetato transparente | assets/img/produtos/p09-480/-800.webp e p09-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/Nf8XWr9JYvk |
+| p10 | Armação metal oval | assets/img/produtos/p10-480/-800.webp e p10-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/2wBcRIWGVM8 |
+| p11 | Solar retangular escuro | assets/img/produtos/p11-480/-800.webp e p11-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/n55O2wvZ2FY |
+| p12 | Solar hexagonal dourado | assets/img/produtos/p12-480/-800.webp e p12-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/vyioP91iSC8 |
+| p13 | Armação acetato tartaruga | assets/img/produtos/p13-480/-800.webp e p13-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/MKWbky2oLOs |
+| p14 | Armação metal redonda fina | assets/img/produtos/p14-480/-800.webp e p14-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/62rTkfxLTDg |
+| p15 | Armação acetato retangular | assets/img/produtos/p15-480/-800.webp e p15-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/H1p0T8Wkjb4 |
+| p16 | Solar quadrado fumê | assets/img/produtos/p16-480/-800.webp e p16-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/lSl94SZHRgA |
+| p17 | Solar redondo acetato | assets/img/produtos/p17-480/-800.webp e p17-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/ODhxNCO8XHY |
+| p18 | Armação metal aviador | assets/img/produtos/p18-480/-800.webp e p18-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/arWoSRonAk0 |
+| p19 | Solar gatinho metal | assets/img/produtos/p19-480/-800.webp e p19-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/MihqwlJXx0M |
+| p20 | Armação acetato oval | assets/img/produtos/p20-480/-800.webp e p20-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/0R1ci4Rb9jU |
+| hero | site | assets/img/site/hero-800.webp, hero-1400.webp, og-aero.jpg | https://unsplash.com/photos/Zt99Ho5Hq3s |
+| loja1 | site | assets/img/site/loja1-540.webp, loja1-900.webp | https://unsplash.com/photos/egqZNnzjXng |
+| loja2 | site | assets/img/site/loja2-540.webp, loja2-900.webp | https://unsplash.com/photos/FSWZODFa4u8 |
+
+## 3. Conteúdo de exemplo (`[EXEMPLO]`, aparece marcado na tela)
+- **20 produtos** em `data/produtos.js`: nome, categoria, linha, preço e descrição (textos da Nami, C5). O modelo-500 usa os 12 primeiros.
+- Descrição de cada peça: "{Formato} com acabamento leve, para o dia a dia."
+- **Faixas de preço do filtro** (modelo-800): até R$ 200 · R$ 200 a R$ 500 · acima de R$ 500.
+- **3 avaliações** de exemplo, assinadas "Cliente". Sem nota nem número de avaliações (o 5,0 e 44 do site atual precisam de conferência no dia).
+- **Grifes**: "Grife 01" a "Grife 05", só como marcador, com o aviso "Nomes de exemplo".
+- **Pagamento** (modelo-800): Pix e cartão só visuais. Nada é cobrado, salvo ou enviado. Os campos do cartão não têm `name` e não entram na mensagem.
+- **Número do pedido**: gerado pelo relógio do navegador, só para a demonstração.
+- **Aviso no rodapé**: "Modelo de demonstração. Fotos, produtos, preços e avaliações são exemplos."
+- **`noindex`** nas páginas dos modelos, para o Google não indexar a demonstração.
+
+## 4. Dados do site atual, A CONFIRMAR com a cliente
+- Endereço: Galeria One, Av. Vitória esquina com Av. Padre Orlando Moraes, s/n, Qd 03, Lt 10, sala 1. Vila Rosa, Goiânia, GO, 74843-640.
+- Horário: segunda a sexta 08:00–18:00, sábado 08:00–12:00, domingo fechado.
+- WhatsApp (62) 99847-2767 (`wa.me/5562998472767`), e-mail contato@aerootica.com.br.
+- Instagram @aerootica: o link aponta para `instagram.com/aerootica`, mas o perfil real não foi conferido (o site atual usa link genérico).
+- "Não realizamos exame de vista. Traga a sua receita." e, na página do produto, "Para usar com lentes de grau, traga a sua receita."
+- "Ver todas no Google" e "Como chegar" abrem a busca da loja no Google Maps (falta o link do perfil).
+- Dados estruturados (JSON-LD `Optician`) com esses dados. `url` e `image` usam aerootica.com.br (domínio final a confirmar).
+
+## 5. Regras provisórias
+- **Frete grátis**: CEP de 74000-000 a 76799-999 (`FRETE_GRATIS` em `modelo-800/js/m800.js`). Fora da faixa: "A calcular", envio pelo correio. Falta a lista real de cidades ou CEPs.
+- **Endereço pelo CEP**: ViaCEP (por JSONP, funciona também por `file://`). Se o CEP não existir ou a consulta falhar, a pessoa preenche à mão.
+- **Data de nascimento**: opcional, mas validada quando preenchida. Telefone e aceite são obrigatórios.
+- **Duas caixas de aceite** (decisão do Pedro Júnior, 27/11): a obrigatória do pedido e a opcional de mensagens.
+- **Carrinho**: guardado no `localStorage` do navegador.
+
+## 6. Textos com "a definir" na tela (FALTA DADO)
+- Privacidade: razão social e CNPJ, prazo de guarda, data da última atualização e, no modelo-800, o nome do meio de pagamento.
+- Entrega e trocas: cidades atendidas, prazos, retirada na loja, prazo e condições de troca, regra de lente sob medida e formas de pagamento.
+- Ficam fora da tela, só em comentário: medidas e material das peças, estoque e prazo, CNPJ no rodapé e o que a loja faz depois do pedido.
+
+## 7. REVISAR COM ADVOGADO (não é parecer jurídico)
+- As duas caixas de aceite, o Aviso de Privacidade, o texto de trocas e devoluções e o uso do nome e do telefone para mensagens de aniversário e datas especiais.
+
+## 8. Outros
+- Crédito "Site feito pela FARLO" no rodapé: falta confirmar se a FARLO quer o crédito.
+- Nenhum preço da FARLO e nenhuma tag de rastreamento nas páginas.
