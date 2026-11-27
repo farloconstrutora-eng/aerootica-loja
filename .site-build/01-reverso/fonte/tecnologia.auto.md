@@ -1,0 +1,14 @@
+# Tecnologia (automático, gerado de digest.json)
+- Stack: next
+- Marcadores de movimento no DOM: nenhum
+- Modo sugerido: rapido (sem GSAP/WebGL; 0 keyframes, 9 regras com transition/animation)
+- Scripts: 8 externos; no <head> sem defer/async (bloqueiam renderização): 0cz1d0mv5g_q7.js; inline: 3
+- Terceiros: nenhum
+- Fontes: Outfit, Outfit Fallback, Cormorant Garamond, Cormorant Garamond Fallback 
+- CSS próprio: 37 KB (ignorados por serem de framework: nenhum); prefers-reduced-motion: sim; lang: pt-BR
+- Imagens: 10 (jpg 8, png 2); sem alt: 0; lazy: 8; srcset: 0; <picture>: 0; SVG inline: 12
+- Vídeos: 0
+- JSON-LD: nenhum
+- Riscos para reconstruir:
+  - 1 iframe(s) (mapa/vídeo/agenda de terceiros)
+- Receita mínima: HTML/CSS/JS puros, sem build; GSAP (+ plugins) hospedado em js/vendor/ só se movimento.md tiver itens de dono 3.
