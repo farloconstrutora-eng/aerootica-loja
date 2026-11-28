@@ -76,3 +76,26 @@ Licença: **Licença Unsplash** (uso comercial liberado, sem atribuição obriga
 ## 8. Outros
 - Crédito "Site feito pela FARLO" no rodapé: falta confirmar se a FARLO quer o crédito.
 - Nenhum preço da FARLO e nenhuma tag de rastreamento nas páginas.
+
+## 9. Demonstração v2 (28/11): pagamento visual e painel da loja
+*Pedido do Pedro (sócio), call interna de 27/11. A demonstração de segunda é só o `modelo-800/`; o `modelo-500/` ficou no repositório, mas nada aponta para ele.*
+
+| Item | Onde | Situação |
+|---|---|---|
+| **Pix de demonstração**: QR Code FALSO desenhado na hora (SVG com a faixa "EXEMPLO"), código "copia e cola" `PIX-EXEMPLO-AEROOTICA-…-NAO-E-UM-CODIGO-REAL`, validade de 15 minutos e o botão "Simular: o cliente pagou" | `checkout.html`, `js/m800.js` | [EXEMPLO]. Na versão real, a cobrança vem do meio de pagamento (Asaas ou Mercado Pago, decisão dos sócios) e o site confirma sozinho |
+| **Cartão em 1x a 6x**: parcela = total ÷ n, sem juros | checkout | [EXEMPLO]. Juros, taxas e o parcelamento aceito: FALTA DADO |
+| Tela "Pagamento concluído" e o número do pedido | checkout | [EXEMPLO]. A mensagem do WhatsApp segue o modelo da Nami (M8.6), com "(pago)" depois da forma de pagamento |
+| **Painel da loja** (`painel.html`): entrada sem login ("Entrar (demonstração)"), 8 pedidos com nomes, telefones `(62) 90000-00xx` e endereços FICTÍCIOS, status (pago, separado, enviado, entregue) guardado no `localStorage`, "Exportar clientes" baixa um CSV de exemplo | `painel.html`, `js/painel.js` | [EXEMPLO]. Na versão real: login da administradora e pedidos gravados pelo site quando o pagamento é aprovado |
+| O pedido feito na demonstração aparece no topo do painel; "Limpar pedidos da demonstração" apaga esses pedidos | painel | só no navegador de quem testa |
+| O botão flutuante do WhatsApp não aparece no checkout, para não cobrir o Pix | CSS | decisão de layout |
+
+**Textos novos escritos por mim** (botões, títulos do painel, status), no tom da Nami. [REVISAR] as frases longas:
+- [REVISAR] "Na próxima tela aparecem o QR Code e o código para copiar."
+- [REVISAR] "Abra o app do seu banco, escolha Pix e leia o QR Code ou cole o código."
+- [REVISAR] "Demonstração: o QR Code e o código são de exemplo e nenhum pagamento é feito. Na loja real, o site confirma sozinho quando o Pix cai."
+- [REVISAR] "Aqui a loja vê os pedidos, organiza as entregas e fala com quem comprou."
+- [REVISAR] "Demonstração: não há login de verdade. Na versão final, só a administradora entra, com senha."
+- [REVISAR] "Pedidos de exemplo, com nomes e endereços fictícios. O pedido feito agora na loja aparece no topo."
+- [REVISAR] "Na demonstração, o status fica guardado só neste navegador."
+- [REVISAR] A mensagem que a loja manda ao comprador pelo painel: "Olá, {nome}! Aqui é da Aero Ótica, sobre o seu pedido nº {número}."
+- Curtos: Painel, Pague com Pix, Copiar, Código copiado., Simular: o cliente pagou, Pagamento concluído, Ir para o pagamento, Pagar com cartão (demonstração), Parcelas, Entrar no painel, Entrar (demonstração), Pedidos, Exportar clientes (CSV), Limpar pedidos da demonstração, Status do pedido, Pago, Separado, Enviado, Entregue, Vendido (exemplo), Chamar no WhatsApp, Ver no painel da loja.
