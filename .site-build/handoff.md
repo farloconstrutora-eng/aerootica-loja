@@ -11,6 +11,7 @@
 - CALL DE VENDA 27/11 (D:\FARLO\Reuniões\2026-11-27-call-venda-aero-otica) SOBREPÕE a base visual do site atual: sem logo, só o nome "Aero Ótica" na letra do Instagram dela; branco, cinza e preto; página branca, itens em preto, cor só nos produtos e ícones (WhatsApp verde); leve e moderno. O creme/dourado da spec 01-reverso NÃO vale mais; da spec valem estrutura, conteúdo e pontos fracos.
 - Loja online; pedido chega no WhatsApp da dona com produto, endereço e telefone; telefone obrigatório e data de nascimento (com aceite LGPD). Entrega grátis em Goiânia e região; fora, correio.
 - 3D fica para depois.
+- Pagamento (Pedro, 27/11): checkout dentro do site com Pix E cartão de crédito com parcelamento; depois o pedido vai ao WhatsApp da dona. Exige gateway (Asaas ou Mercado Pago, conta no CNPJ dela) e função de servidor (equipe do Alexandre Júnior). Leitura de comprovante por IA descartada (não prova pagamento).
 - Dois modelos para 30/11: R$ 500 (simples) e R$ 800 (com adicionais). Tarefa do painel 541f7a6c.
 
 ## Pendências do cliente / briefing
