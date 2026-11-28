@@ -118,3 +118,22 @@ Licença: **Licença Unsplash** (uso comercial liberado, sem atribuição obriga
 - [REVISAR] Mensagens de erro do cartão: "Informe o número do cartão, de 13 a 19 números.", "Informe a validade como MM/AA, com mês de 01 a 12.", "Informe o código de 3 ou 4 números.", "Informe o nome como está no cartão."
 - Curtos: Previsão de entrega, Entrega até dd/mm, Prazo vencido, Atrasado, No prazo, A entregar, Situação, Prazo de entrega, Data da compra, De, Até, Buscar, Limpar filtros, Início, Histórico, Atrasados, Compra, 3 ou 4 números, no verso do cartão., Tema Clássico, Tema Dourado clean, Tema Site atual, Loja.
 
+## 11. Demonstração v4 (28/11): estoque ligado à loja
+*Pedido do Pedro (sócio), rodada 4. Só `modelo-800/`, `assets/` e `data/`.*
+
+| Item | Onde | Situação |
+|---|---|---|
+| **Estoque inicial de exemplo** (3 esgotados: p03, p08, p14; seis com 1 ou 2 unidades) | `data/estoque-exemplo.js` | [EXEMPLO]. FALTA DADO: estoque real da loja |
+| Estoque atual e movimentações (venda online, venda na loja, ajuste; até 20 por produto) | `modelo-800/js/estoque.js`, `localStorage` (`aero800-estoque`, `aero800-movimentos`) | só no navegador da demonstração; na versão final fica no sistema da loja |
+| "Acabando" = 1 ou 2 unidades; limite de 999 por produto | `js/estoque.js` | regra da demonstração |
+| Compra concluída (Pix "o cliente pagou" ou cartão) baixa o estoque; o checkout confere de novo antes de pagar e antes de confirmar o Pix | `js/m800.js` | na versão final, quem garante o estoque é o servidor, no momento do pagamento |
+| "Avise-me pelo WhatsApp" no produto esgotado abre o wa.me da loja com o nome da peça | vitrine e página do produto | — |
+
+**Textos novos escritos por mim** (tom da Nami). [REVISAR] as frases longas:
+- [REVISAR] "Quantas peças tem de cada produto. Quando chega a zero, a loja mostra \"Esgotado\" e não deixa comprar."
+- [REVISAR] "Esta peça esgotou. Fale com a gente e avisamos quando voltar."
+- [REVISAR] "O estoque mudou enquanto você comprava." + "{peça} esgotou e saiu do carrinho." / "{peça}: só temos N em estoque. Ajustamos a quantidade." / "Confira o resumo e continue."
+- [REVISAR] Mensagem do "Avise-me": "Olá! Quero saber quando a peça {nome} voltar ao estoque da Aero Ótica."
+- [REVISAR] "Informe quantas unidades foram vendidas (1 ou mais)." / "Só há N em estoque. Ajuste a quantidade."
+- Curtos: Estoque, Esgotado, Acabando, Em estoque, Unidades, Produtos, Última unidade, Últimas N unidades, Só temos N em estoque., Venda na loja, Registrar venda na loja física, Movimentações, Venda online, Ajuste, Buscar produto, Restaurar estoque de exemplo, Avise-me pelo WhatsApp, Esgotou. Remova este item.
+
