@@ -99,3 +99,22 @@ Licença: **Licença Unsplash** (uso comercial liberado, sem atribuição obriga
 - [REVISAR] "Na demonstração, o status fica guardado só neste navegador."
 - [REVISAR] A mensagem que a loja manda ao comprador pelo painel: "Olá, {nome}! Aqui é da Aero Ótica, sobre o seu pedido nº {número}."
 - Curtos: Painel, Pague com Pix, Copiar, Código copiado., Simular: o cliente pagou, Pagamento concluído, Ir para o pagamento, Pagar com cartão (demonstração), Parcelas, Entrar no painel, Entrar (demonstração), Pedidos, Exportar clientes (CSV), Limpar pedidos da demonstração, Status do pedido, Pago, Separado, Enviado, Entregue, Vendido (exemplo), Chamar no WhatsApp, Ver no painel da loja.
+
+## 10. Demonstração v3 (28/11): temas, previsão de entrega e painel em abas
+*Pedido do Pedro (sócio), rodada 3. Só `modelo-800/` e `assets/`.*
+
+| Item | Onde | Situação |
+|---|---|---|
+| **Três temas** no cabeçalho da loja e do painel: Clássico (branco, cinza e preto), Dourado clean (branco quebrado `#faf8f4`, preto suave `#1f1d1a`, dourado `#c8ab74` nos detalhes e `#7a5c27` em texto pequeno) e Site atual (paleta de `01-reverso/tokens.json`: creme `#f5f3ef`, ink `#1a1a1a`, dourado `#c5a267`, dourado escuro `#7d5f2c`, cabeçalho escuro, botões dourados) | `assets/css/aero.css`, `assets/js/aero.js`, script no `<head>` | escolha guardada no `localStorage` (`aero-tema`) e aplicada antes da pintura. A cliente escolhe um; os outros saem na versão final |
+| **Previsão de entrega**: Goiânia e região (faixa de CEP provisória) = 2 dias úteis; fora = 7 dias úteis; sem contar feriados | `modelo-800/js/m800.js` (`PRAZO_DIAS`) | PROVISÓRIO. FALTA DADO: prazo real da loja e do correio |
+| Pedidos de exemplo do painel: 12, com datas relativas ao dia de hoje (2 atrasados, 7 no prazo, 3 entregues) | `modelo-800/js/painel.js` | [EXEMPLO] |
+| Campos do cartão: máscara e limite (número em grupos de 4, até 19 dígitos; validade MM/AA, mês 01–12, não vencida; código de 3 ou 4 dígitos). Só o formato é conferido | checkout | os campos continuam sem `name`: nada é enviado |
+| No celular (menos de 480 px), o botão "Painel" da loja mostra só o ícone (com nome para leitor de tela), e o do painel vira "Loja", para caber com os três temas | CSS | decisão de layout |
+
+**Textos novos escritos por mim** (tom da Nami). [REVISAR] as frases longas:
+- [REVISAR] "Pedidos agrupados pelo prazo de entrega, do mais próximo para o mais distante."
+- [REVISAR] "Todos os pedidos, do mais novo para o mais antigo, pela data da compra."
+- [REVISAR] "Pedidos de exemplo, com nomes e endereços fictícios. O pedido feito agora na loja entra com a etiqueta \"Novo\"."
+- [REVISAR] Mensagens de erro do cartão: "Informe o número do cartão, de 13 a 19 números.", "Informe a validade como MM/AA, com mês de 01 a 12.", "Informe o código de 3 ou 4 números.", "Informe o nome como está no cartão."
+- Curtos: Previsão de entrega, Entrega até dd/mm, Prazo vencido, Atrasado, No prazo, A entregar, Situação, Prazo de entrega, Data da compra, De, Até, Buscar, Limpar filtros, Início, Histórico, Atrasados, Compra, 3 ou 4 números, no verso do cartão., Tema Clássico, Tema Dourado clean, Tema Site atual, Loja.
+
