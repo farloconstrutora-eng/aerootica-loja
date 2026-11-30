@@ -137,3 +137,22 @@ Licença: **Licença Unsplash** (uso comercial liberado, sem atribuição obriga
 - [REVISAR] "Informe quantas unidades foram vendidas (1 ou mais)." / "Só há N em estoque. Ajuste a quantidade."
 - Curtos: Estoque, Esgotado, Acabando, Em estoque, Unidades, Produtos, Última unidade, Últimas N unidades, Só temos N em estoque., Venda na loja, Registrar venda na loja física, Movimentações, Venda online, Ajuste, Buscar produto, Restaurar estoque de exemplo, Avise-me pelo WhatsApp, Esgotou. Remova este item.
 
+
+## 12. Demonstração v5 (30/11): Entregas, envio com rastreio e Histórico por compra
+*Pedido do Pedro (sócio), rodada 5. Só `modelo-800/`, `assets/` e `data/`.*
+
+| Item | Onde | Situação |
+|---|---|---|
+| Ciclo do pedido Pago → Separado → Enviado (saiu o "Entregue"; pedidos antigos com "entregue" no navegador viram "enviado") | `modelo-800/js/painel.js` | regra da demonstração |
+| "Atrasado" = prazo vencido e ainda não enviado | `js/painel.js` | regra da demonstração |
+| Código de rastreio de exemplo do pedido do Fábio: AA123456785BR | `js/painel.js` | [EXEMPLO] |
+| Rastreio só por link (abre a página dos Correios em nova aba). Acompanhar o andamento automático exigiria a API dos Correios (contrato e credencial) e um servidor | `js/painel.js`, `localStorage` (`aero800-rastreio`) | decisão da demonstração |
+| "Entrega local" (sem campo de rastreio) = pedido com frete grátis, Goiânia e região | `js/painel.js` | FALTA DADO: confirmar com a loja a área de entrega própria |
+| Selo vermelho de alerta (#b42318, texto branco) é a única cor de alerta, igual nos 3 temas | `assets/css/aero.css` | — |
+
+**Textos novos escritos por mim** (tom da Nami). [REVISAR] as frases longas:
+- [REVISAR] "Pedidos que você precisa entregar, organizados pela data limite de entrega."
+- [REVISAR] "Todos os pedidos, agrupados pelo dia da compra, do mais novo para o mais antigo."
+- [REVISAR] "2 letras, 9 números e 2 letras. Dá para informar depois."
+- [REVISAR] "O código tem 13 caracteres, como AA123456789BR."
+- Curtos: Entregas, A enviar, Enviado, N atrasados, N para hoje, N nos próximos dias, Ordem: mais próximo primeiro, Ordem: mais distante primeiro, Comprado em, Compras de {dia}, dd/mm · N pedidos, Envio, Código de rastreio dos Correios (opcional), Rastrear nos Correios, Entrega local, feita pela loja, Sem código de rastreio, Informar código, Trocar código, Marcar como enviado, Salvar código, Cancelar.
