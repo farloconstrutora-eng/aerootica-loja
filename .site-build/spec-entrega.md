@@ -63,7 +63,7 @@ Contrato com o back-end: `docs/contrato-api.md`. Porta única para dados: `asset
 | Aba Histórico (igual à demo v5) | `admin.pedidos` | filtros por status e período, busca |
 | Detalhe do pedido (modal) | `admin.pedido`, `admin.atualizarPedido` | avançar status; rastreio obrigatório só para "Enviado" em correio; cancelar com confirmação; WhatsApp do comprador |
 | Aba **Produtos** (substitui a aba Estoque) | `admin.produtos`, criar, salvar, apagar, fotos, `ajustarEstoque` | lista com busca e filtro ativo/inativo/esgotado/acabando; formulário criar/editar (nome, categoria, linha, marca, preço, descrição, estoque, ativo); fotos com envio e remoção (espaço de imagem quando não tem); "Vendi na loja" (−1) e "Entrada"; apagar com confirmação |
-| Aba **Clientes** | `admin.clientes`, `admin.cliente` | lista com busca (nome, e-mail, telefone), pedidos e total gasto; detalhe com dados (CPF mascarado) e pedidos; WhatsApp do cliente |
+| Aba **Clientes** | `admin.clientes`, `admin.cliente` | lista com busca (nome, e-mail, telefone), pedidos e total gasto; detalhe com dados (sem CPF) e pedidos; WhatsApp do cliente |
 | Aba **Notificações** | `admin.notificacoes`, `resumoNotificacoes` (a cada 30 s), `marcarLida`, `marcarTodasLidas` | número de não lidas na aba e no título da página; lista com "abrir pedido"; vazio |
 | Sair | `auth.logout` | volta para a loja |
 
@@ -79,7 +79,7 @@ Componente único, no lugar de toda `<img>` de foto (produto, galeria, hero, loj
 - Fundo de uma cor só (cinza claro do tema), texto centralizado, sem ícone de foto quebrada, mesma proporção da imagem que vai entrar,
   para nada pular quando a foto chegar (CLS 0).
 - Produto com `fotos` vazio usa o componente; com foto, `<img>` normal com `width`/`height` e `loading="lazy"`.
-- Proporções: produto 4:5 (cartão e galeria), hero 16:9 no computador e 4:5 no celular, loja 3:2, categoria 1:1. Conferir com as imagens da demo.
+- Proporções (as molduras da demo v5, que são o tamanho real das fotos; decidido na revisão da FARLO-52): produto 4:5 (cartão e galeria), hero 4:5 no computador e 5:4 no celular, loja 4:5, categoria 4:5.
 - As fotos de exemplo (Unsplash) saem do repo junto com `.site-build/provisorios.md` §2 atualizado.
 
 ## 5. Textos (Nami)

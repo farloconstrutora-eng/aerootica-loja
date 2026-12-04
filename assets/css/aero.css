@@ -944,7 +944,8 @@ html[data-theme="atual"] .stat--alert .stat__n { color: #b42318; }
 /* O texto do espaço de imagem não herda o sublinhado do link do cartão */
 .card__media a, .cart-item__img { text-decoration: none; color: inherit; }/* Miniaturas: o mesmo tamanho das fotos que entravam ali */
 .cart-item__img > .ph-img { width: 72px; height: 90px; }
-.summary__img > .ph-img, .srow__img > .ph-img { width: 56px; height: 70px; border-radius: var(--radius); }/* Topo: o lugar do "Entrar" fica guardado até a conta responder (sem salto); sem JS ele não aparece */
+.summary__img > .ph-img, .srow__img > .ph-img { width: 56px; height: 70px; border-radius: var(--radius); }
+/* Topo: o lugar do "Entrar" fica guardado até a conta responder (sem salto); sem JS ele não aparece */
 .header-conta.is-wait { visibility: hidden; }
 html:not(.js) .header-conta, html:not(.js) .pdp__sk { display: none; }
 @media (min-width: 480px) { .header-conta { min-width: 9.75rem; } }
