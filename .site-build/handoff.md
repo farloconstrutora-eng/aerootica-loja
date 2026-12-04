@@ -25,3 +25,12 @@
 
 ## Comercial
 - Pagamento 50% no início e 50% na publicação; domínio no nome da cliente; Pixel/GA4 só se ela quiser.
+
+## 2026-12-01 — Fechado
+- Site com loja online + painel de pedidos, R$ 2.000, sinal de R$ 1.000 pago (Alexandre, via Otto). Tarefa 28baebf7.
+- Pendentes: meio de pagamento (5649d5b8) e material da cliente (78a67e38). Back-end (pagamento, pedidos, login) com a equipe do Alexandre Júnior.
+
+## 2026-12-04 — Front de entrega (FARLO-49)
+- Branch `front/entrega` (a partir de `modelos/v1`). Spec: `.site-build/spec-entrega.md`. Contrato: `docs/contrato-api.md`. Dados só por `assets/js/api.js` (modo demo sem `AERO_API_BASE`).
+- Ordem: Nami (textos) + Frieren (espaços de imagem e api.js nas telas) → Frieren loja → conta → painel → Toga → revisão do Pedro Júnior → aprovação do Pedro (sócio) → equipe do Alexandre Júnior.
+- Frieren e Toga não trabalham juntas na branch. Arquivos em LF.

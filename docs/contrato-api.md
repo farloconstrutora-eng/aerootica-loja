@@ -1,0 +1,170 @@
+# Aero Ótica — contrato entre o front e o back-end
+
+Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
+guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
+
+Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe do back-end. Eles não travam o front.
+
+## 1. Regras gerais
+
+- **Formato:** JSON (UTF-8). Datas em ISO 8601 com fuso (`2026-12-04T13:20:00-03:00`).
+- **Dinheiro:** sempre inteiro em **centavos** (`18900` = R$ 189,00). O front só formata.
+- **Preço e estoque valem o que está no servidor.** O front manda só `produtoId` e `quantidade`; o servidor recalcula preço, frete,
+  total e confere o estoque no momento do pedido.
+- **Sessão:** cookie `httpOnly`, `Secure`, `SameSite=Lax`, emitido no login. O front chama tudo com `credentials: "include"`.
+  Recomendação: API num subdomínio do mesmo domínio do site (`api.<dominio-da-cliente>`), para o cookie valer sem `SameSite=None`.
+  CORS liberando só a origem do site, com `Access-Control-Allow-Credentials: true`.
+- **Papéis:** `cliente` e `admin`. Contas `admin`: a da FARLO (e-mail ainda a confirmar pelo Pedro) e a da Daniella (e-mail depois).
+  Todo `/admin/*` responde `401` sem sessão e `403` com sessão de `cliente`. O front esconde o botão Painel, mas quem barra é o servidor.
+- **Lista paginada:** `?pagina=1&porPagina=20` → `{ "itens": [...], "total": 57, "pagina": 1, "porPagina": 20 }`.
+- **Erro:** status HTTP certo e corpo
+  ```json
+  { "erro": { "codigo": "estoque_insuficiente", "mensagem": "Texto que pode ir para a tela.", "campos": { "email": "Já cadastrado." } } }
+  ```
+  `campos` só em erro de validação (`422`). Códigos usados pelo front estão na §9.
+
+## 2. Objetos
+
+### Usuario
+```json
+{ "id": "u_1", "nome": "Maria Souza", "email": "maria@exemplo.com", "telefone": "62999990000",
+  "nascimento": "1990-05-14", "cpf": "12345678909", "papel": "cliente",
+  "endereco": { "cep": "74000000", "rua": "Rua 1", "numero": "100", "complemento": "", "bairro": "Centro", "cidade": "Goiânia", "uf": "GO" },
+  "aceiteLgpdEm": "2026-12-04T13:20:00-03:00", "criadoEm": "2026-12-04T13:20:00-03:00" }
+```
+- `telefone` e `cpf` só com dígitos. `nascimento` e `endereco` podem ser `null`.
+- **A DECIDIR — CPF:** o Asaas pede CPF do comprador para criar a cobrança. Proposta: CPF opcional no cadastro e obrigatório no checkout
+  (o front pede se faltar e salva na conta).
+
+### Produto
+```json
+{ "id": "p01", "nome": "Armação acetato redonda", "categoria": "armacoes", "linha": "propria", "marca": null,
+  "preco": 18900, "descricao": "…", "fotos": [ { "url": "https://…/p01-800.webp", "alt": "…" } ],
+  "estoque": 6, "ativo": true, "criadoEm": "…", "atualizadoEm": "…" }
+```
+- `categoria`: `armacoes` | `sol`. `linha`: `propria` | `grife` (`marca` preenchida quando é grife).
+- `fotos` vazio = o front mostra o espaço de imagem. No público, `estoque` pode vir só como número disponível (0 = esgotado).
+- A rota pública lista só `ativo: true`.
+
+### Pedido
+```json
+{ "id": "o_9f2", "numero": "100231", "criadoEm": "…", "status": "pago",
+  "cliente": { "id": "u_1", "nome": "…", "email": "…", "telefone": "…", "nascimento": "…" },
+  "entrega": { "cep": "…", "rua": "…", "numero": "…", "complemento": "", "bairro": "…", "cidade": "…", "uf": "GO",
+               "tipo": "local", "prazo": "2026-12-08", "rastreio": null },
+  "itens": [ { "produtoId": "p01", "nome": "Armação acetato redonda", "quantidade": 1, "precoUnit": 18900 } ],
+  "subtotal": 18900, "frete": 0, "total": 18900,
+  "pagamento": { "metodo": "pix", "parcelas": 1, "status": "confirmado", "pagoEm": "…" },
+  "historico": [ { "status": "aguardando_pagamento", "em": "…" }, { "status": "pago", "em": "…" } ] }
+```
+- `status` do pedido: `aguardando_pagamento` → `pago` → `separado` → `enviado`. Saídas: `cancelado`, `pagamento_recusado`, `expirado`.
+- `entrega.tipo`: `local` (Goiânia e região, frete grátis) | `correio`. `rastreio` só em `correio`, formato `AA123456789BR`.
+- `pagamento.status`: `pendente` | `confirmado` | `recusado` | `estornado`.
+- **A DECIDIR — frete fora da região:** na demo ele aparece como "a calcular" e é combinado no WhatsApp. Com pagamento online o total
+  precisa ser fechado. Opções: (a) cálculo nos Correios pelo servidor; (b) valor fixo por faixa de CEP; (c) pagar só os produtos e
+  combinar o frete. Enquanto não decidir, `frete: null` = "a combinar" e o front mostra assim.
+
+### Notificacao
+```json
+{ "id": "n_1", "tipo": "pedido_pago", "titulo": "Pedido nº 100231 pago", "texto": "Maria Souza · R$ 189,00 · Pix",
+  "pedidoId": "o_9f2", "criadaEm": "…", "lida": false }
+```
+- `tipo`: `pedido_pago` (obrigatório, criado pelo webhook do Asaas) | `estoque_baixo` (opcional, quando o estoque chega a 1).
+
+## 3. Autenticação — `/auth`
+
+| Método e rota | Corpo | Resposta |
+|---|---|---|
+| `POST /auth/cadastro` | `{ nome, email, senha, telefone, nascimento?, aceiteLgpd: true }` | `201` `Usuario` + cookie |
+| `POST /auth/login` | `{ email, senha }` | `200` `Usuario` + cookie · `401 credenciais_invalidas` |
+| `POST /auth/logout` | — | `204` |
+| `GET /auth/me` | — | `200` `Usuario` · `401 nao_autenticado` |
+| `POST /auth/senha/esqueci` | `{ email }` | `204` sempre (não revela se o e-mail existe) |
+| `POST /auth/senha/redefinir` | `{ token, senha }` | `204` · `400 token_invalido` |
+
+Senha: mínimo 8 caracteres. O e-mail de redefinição leva para `redefinir-senha.html?token=…` (o envio de e-mail é do back-end).
+
+## 4. Conta do comprador — `/conta`
+
+| Método e rota | Corpo | Resposta |
+|---|---|---|
+| `GET /conta` | — | `Usuario` |
+| `PATCH /conta` | campos de `Usuario` (menos `email`, `papel`) | `Usuario` |
+| `GET /conta/pedidos` | `?pagina` | lista de `Pedido` (do mais novo ao mais antigo) |
+| `GET /conta/pedidos/:id` | — | `Pedido` · `404` se não for dele |
+
+## 5. Loja (público)
+
+| Método e rota | Resposta |
+|---|---|
+| `GET /produtos?categoria=&linha=` | `{ itens: Produto[] }` (sem paginação; catálogo pequeno) |
+| `GET /produtos/:id` | `Produto` · `404` |
+| `GET /frete?cep=74000000` | `{ tipo: "local" \| "correio", valor: 0 \| centavos \| null, prazoDias: 2, cidade: "Goiânia", uf: "GO" }` |
+
+Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região, 7 fora.
+
+## 6. Pedido e pagamento (exige login)
+
+| Método e rota | Corpo | Resposta |
+|---|---|---|
+| `POST /pedidos` | `{ itens: [{ produtoId, quantidade }], entrega: { cep, rua, numero, complemento, bairro, cidade, uf }, cpf? }` | `201` `Pedido` em `aguardando_pagamento` · `409 estoque_insuficiente` (com `itens` em falta) |
+| `POST /pedidos/:id/pagamento` | Pix: `{ metodo: "pix" }` | `{ pedido, pix: { qrCodeImagem (base64 PNG), copiaECola, expiraEm } }` |
+| | Cartão: `{ metodo: "cartao", parcelas: 1..6, cartao: { nome, numero, validade: "MM/AA", cvv } }` | `{ pedido }` com `pago` · `402 pagamento_recusado` |
+| `GET /pedidos/:id` | — | `Pedido` (o front consulta a cada 5 s na tela do Pix até sair de `aguardando_pagamento`) |
+
+- O servidor reserva o estoque ao criar o pedido e devolve se o pagamento expirar ou for recusado.
+- **Cartão:** os dados passam pelo servidor só para chegar ao Asaas (`POST /v3/payments` com `creditCard` e `creditCardHolderInfo`).
+  Nunca gravar número nem CVV, nem em log. **A DECIDIR com o back-end:** se preferir não tocar no cartão, o Asaas tem link de pagamento
+  hospedado; aí a resposta traz `{ redirecionarPara: url }` e o front redireciona.
+- Parcelas: até 6x sem juros na demo (**A DECIDIR** com a cliente).
+- **Webhook** `POST /webhooks/asaas` (só servidor): confirma o pagamento, muda o pedido para `pago`, baixa o estoque em definitivo e cria a
+  `Notificacao` `pedido_pago`. Validar o token do webhook.
+- Pós-compra: o front monta a mensagem do WhatsApp da loja com os dados do `Pedido`; o servidor não envia WhatsApp.
+
+## 7. Painel — `/admin` (só `admin`)
+
+| Método e rota | Corpo / filtros | Resposta |
+|---|---|---|
+| `GET /admin/pedidos` | `?status=&busca=&de=&ate=&pagina=` (`busca`: nome, telefone ou número) | lista de `Pedido` |
+| `GET /admin/pedidos/:id` | — | `Pedido` |
+| `PATCH /admin/pedidos/:id` | `{ status?, rastreio? }` (só avança: pago → separado → enviado; `cancelado` a qualquer momento antes de enviado) | `Pedido` · `409 transicao_invalida` |
+| `GET /admin/produtos` | `?busca=&ativo=` | `{ itens: Produto[] }` (inclui inativos) |
+| `POST /admin/produtos` | `Produto` sem `id`, `fotos` | `201` `Produto` |
+| `PATCH /admin/produtos/:id` | campos de `Produto` | `Produto` |
+| `DELETE /admin/produtos/:id` | — | `204` (recomendado: só desativar se já tem pedido) |
+| `POST /admin/produtos/:id/fotos` | `multipart/form-data`, campo `foto` (JPG/PNG/WebP, até 5 MB) | `Produto` · servidor gera WebP 480 e 800 px |
+| `DELETE /admin/produtos/:id/fotos/:indice` | — | `Produto` |
+| `POST /admin/produtos/:id/estoque` | `{ ajuste: -1 \| 5, motivo: "venda na loja" \| "entrada" \| "correção" }` | `Produto` |
+| `GET /admin/clientes` | `?busca=&pagina=` | lista de `{ id, nome, email, telefone, cidade, pedidos: 3, totalGasto: 56700, ultimoPedidoEm }` |
+| `GET /admin/clientes/:id` | — | `{ cliente: Usuario, pedidos: Pedido[] }` |
+| `GET /admin/notificacoes` | `?naoLidas=true&pagina=` | lista de `Notificacao` |
+| `GET /admin/notificacoes/resumo` | — | `{ naoLidas: 2 }` (o front consulta a cada 30 s para o número na aba) |
+| `POST /admin/notificacoes/:id/lida` | — | `204` |
+| `POST /admin/notificacoes/lidas` | — | `204` (marca todas) |
+
+Dados de clientes (telefone, nascimento, CPF) são pessoais (LGPD): só `admin` lê, e o CPF vai mascarado na lista (`***.456.789-**`).
+
+## 8. Estados que o front trata
+
+| Situação | Tela |
+|---|---|
+| `401` em rota da conta ou do checkout | vai para `entrar.html?volta=<página>` |
+| `401` no painel | aviso "Entre com sua conta para abrir o painel" e botão para o login, que volta ao painel |
+| `403` no painel | aviso "Esta conta não tem acesso ao painel" e link para a loja |
+| erro de rede / `5xx` | aviso com "Tentar de novo"; nada é perdido do carrinho |
+| `409 estoque_insuficiente` | carrinho marca os itens em falta e pede para ajustar |
+| `402 pagamento_recusado` | volta ao passo de pagamento com a mensagem do servidor |
+
+## 9. Códigos de erro
+
+`nao_autenticado` (401), `sem_permissao` (403), `credenciais_invalidas` (401), `email_em_uso` (422), `validacao` (422),
+`nao_encontrado` (404), `estoque_insuficiente` (409), `transicao_invalida` (409), `pagamento_recusado` (402),
+`token_invalido` (400), `erro_interno` (500).
+
+## 10. Modo demo do `api.js`
+
+- Liga quando `window.AERO_API_BASE` não está definido. Tudo fica no `localStorage` (chaves `aero-api-*`), com atraso de 300 ms.
+- Contas fictícias: `cliente@exemplo.com` e `admin@exemplo.com`, senha `demo1234`.
+- Pix fictício: o pagamento confirma sozinho 8 s depois de gerado. Cartão terminado em `0002` é recusado; os outros passam.
+- `AeroAPI.demo.reset()` volta ao estado inicial. Na versão do servidor o modo demo sai.
