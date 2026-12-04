@@ -9,34 +9,20 @@
 | Fonte do texto: Outfit (SIL OFL, auto-hospedada) | todas as páginas | pode ficar |
 | Favicon com a letra "A" | todas as páginas | provisório (sem logo, por decisão da call) |
 
-## 2. Fotos (todas de exemplo, visíveis com a etiqueta "Exemplo" ou "Foto de exemplo")
-Licença: **Licença Unsplash** (uso comercial liberado, sem atribuição obrigatória; não pode revender a foto solta). Todas são fotos de produto ou de vitrine, **sem pessoa identificável**. Troquei duas candidatas que mostravam marca de grife na lente ou na haste. Os arquivos foram recortados e comprimidos em WebP (480 e 800 px; produto de 3 a 28 KB).
+## 2. Fotos: nenhuma por enquanto (espaço de imagem, spec-entrega §4)
+*Atualizado em 04/12 (Frieren, FARLO-52).* As fotos de exemplo do Unsplash saíram do repositório (`assets/img/produtos/` inteira e `assets/img/site/` menos `og-aero.jpg`). No lugar de cada foto fica o componente `.ph-img` (`assets/css/aero.css`): fundo cinza claro, o texto "Espaço para imagem" com o tipo e a proporção, e o mesmo tamanho da foto que vai entrar (sem salto de layout).
 
-| Chave | Produto / uso | Arquivos | Origem |
+| Lugar | Tipo na tela | Proporção da moldura | Onde |
 |---|---|---|---|
-| p01 | Armação acetato redonda | assets/img/produtos/p01-480/-800.webp e p01-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/nq0g2tHBcXs |
-| p02 | Armação metal retangular fina | assets/img/produtos/p02-480/-800.webp e p02-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/-CqbjEPj6Q8 |
-| p03 | Armação acetato gatinho | assets/img/produtos/p03-480/-800.webp e p03-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/PnsfHpDrY5o |
-| p04 | Armação acetato quadrada | assets/img/produtos/p04-480/-800.webp e p04-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/ZvvahuKRGNY |
-| p05 | Solar aviador metal | assets/img/produtos/p05-480/-800.webp e p05-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/MivM1hirbUI |
-| p06 | Solar acetato quadrado | assets/img/produtos/p06-480/-800.webp e p06-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/e9uWKA9-CFE |
-| p07 | Solar redondo fino | assets/img/produtos/p07-480/-800.webp e p07-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/tUyg4nIQHPk |
-| p08 | Solar gatinho oversized | assets/img/produtos/p08-480/-800.webp e p08-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/FlP6C5pkMKs |
-| p09 | Armação acetato transparente | assets/img/produtos/p09-480/-800.webp e p09-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/Nf8XWr9JYvk |
-| p10 | Armação metal oval | assets/img/produtos/p10-480/-800.webp e p10-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/2wBcRIWGVM8 |
-| p11 | Solar retangular escuro | assets/img/produtos/p11-480/-800.webp e p11-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/n55O2wvZ2FY |
-| p12 | Solar hexagonal dourado | assets/img/produtos/p12-480/-800.webp e p12-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/vyioP91iSC8 |
-| p13 | Armação acetato tartaruga | assets/img/produtos/p13-480/-800.webp e p13-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/MKWbky2oLOs |
-| p14 | Armação metal redonda fina | assets/img/produtos/p14-480/-800.webp e p14-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/62rTkfxLTDg |
-| p15 | Armação acetato retangular | assets/img/produtos/p15-480/-800.webp e p15-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/H1p0T8Wkjb4 |
-| p16 | Solar quadrado fumê | assets/img/produtos/p16-480/-800.webp e p16-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/lSl94SZHRgA |
-| p17 | Solar redondo acetato | assets/img/produtos/p17-480/-800.webp e p17-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/ODhxNCO8XHY |
-| p18 | Armação metal aviador | assets/img/produtos/p18-480/-800.webp e p18-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/arWoSRonAk0 |
-| p19 | Solar gatinho metal | assets/img/produtos/p19-480/-800.webp e p19-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/MihqwlJXx0M |
-| p20 | Armação acetato oval | assets/img/produtos/p20-480/-800.webp e p20-b-480/-800.webp (detalhe recortado) | https://unsplash.com/photos/0R1ci4Rb9jU |
-| hero | site | assets/img/site/hero-800.webp, hero-1400.webp, og-aero.jpg | https://unsplash.com/photos/Zt99Ho5Hq3s |
-| loja1 | site | assets/img/site/loja1-540.webp, loja1-900.webp | https://unsplash.com/photos/egqZNnzjXng |
-| loja2 | site | assets/img/site/loja2-540.webp, loja2-900.webp | https://unsplash.com/photos/FSWZODFa4u8 |
+| Produto (cartão da vitrine, página do produto, carrinho, resumo do checkout, painel) | Foto do produto | 4:5 | `A.img()` em `assets/js/aero.js`; produto com `fotos` cheio continua com `<img>` |
+| Topo da página inicial | Foto principal | 4:5 no computador, 5:4 no celular | `index.html` (modelo-800 e modelo-500) |
+| Categorias (4) | Foto da categoria | 4:5 | `index.html` |
+| A loja (2) | Foto da loja | 4:5 | `index.html` |
+| Foto ampliada (lupa) | sai junto com a foto: a lupa só aparece quando o produto tem foto | — | `A.zoom()` |
+
+- As proporções seguem as molduras da demo v5 (o tamanho real das fotos), não as da spec §4 (hero 16:9/4:5, loja 3:2, categoria 1:1): mudar a moldura mudaria o layout aprovado. **A DECIDIR** pelo Pedro Júnior se é para seguir a spec.
+- `assets/img/site/og-aero.jpg` (imagem de compartilhamento, `og:image`) fica: é um recorte da foto Unsplash https://unsplash.com/photos/Zt99Ho5Hq3s (Licença Unsplash). Troca quando chegar a foto da cliente.
+- As fotos de produto entram pelo painel (aba Produtos, `POST /admin/produtos/:id/fotos`, contrato §7). Hero, loja e categorias entram no HTML quando a cliente mandar o material (tarefa 78a67e38).
 
 ## 3. Conteúdo de exemplo (`[EXEMPLO]`, aparece marcado na tela)
 - **20 produtos** em `data/produtos.js`: nome, categoria, linha, preço e descrição (textos da Nami, C5). O modelo-500 usa os 12 primeiros.

@@ -9,8 +9,7 @@
   function card(p) {
     return '<li class="card">' +
       '<div class="card__media">' + A.img(p, 0, "(min-width: 1200px) 22vw, (min-width: 900px) 30vw, 50vw") +
-        (p.exemplo ? '<span class="tag-demo">Exemplo</span>' : "") +
-        '<button class="card__zoom" type="button" data-zoom="' + p.id + '" aria-label="Ampliar foto: ' + A.esc(p.nome) + '"><span class="card__zoom-ico">' + A.icons.zoom + "</span></button>" +
+        (A.foto(p, 0) ? '<button class="card__zoom" type="button" data-zoom="' + p.id + '" aria-label="Ampliar foto: ' + A.esc(p.nome) + '"><span class="card__zoom-ico">' + A.icons.zoom + "</span></button>" : "") +
       "</div>" +
       '<div class="card__body">' +
         '<p class="card__meta">' + A.cat(p) + " · " + A.linha(p) + "</p>" +

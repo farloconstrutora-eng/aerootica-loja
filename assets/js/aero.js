@@ -38,11 +38,21 @@
   A.cat = function (p) { return (window.AERO_CATEGORIAS || {})[p.categoria] || ""; };
   A.linha = function (p) { return (window.AERO_LINHAS || {})[p.linha] || ""; };
 
-  /* <img> responsivo de uma foto do produto (idx = 0 principal, 1 detalhe) */
+  /* Espaço de imagem (spec-entrega §4): mesmo tamanho da foto que vai entrar, para nada pular quando ela chegar */
+  A.ph = function (tipo, ratio) {
+    return '<span class="ph-img" style="--ph-ratio: ' + ratio.replace(":", " / ") + '" role="img" aria-label="Espaço para imagem: ' +
+      A.esc(tipo.toLowerCase()) + ", " + ratio + '"><span class="ph-img__txt">Espaço para imagem<br><small>' + A.esc(tipo) + " · " + ratio + "</small></span></span>";
+  };
+  /* Foto idx do produto ({ url, alt } do contrato) ou null quando não tem */
+  A.foto = function (p, idx) {
+    var f = p && p.fotos && p.fotos[idx || 0];
+    return f && f.url ? f : null;
+  };
+  /* <img> da foto do produto (idx = 0 principal) ou o espaço de imagem 4:5 quando o produto não tem foto */
   A.img = function (p, idx, sizes, extra) {
-    var f = A.base + p.fotos[idx || 0];
-    return '<img src="' + f + '-800.webp" srcset="' + f + "-480.webp 480w, " + f + '-800.webp 800w" sizes="' +
-      (sizes || "(min-width: 900px) 30vw, 50vw") + '" width="800" height="1000" alt="' + A.esc(p.nome) +
+    var f = A.foto(p, idx);
+    if (!f) return A.ph("Foto do produto", "4:5");
+    return '<img src="' + A.esc(f.url) + '" width="800" height="1000" alt="' + A.esc(f.alt || p.nome) +
       (idx ? ", detalhe" : "") + '" ' + (extra || 'loading="lazy" decoding="async"') + ">";
   };
 
@@ -108,12 +118,11 @@
     if (c) A.closeModal(c.closest(".modal, .drawer"));
   });
 
-  /* Foto ampliada */
+  /* Foto ampliada (só quando o produto tem foto) */
   A.zoom = function (p, idx) {
-    var m = document.getElementById("photo-modal");
-    if (!m) return;
-    var f = A.base + p.fotos[idx || 0];
-    m.querySelector(".modal__img").innerHTML = '<img src="' + f + '-800.webp" width="800" height="1000" alt="' + A.esc(p.nome) + '">';
+    var m = document.getElementById("photo-modal"), f = A.foto(p, idx);
+    if (!m || !f) return;
+    m.querySelector(".modal__img").innerHTML = '<img src="' + A.esc(f.url) + '" width="800" height="1000" alt="' + A.esc(f.alt || p.nome) + '">';
     m.querySelector(".modal__panel").setAttribute("aria-label", p.nome + ", foto ampliada");
     A.openModal(m);
   };

@@ -74,7 +74,10 @@
       apagarFoto: function (id, i) { return http("DELETE", "/admin/produtos/" + encodeURIComponent(id) + "/fotos/" + i); },
       ajustarEstoque: function (id, ajuste, motivo) { return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/estoque", { ajuste: ajuste, motivo: motivo }); },
       clientes: function (f) { return http("GET", "/admin/clientes" + qs(f || {})); },
+      resumoClientes: function () { return http("GET", "/admin/clientes/resumo"); },
       cliente: function (id) { return http("GET", "/admin/clientes/" + encodeURIComponent(id)); },
+      salvarCliente: function (id, d) { return http("PATCH", "/admin/clientes/" + encodeURIComponent(id), d); },
+      etiquetasClientes: function () { return http("GET", "/admin/clientes/etiquetas"); },
       notificacoes: function (f) { return http("GET", "/admin/notificacoes" + qs(f || {})); },
       resumoNotificacoes: function () { return http("GET", "/admin/notificacoes/resumo"); },
       marcarLida: function (id) { return http("POST", "/admin/notificacoes/" + encodeURIComponent(id) + "/lida"); },
@@ -116,7 +119,7 @@
   function diasAtras(n) { var d = new Date(Date.now() - n * 864e5); return d.toISOString(); }
 
   function semear() {
-    if (ler("versao", 0) === 1) return;
+    if (ler("versao", 0) === 2) return;
     var base = (window.AERO_PRODUTOS || []);
     var est = window.AERO_ESTOQUE_INICIAL || {};
     var produtos = base.map(function (p) {
@@ -126,7 +129,7 @@
     var end = { cep: "74000000", rua: "Rua Exemplo", numero: "100", complemento: "", bairro: "Setor Exemplo", cidade: "Goiânia", uf: "GO" };
     var usuarios = [
       { id: "u_admin", nome: "Admin (exemplo)", email: "admin@exemplo.com", senha: "demo1234", telefone: "62900000000", nascimento: null, cpf: null, papel: "admin", endereco: null, aceiteLgpdEm: diasAtras(30), criadoEm: diasAtras(30) },
-      { id: "u_1", nome: "Cliente Exemplo", email: "cliente@exemplo.com", senha: "demo1234", telefone: "62911111111", nascimento: "1990-05-14", cpf: "12345678909", papel: "cliente", endereco: end, aceiteLgpdEm: diasAtras(20), criadoEm: diasAtras(20) },
+      { id: "u_1", nome: "Cliente Exemplo", email: "cliente@exemplo.com", senha: "demo1234", telefone: "62911111111", nascimento: "1990-05-14", cpf: "12345678909", papel: "cliente", endereco: end, aceitaNovidades: true, etiquetas: ["VIP"], observacoes: "Prefere receber à tarde. [EXEMPLO]", aceiteLgpdEm: diasAtras(20), criadoEm: diasAtras(20) },
       { id: "u_2", nome: "Ana Exemplo", email: "ana@exemplo.com", senha: "demo1234", telefone: "62922222222", nascimento: null, cpf: null, papel: "cliente", endereco: { cep: "01000000", rua: "Av. Exemplo", numero: "50", complemento: "ap 3", bairro: "Centro", cidade: "São Paulo", uf: "SP" }, aceiteLgpdEm: diasAtras(10), criadoEm: diasAtras(10) }
     ];
     function ped(num, u, dias, status, itens, tipo, rastreio) {
@@ -152,7 +155,7 @@
       return notif(o);
     });
     gravar("produtos", produtos); gravar("usuarios", usuarios); gravar("pedidos", pedidos);
-    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 1);
+    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 2);
   }
   function fmt(c) { return "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function notif(o) {
@@ -217,6 +220,22 @@
     if (mudou) gravar("pix", pend);
   }
 
+  function linhasClientes() {
+    var ps = ler("pedidos", []).filter(function (o) { return ["pago", "separado", "enviado"].indexOf(o.status) >= 0; });
+    return ler("usuarios", []).filter(function (u) { return u.papel === "cliente"; }).map(function (u) {
+      var meus = ps.filter(function (o) { return o.cliente.id === u.id; });
+      return { id: u.id, nome: u.nome, email: u.email, telefone: u.telefone, cidade: u.endereco ? u.endereco.cidade : null,
+        regiao: u.endereco ? (regiaoLocal(u.endereco.cep) ? "local" : "fora") : null,
+        pedidos: meus.length, totalGasto: meus.reduce(function (s, o) { return s + o.total; }, 0),
+        ultimoPedidoEm: meus.length ? meus[0].criadoEm : null, etiquetas: u.etiquetas || [], aceitaNovidades: !!u.aceitaNovidades, criadoEm: u.criadoEm };
+    });
+  }
+  function fichaCliente(id) {
+    var c = publico(acha("usuarios", id, "Cliente não encontrado."));
+    delete c.cpf; c.observacoes = c.observacoes || ""; c.etiquetas = c.etiquetas || []; c.aceitaNovidades = !!c.aceitaNovidades;
+    return { cliente: c, pedidos: ler("pedidos", []).filter(function (o) { return o.cliente.id === id; }) };
+  }
+
   var demo = {
     auth: {
       cadastro: function (d) { return resposta(function () {
@@ -225,7 +244,7 @@
         var email = String(d.email).trim().toLowerCase();
         if (us.some(function (u) { return u.email === email; })) throw falha(422, "email_em_uso", "Este e-mail já tem conta.", { email: "Já existe uma conta com este e-mail." });
         var u = { id: idNovo("u_"), nome: String(d.nome).trim(), email: email, senha: d.senha, telefone: digitos(d.telefone), nascimento: d.nascimento || null,
-          cpf: d.cpf ? digitos(d.cpf) : null, papel: "cliente", endereco: null, aceiteLgpdEm: agora(), criadoEm: agora() };
+          cpf: d.cpf ? digitos(d.cpf) : null, papel: "cliente", endereco: null, aceitaNovidades: !!d.aceitaNovidades, observacoes: "", etiquetas: [], aceiteLgpdEm: agora(), criadoEm: agora() };
         us.push(u); gravar("usuarios", us); gravar("sessao", u.id);
         return publico(u);
       }); },
@@ -434,21 +453,39 @@
         return salvarLista("produtos", ler("produtos", []), p);
       }); },
       clientes: function (f) { return resposta(function () {
-        exigeAdmin(); f = f || {}; var b = sem(f.busca);
-        var ps = ler("pedidos", []).filter(function (o) { return ["pago", "separado", "enviado"].indexOf(o.status) >= 0; });
-        return pagina(ler("usuarios", []).filter(function (u) {
-          return u.papel === "cliente" && (!b || sem(u.nome).indexOf(b) >= 0 || sem(u.email).indexOf(b) >= 0 || u.telefone.indexOf(digitos(f.busca) || "§") >= 0);
-        }).map(function (u) {
-          var meus = ps.filter(function (o) { return o.cliente.id === u.id; });
-          return { id: u.id, nome: u.nome, email: u.email, telefone: u.telefone, cidade: u.endereco ? u.endereco.cidade : null,
-            pedidos: meus.length, totalGasto: meus.reduce(function (s, o) { return s + o.total; }, 0),
-            ultimoPedidoEm: meus.length ? meus[0].criadoEm : null };
-        }), f);
+        exigeAdmin(); f = f || {}; var b = sem(f.busca), hoje = Date.now();
+        var l = linhasClientes().filter(function (c) {
+          if (b && !(sem(c.nome).indexOf(b) >= 0 || sem(c.email).indexOf(b) >= 0 || c.telefone.indexOf(digitos(f.busca) || "§") >= 0)) return false;
+          if (f.regiao && c.regiao !== f.regiao) return false;
+          if (f.etiqueta && c.etiquetas.indexOf(f.etiqueta) < 0) return false;
+          if (f.comprouEmDias && !(c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) <= f.comprouEmDias * 864e5)) return false;
+          if (f.semComprarDias && c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) <= f.semComprarDias * 864e5) return false;
+          return true;
+        });
+        var ord = f.ordem || "ultimo";
+        l.sort(function (x, y) {
+          if (ord === "nome") return x.nome.localeCompare(y.nome, "pt-BR");
+          if (ord === "gasto") return y.totalGasto - x.totalGasto;
+          return String(y.ultimoPedidoEm || "").localeCompare(String(x.ultimoPedidoEm || ""));
+        });
+        return pagina(l, f);
       }); },
-      cliente: function (id) { return resposta(function () {
-        exigeAdmin(); var u = acha("usuarios", id, "Cliente não encontrado.");
-        var c = publico(u); if (c.cpf) c.cpf = "***." + c.cpf.slice(3, 6) + "." + c.cpf.slice(6, 9) + "-**";
-        return { cliente: c, pedidos: ler("pedidos", []).filter(function (o) { return o.cliente.id === id; }) };
+      resumoClientes: function () { return resposta(function () {
+        exigeAdmin(); var l = linhasClientes(), mes = new Date().toISOString().slice(0, 7);
+        return { total: l.length, novosNoMes: l.filter(function (c) { return String(c.criadoEm).slice(0, 7) === mes; }).length,
+          recorrentes: l.filter(function (c) { return c.pedidos > 1; }).length };
+      }); },
+      cliente: function (id) { return resposta(function () { exigeAdmin(); return fichaCliente(id); }); },
+      salvarCliente: function (id, d) { return resposta(function () {
+        exigeAdmin(); d = d || {}; var u = acha("usuarios", id, "Cliente não encontrado.");
+        if (d.observacoes !== undefined) u.observacoes = String(d.observacoes || "");
+        if (d.etiquetas !== undefined) u.etiquetas = (d.etiquetas || []).map(function (e) { return String(e).trim(); }).filter(function (e, i, a) { return e && a.indexOf(e) === i; });
+        salvarLista("usuarios", ler("usuarios", []), u); return fichaCliente(id);
+      }); },
+      etiquetasClientes: function () { return resposta(function () {
+        exigeAdmin(); var t = [];
+        ler("usuarios", []).forEach(function (u) { (u.etiquetas || []).forEach(function (e) { if (t.indexOf(e) < 0) t.push(e); }); });
+        return { itens: t.sort() };
       }); },
       notificacoes: function (f) { return resposta(function () {
         exigeAdmin(); pixPendentes(); f = f || {};

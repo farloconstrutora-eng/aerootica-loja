@@ -909,3 +909,22 @@ html[data-theme="atual"] .stat--alert .stat__n { color: #b42318; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ===== Espaço de imagem (spec-entrega §4, 04/12): no lugar de toda foto até chegar o material da cliente ===== */
+.ph-img {
+  container-type: inline-size;
+  display: grid; place-items: center; width: 100%;
+  aspect-ratio: var(--ph-ratio, 4 / 5);
+  background: var(--paper); color: var(--ink-2); text-align: center;
+  border-radius: var(--radius); overflow: hidden;
+}
+.ph-img__txt { font: 500 .78rem/1.35 var(--sans); letter-spacing: .04em; padding: .75rem; }
+.ph-img__txt small { display: block; margin-top: .25rem; font-size: .72rem; font-weight: 400; color: var(--mute); }
+/* Dentro de uma moldura que já tem proporção, ocupa a moldura inteira */
+.hero__media > .ph-img, .cat__img > .ph-img, .store__media figure > .ph-img,
+.card__media .ph-img, .pdp__main > .ph-img, .cart-item__img > .ph-img, .summary__img > .ph-img, .srow__img > .ph-img {
+  height: 100%; aspect-ratio: auto; border-radius: 0;
+}
+/* Miniaturas (carrinho, resumo, painel): só o fundo; o nome fica no aria-label */
+@container (max-width: 120px) { .ph-img__txt { display: none; } }
+
