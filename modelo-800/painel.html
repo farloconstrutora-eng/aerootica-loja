@@ -78,6 +78,7 @@
           <button class="ptab" type="button" role="tab" id="tab-inicio" aria-controls="painel-lista" aria-selected="true" data-tab="inicio">Entregas</button>
           <button class="ptab" type="button" role="tab" id="tab-historico" aria-controls="painel-lista" aria-selected="false" data-tab="historico">Histórico</button>
           <button class="ptab" type="button" role="tab" id="tab-estoque" aria-controls="painel-estoque" aria-selected="false" data-tab="estoque">Estoque</button>
+          <button class="ptab" type="button" role="tab" id="tab-clientes" aria-controls="painel-clientes" aria-selected="false" data-tab="clientes">Clientes</button>
         </div>
         <div class="ptab-head">
           <div class="ptab-head__txt">
@@ -128,6 +129,34 @@
           <p class="result-count" data-stock-count aria-live="polite"></p>
           <ul class="stock-list" data-stock-list></ul>
         </section>
+
+        <!-- Clientes da DEMONSTRAÇÃO: dados fictícios de data/clientes-exemplo.js, lidos só por js/clientes-dados.js.
+             Sem exportar planilha, sem CPF e sem dados de cartão (LGPD). Aniversariantes: fora do escopo por enquanto (Pedro, 04/12). -->
+        <section id="painel-clientes" role="tabpanel" aria-labelledby="tab-clientes" data-cli-wrap hidden>
+          <ul class="stats stats--cli" data-cli-stats></ul>
+          <div class="pfilters cfilters" data-cli-filters hidden>
+            <div class="pfilter pfilter--row">
+              <label class="psearch"><span class="pfilter__l">Buscar cliente</span><input type="search" placeholder="Nome ou telefone" data-cli-search autocomplete="off"></label>
+              <label class="psort"><span class="pfilter__l">Ordenar por</span><select data-cli-ord></select></label>
+            </div>
+            <div class="pfilter">
+              <span class="pfilter__l" id="f-cli-reg">Onde mora</span>
+              <div class="tabs" role="group" aria-labelledby="f-cli-reg" data-cli-reg></div>
+            </div>
+            <div class="pfilter">
+              <span class="pfilter__l" id="f-cli-comp">Última compra</span>
+              <div class="tabs" role="group" aria-labelledby="f-cli-comp" data-cli-comp></div>
+            </div>
+            <div class="pfilter" data-cli-tagbox>
+              <span class="pfilter__l" id="f-cli-tag">Etiqueta</span>
+              <div class="tabs" role="group" aria-labelledby="f-cli-tag" data-cli-tag></div>
+            </div>
+            <div class="pfilter pfilter--row"><button class="link link--quiet" type="button" data-cli-clear-top>Limpar busca e filtros</button></div>
+          </div>
+          <p class="result-count" data-cli-count aria-live="polite"></p>
+          <div class="chead" data-cli-head hidden aria-hidden="true"><span>Cliente</span><span>Telefone</span><span>Cidade</span><span>Pedidos</span><span>Total gasto</span><span>Último pedido</span></div>
+          <div data-cli-list></div>
+        </section>
       </div>
     </section>
   </main>
@@ -143,10 +172,24 @@
     </aside>
   </div>
 
+  <div id="client-modal" class="drawer" hidden>
+    <div class="drawer__backdrop" data-close></div>
+    <aside class="drawer__panel drawer__panel--wide drawer__panel--client" role="dialog" aria-modal="true" aria-labelledby="client-title">
+      <div class="drawer__head">
+        <h2 id="client-title">Cliente</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="drawer__body" data-client-body></div>
+    </aside>
+  </div>
+
   <script src="../data/produtos.js"></script>
   <script src="../assets/js/aero.js"></script>
   <script src="../data/estoque-exemplo.js"></script>
   <script src="js/estoque.js"></script>
+  <script src="../data/clientes-exemplo.js"></script>
+  <script src="js/clientes-dados.js"></script>
+  <script src="js/clientes.js"></script>
   <script src="js/painel.js"></script>
 </body>
 </html>

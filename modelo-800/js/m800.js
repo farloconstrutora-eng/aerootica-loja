@@ -449,6 +449,7 @@
       pagamento: pagamentoTxt(f),
       metodo: f.querySelector('[name="pagamento"]:checked').value,
       status: "pago",
+      mensagens: !!(f.mensagens && f.mensagens.checked), /* caixa opcional "Quero receber mensagens": vira o selo na ficha do cliente */
       demo: true
     };
   }

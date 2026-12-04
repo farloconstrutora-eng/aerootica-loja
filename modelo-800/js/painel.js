@@ -1,7 +1,8 @@
 /* Aero Ótica — painel da loja (DEMONSTRAÇÃO).
    Sem login real e sem servidor: os pedidos são de exemplo (nomes, telefones e endereços FICTÍCIOS)
    e o status muda só neste navegador (localStorage). O pedido feito na loja de demonstração entra com a etiqueta "Novo".
-   Abas: Entregas (agrupado pelo PRAZO DE ENTREGA; a ordem pode inverter), Histórico (agrupado pela DATA DA COMPRA, mais nova primeiro) e Estoque.
+   Abas: Entregas (agrupado pelo PRAZO DE ENTREGA; a ordem pode inverter), Histórico (agrupado pela DATA DA COMPRA, mais nova primeiro), Estoque
+   e Clientes (tela em js/clientes.js, dados em js/clientes-dados.js).
    Ciclo do pedido (v5, pedido do Pedro): Pago → Separado → Enviado. Não existe "entregue": na vida real é difícil saber se chegou. */
 (function () {
   "use strict";
@@ -304,12 +305,22 @@
 
   /* ---------- telas ---------- */
   function render() {
-    var est = aba === "estoque";
+    var est = aba === "estoque", cli = aba === "clientes";
     document.querySelectorAll("[data-tab]").forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-tab") === aba ? "true" : "false"); });
-    document.querySelector("[data-orders-wrap]").hidden = est;
+    document.querySelector("[data-orders-wrap]").hidden = est || cli;
     document.querySelector("[data-stock-wrap]").hidden = !est;
-    document.querySelector("[data-stats]").hidden = est;
+    document.querySelector("[data-cli-wrap]").hidden = !cli;
+    document.querySelector("[data-stats]").hidden = est || cli;
     document.querySelector("[data-order]").hidden = aba !== "inicio";
+    /* LGPD: a aba Clientes não tem exportar planilha */
+    document.querySelector("[data-export]").hidden = cli;
+    if (cli) {
+      document.querySelector("[data-tab-title]").textContent = "Clientes";
+      document.querySelector("[data-tab-help]").textContent = "Quem já criou conta ou comprou na loja. Clique no nome para ver a ficha, os pedidos e as observações.";
+      document.querySelector("[data-tab-sum]").textContent = "";
+      A.clientesUI.mostrar();
+      return;
+    }
     if (est) {
       document.querySelector("[data-tab-title]").textContent = "Estoque";
       document.querySelector("[data-tab-help]").textContent = "Quantas peças tem de cada produto. Quando chega a zero, a loja mostra \"Esgotado\" e não deixa comprar.";
@@ -516,6 +527,22 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
+  /* usado pela ficha do cliente (js/clientes.js): abre o pedido na aba certa */
+  function abrirPedido(id) {
+    var o = pedidos().filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    if (o.status === "enviado") { F.historico = filtroInicial("historico"); F.historico.q = o.id; aba = "historico"; }
+    else { F.inicio = filtroInicial("inicio"); aba = "inicio"; }
+    render();
+    document.querySelector('[data-tab="' + aba + '"]').focus();
+    abrir(id);
+  }
+  A.painel = {
+    pedidos: function () { return pedidos(); },
+    temPedido: function (id) { return pedidos().some(function (o) { return o.id === id; }); },
+    abrirPedido: abrirPedido
+  };
+
   function filtroInicial(a) { return { sit: a === "inicio" ? "aberto" : "", st: "", de: "", ate: "", q: "" }; }
   /* Histórico sempre abre com Situação "Todos" e Status "Todos", venha de onde vier */
   function irPara(a) {
@@ -571,6 +598,7 @@
       }
     });
     estoqueEventos();
+    A.clientesUI.iniciar();
     /* a loja (outra aba) vendeu ou mudou algo: atualiza, se ninguém estiver digitando aqui */
     window.addEventListener("storage", function (e) {
       if (document.querySelector('[data-view="dash"]').hidden) return;
@@ -584,8 +612,8 @@
     document.addEventListener("keydown", function (e) {
       var tb = e.target.closest && e.target.closest("[data-tab]");
       if (!tb || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
-      var ord = ["inicio", "historico", "estoque"], ix = ord.indexOf(aba);
-      irPara(ord[(ix + (e.key === "ArrowRight" ? 1 : 2)) % 3]);
+      var ord = ["inicio", "historico", "estoque", "clientes"], ix = ord.indexOf(tb.getAttribute("data-tab"));
+      irPara(ord[(ix + (e.key === "ArrowRight" ? 1 : ord.length - 1)) % ord.length]);
       document.querySelector('[data-tab="' + aba + '"]').focus();
     });
     var rt;
