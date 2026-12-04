@@ -1,6 +1,6 @@
 /* Aero Ótica — modelo R$ 800: vitrine com filtros, página de produto, carrinho em gaveta e checkout em etapas.
    Produtos, preço e estoque vêm só do AeroAPI.loja (assets/js/api.js; valores em centavos). O carrinho fica no navegador
-   (só id e quantidade) até o pedido ser criado. O checkout ainda é o da demo v5 até a etapa 4 (FARLO-53). */
+   (só id e quantidade) até o pedido ser pago. Checkout ligado ao AeroAPI (conta, frete, pedido, Pix e cartão), spec §3. */
 (function () {
   "use strict";
   var A = window.AERO;
@@ -33,10 +33,6 @@
   function caixaErro(e, extra) {
     return '<div class="empty" role="alert"><p>' + msgErro(e) + (extra ? " " + extra : "") + '</p><button class="btn btn--ghost btn--sm" type="button" data-cat-retry>Tentar de novo</button></div>';
   }
-
-  /* PROVISÓRIO: regra de frete grátis por faixa de CEP (Goiânia e região), até a cliente informar cidades/CEPs.
-     Sai na etapa 4 (FARLO-53), quando o frete vier de AeroAPI.loja.frete. */
-  var FRETE_GRATIS = { de: 74000000, ate: 76799999 };
 
   /* ---------- carrinho ---------- */
   function load() {
@@ -317,87 +313,288 @@
   }
   var pdpP = null, pdpQ = 1;
 
-  /* ---------- checkout ---------- */
-  var frete = { status: "sem", valor: null }; /* sem | gratis | calcular */
+  /* ---------- checkout (spec §3, Loja): Conta → Entrega → Pagamento → Pix → Concluído ---------- */
+  /* Tudo pelo AeroAPI: auth.me / login / cadastro, conta.get / salvar, loja.frete, pedidos.criar / pagar / get.
+     O servidor recalcula preço, frete e total; a tela só mostra. Textos: .site-build/copy/textos-entrega.md §2. */
+  var co = {
+    passo: 1,
+    usuario: null,      /* Usuario da sessão (null = sem sessão; undefined = verificando) */
+    frete: null,        /* resposta de loja.frete { tipo, valor, prazoDias } para o CEP digitado */
+    freteCep: "",
+    freteEstado: "sem", /* sem | calculando | ok | erro */
+    pedido: null,       /* Pedido criado e ainda aguardando pagamento */
+    chaveCarrinho: "",  /* carrinho que gerou o pedido: se mudar, o próximo pagamento cria outro pedido */
+    retomada: false     /* checkout.html?pedido=<id>: pagar um pedido que já existe ("Pagar agora") */
+  };
+  var STATUS_TXT = { aguardando_pagamento: "Aguardando pagamento", pago: "Pago", separado: "Separado", enviado: "Enviado",
+    cancelado: "Cancelado", pagamento_recusado: "Pagamento recusado", expirado: "Expirado" };
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function chave() { return cart.map(function (i) { return i.id + ":" + i.q; }).sort().join(","); }
+  function dataBR(iso) { var p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+  function hora(iso) { var d = new Date(iso); return isNaN(d) ? "" : ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function fone(t) { return A.maskPhone(t || ""); }
+  function cepFmt(c) { return A.maskCep(c || ""); }
+  function freteTxt(valor) { return valor === null || valor === undefined ? "A combinar" : valor === 0 ? "Grátis" : money(valor); }
+
+  /* Botão em espera: texto trocado e desabilitado (regra geral dos textos) */
+  function espera(btn, on, txt) {
+    if (!btn) return;
+    if (on) { btn.setAttribute("data-txt", btn.textContent); btn.textContent = txt || "Enviando…"; btn.disabled = true; }
+    else { btn.textContent = btn.getAttribute("data-txt") || btn.textContent; btn.disabled = false; }
+  }
+
+  /* Caixa de aviso do formulário (estoque, recusa, rede, sessão) */
+  function aviso(html) {
+    var b = $("[data-co-alert]");
+    if (!b) return;
+    if (!html) { b.hidden = true; b.innerHTML = ""; return; }
+    b.innerHTML = html; b.hidden = false;
+    b.focus();
+  }
+  function msgRede() { return "Não deu para concluir agora. Antes de tentar de novo, confira em \"Meus pedidos\" se o pagamento entrou."; }
+  function sessaoAcabou() {
+    co.usuario = null; co.pedido = null;
+    pintarConta(); go(1);
+    aviso("<p>Sua sessão acabou. Entre de novo para continuar. Seu carrinho continua guardado.</p>");
+    topo();
+  }
+
+  /* ---------- resumo lateral ---------- */
+  function linhasResumo() {
+    if (co.retomada && co.pedido) return co.pedido.itens.map(function (i) { return { nome: i.nome, q: i.quantidade, total: i.quantidade * i.precoUnit, p: prod(i.produtoId) || { fotos: [] } }; });
+    return itens().map(function (i) { return { nome: i.p.nome, q: i.q, total: i.q * i.p.preco, p: i.p }; });
+  }
+  function totais() {
+    if (co.pedido && (co.retomada || co.chaveCarrinho === chave())) return { sub: co.pedido.subtotal, frete: co.pedido.frete, total: co.pedido.total, freteSabido: true, prazo: co.pedido.entrega && co.pedido.entrega.prazo };
+    var sub = subtotal(), ok = co.freteEstado === "ok";
+    return { sub: sub, frete: ok ? co.frete.valor : undefined, total: sub + (ok && co.frete.valor ? co.frete.valor : 0), freteSabido: ok, prazoDias: ok ? co.frete.prazoDias : null };
+  }
   function summary() {
-    var l = itens();
-    var ul = document.querySelector("[data-sum-items]");
+    var ul = $("[data-sum-items]");
     if (!ul) return;
+    var l = linhasResumo();
     ul.innerHTML = l.map(function (i) {
-      return '<li><span class="summary__img">' + A.img(i.p, 0, "56px") + '<span class="summary__q">' + i.q + "</span></span><span>" + A.esc(i.p.nome) + '</span><span>' + money(i.q * i.p.preco) + "</span></li>";
+      return '<li><span class="summary__img">' + A.img(i.p, 0, "56px") + '<span class="summary__q">' + i.q + "</span></span><span>" + A.esc(i.nome) + "</span><span>" + money(i.total) + "</span></li>";
     }).join("");
-    var s = subtotal();
-    document.querySelector("[data-sum-subtotal]").textContent = money(s);
-    var fr = frete.status === "gratis" ? "Grátis" : frete.status === "calcular" ? "A calcular" : "Informe o CEP";
-    var pr = previsao(), prRow = document.querySelector("[data-sum-prazo-row]");
-    if (prRow) { prRow.hidden = !pr; if (pr) document.querySelector("[data-sum-prazo]").textContent = ddmm(pr); }
-    document.querySelector("[data-sum-frete]").textContent = fr;
-    document.querySelector("[data-sum-total]").textContent = money(s) + (frete.status === "calcular" ? " + frete" : "");
-    var views = document.querySelectorAll("[data-co-view]");
-    if (views.length && catalogo && !l.length && document.querySelector('[data-co-view="ok"]').hidden) {
-      document.querySelector('[data-co-view="form"]').hidden = true;
-      document.querySelector('[data-co-view="empty"]').hidden = false;
-    }
+    var t = totais();
+    $("[data-sum-subtotal]").textContent = money(t.sub);
+    $("[data-sum-frete]").textContent = t.freteSabido ? freteTxt(t.frete) : co.freteEstado === "calculando" ? "Calculando…" : "Informe o CEP";
+    var prRow = $("[data-sum-prazo-row]");
+    /* PROVISÓRIO: prazo da loja (2 dias úteis em Goiânia e região, 7 fora) */
+    var pr = t.prazo ? dataBR(t.prazo) : t.prazoDias ? t.prazoDias + " dias úteis" : "";
+    prRow.hidden = !pr;
+    $("[data-sum-prazo]").textContent = pr;
+    $("[data-sum-total]").textContent = money(t.total) + (t.freteSabido && t.frete === null ? " + frete" : "");
+    if (co.passo === 3) { renderInstallments(); textoBotaoPagar(); }
+    /* carrinho esvaziou no meio do checkout (na gaveta ou em outra aba) */
+    if (!co.retomada && catalogo && !l.length && !$('[data-co-view="form"]').hidden) mostrar("empty");
   }
 
-  /* PROVISÓRIO: previsão de entrega por dias úteis (seg. a sex., sem feriados).
-     Goiânia e região = 2 dias úteis; fora = 7 dias úteis. A loja confirma a regra real. */
-  var PRAZO_DIAS = { gratis: 2, calcular: 7 };
-  function somaDiasUteis(base, n) {
-    var d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
-    while (n > 0) { d.setDate(d.getDate() + 1); var w = d.getDay(); if (w !== 0 && w !== 6) n--; }
-    return d;
+  /* ---------- telas e passos ---------- */
+  function mostrar(nome) {
+    $$("[data-co-view]").forEach(function (v) { v.hidden = v.getAttribute("data-co-view") !== nome; });
+    var head = $("[data-co-head]");
+    head.hidden = nome === "empty" || nome === "loading";
+    var t = $("[data-co-title]"), num = $("[data-co-num]");
+    var titulos = { form: "Finalizar compra", pix: "Pague com Pix", ok: "Pedido confirmado" };
+    t.textContent = titulos[nome] || "Finalizar compra";
+    document.title = (nome === "ok" ? "Pedido confirmado" : "Finalizar compra") + " | Aero Ótica";
+    num.hidden = !(co.pedido && (nome === "pix" || nome === "ok"));
+    if (!num.hidden) num.textContent = "Pedido nº " + co.pedido.numero;
+    $("[data-co-back]").hidden = nome === "ok";
+    if (nome === "pix") indicador(4); else if (nome === "ok") indicador(5); else if (nome === "form") indicador(co.passo);
+    if (nome !== "form") { window.scrollTo(0, 0); t.focus(); }
   }
-  function ddmm(d) { return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2); }
-  function previsao() {
-    var n = PRAZO_DIAS[frete.status];
-    return n ? somaDiasUteis(new Date(), n) : null;
+  function indicador(n) {
+    var pix = $('[data-step-ind="4"]'), comPix = n === 4 || (n >= 3 && metodo() === "pix");
+    pix.hidden = !comPix;
+    $("[data-step-n5]").textContent = comPix ? "5" : "4";
+    var total = comPix ? 5 : 4, nomes = { 1: "Conta", 2: "Entrega", 3: "Pagamento", 4: "Pix", 5: "Concluído" };
+    $$("[data-step-ind]").forEach(function (li) {
+      var k = +li.getAttribute("data-step-ind");
+      li.classList.toggle("is-done", k < n);
+      if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    var pos = n === 5 ? total : n === 4 ? 4 : n;
+    $("[data-step-sr]").textContent = "Passo " + pos + " de " + total + ": " + nomes[n];
+  }
+  function go(n, semFoco) {
+    var f = $("#co-form");
+    co.passo = n;
+    $$("[data-step]", f).forEach(function (s) { s.hidden = +s.getAttribute("data-step") !== n; });
+    $("[data-alert]").hidden = true;
+    if (n !== 3) aviso("");
+    indicador(n);
+    if (n === 2) prepararEntrega();
+    if (n === 3) prepararPagamento();
+    if (semFoco) return;
+    var leg = $('[data-step="' + n + '"] .co-legend', f);
+    if (leg) { leg.setAttribute("tabindex", "-1"); leg.focus(); }
+    var top = $(".co-head").getBoundingClientRect().top + window.scrollY - 90;
+    if (window.scrollY > top) window.scrollTo(0, top);
   }
 
-  function setFrete(cepDigits) {
-    var box = document.querySelector("[data-ship-box]");
-    if (!cepDigits || cepDigits.length !== 8) {
-      frete = { status: "sem" };
-      box.textContent = "Informe o CEP para ver o frete.";
-      box.className = "ship-box";
-    } else if (+cepDigits >= FRETE_GRATIS.de && +cepDigits <= FRETE_GRATIS.ate) {
-      frete = { status: "gratis", valor: 0 };
-      box.innerHTML = "<strong>Frete grátis.</strong> Entrega em Goiânia e região.<br>Previsão de entrega: <strong>" + ddmm(previsao()) + "</strong>";
-      box.className = "ship-box ship-box--ok";
-    } else {
-      frete = { status: "calcular" };
-      box.innerHTML = "Frete calculado no fechamento do pedido, para envio pelo correio.<br>Previsão de entrega: <strong>" + ddmm(previsao()) + "</strong>";
-      box.className = "ship-box";
+  /* ---------- passo 1: conta ---------- */
+  function pintarConta() {
+    var u = co.usuario;
+    $("[data-conta-wait]").hidden = u !== undefined;
+    $$("[data-conta-on]").forEach(function (e) { e.hidden = !u; });
+    $("[data-conta-off]").hidden = u !== null;
+    if (u) { $("[data-conta-nome]").textContent = u.nome; $("[data-conta-email]").textContent = u.email; }
+  }
+  function verificarConta() {
+    co.usuario = undefined; pintarConta();
+    return API.auth.me().then(function (u) { co.usuario = u; pintarConta(); return u; },
+      function () { co.usuario = null; pintarConta(); return null; });
+  }
+  function aba(qual) {
+    $$("[data-co-tab]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-co-tab") === qual ? "true" : "false"); });
+    $$("[data-auth]").forEach(function (p) { p.hidden = p.getAttribute("data-auth") !== qual; });
+  }
+  function emailOk(v) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v || "").trim()); }
+  /* Erros por campo do servidor (erro.campos) sob o campo certo */
+  function errosCampos(campos, mapa) {
+    var primeiro = null;
+    Object.keys(campos || {}).forEach(function (k) {
+      var id = mapa[k]; if (!id) return;
+      var i = document.getElementById(id); if (!i) return;
+      var e = document.getElementById(id + "-e"); if (e) e.textContent = campos[k];
+      A.mark(i, true); if (!primeiro) primeiro = i;
+    });
+    if (primeiro) primeiro.focus();
+    return !!primeiro;
+  }
+  function depoisDeEntrar(u) {
+    co.usuario = u; pintarConta(); topo(); aviso("");
+    go(2);
+  }
+  function entrar(btn) {
+    var box = $('[data-auth="entrar"]'), em = $("#l-email"), se = $("#l-senha"), al = $("[data-auth-alert]", box);
+    al.hidden = true;
+    var ok = A.mark(em, !emailOk(em.value));
+    ok = A.mark(se, !se.value) && ok;
+    if (!ok) { $('[aria-invalid="true"]', box).focus(); return; }
+    espera(btn, true, "Entrando…");
+    API.auth.login(em.value.trim(), se.value).then(function (u) { espera(btn, false); se.value = ""; depoisDeEntrar(u); }, function (e) {
+      espera(btn, false);
+      al.textContent = e && e.codigo === "credenciais_invalidas" ? "E-mail ou senha incorretos. Confira e tente de novo." : (e && e.mensagem) || "Sem conexão com o servidor. Confira a internet e tente de novo.";
+      al.hidden = false; se.focus();
+    });
+  }
+  function criarConta(btn) {
+    var box = $('[data-auth="criar"]'), al = $("[data-auth-alert]", box);
+    var nome = $("#r-nome"), em = $("#r-email"), tel = $("#r-tel"), nasc = $("#r-nasc"), s1 = $("#r-senha"), s2 = $("#r-senha2"), lg = $("#r-lgpd");
+    al.hidden = true;
+    $("#r-email-e").textContent = "Informe um e-mail válido, como nome@exemplo.com.";
+    var ok = A.mark(nome, nome.value.trim().length < 2);
+    ok = A.mark(em, !emailOk(em.value)) && ok;
+    ok = A.mark(tel, !A.validPhone(tel.value)) && ok;
+    ok = A.mark(nasc, nasc.value.trim() !== "" && !A.validDate(nasc.value.trim())) && ok;
+    ok = A.mark(s1, s1.value.length < 8) && ok;
+    ok = A.mark(s2, s2.value !== s1.value || !s2.value) && ok;
+    ok = A.mark(lg, !lg.checked) && ok;
+    if (!ok) { al.textContent = "Confira os campos marcados."; al.hidden = false; $('[aria-invalid="true"]', box).focus(); return; }
+    var n = nasc.value.trim().split("/");
+    espera(btn, true, "Criando conta…");
+    API.auth.cadastro({ nome: nome.value.trim(), email: em.value.trim(), senha: s1.value, telefone: A.digits(tel.value),
+      nascimento: n.length === 3 ? n[2] + "-" + n[1] + "-" + n[0] : null, aceitaNovidades: $("#r-novidades").checked, aceiteLgpd: true
+    }).then(function (u) { espera(btn, false); s1.value = s2.value = ""; depoisDeEntrar(u); }, function (e) {
+      espera(btn, false);
+      if (e && e.codigo === "email_em_uso") { e.campos = { email: "Já existe uma conta com este e-mail. Tente entrar." }; }
+      var marcou = errosCampos(e && e.campos, { nome: "r-nome", email: "r-email", telefone: "r-tel", nascimento: "r-nasc", senha: "r-senha", aceiteLgpd: "r-lgpd" });
+      al.textContent = e && e.codigo === "email_em_uso" ? "Este e-mail já tem conta." : e && e.status === 422 ? "Confira os campos marcados." : (e && e.mensagem) || "Sem conexão com o servidor. Confira a internet e tente de novo.";
+      al.hidden = false;
+      if (!marcou) btn.focus();
+    });
+  }
+
+  /* ---------- passo 2: entrega ---------- */
+  var endPreparado = false;
+  function prepararEntrega() {
+    var f = $("#co-form"), u = co.usuario || {}, e = u.endereco;
+    var escolha = $("[data-end-escolha]");
+    escolha.hidden = !e;
+    if (e) $("[data-end-salvo]").textContent = e.rua + ", " + e.numero + (e.complemento ? " " + e.complemento : "") + ", " + e.bairro + ", " + e.cidade + " - " + e.uf;
+    if (!endPreparado) {
+      endPreparado = true;
+      if (e) {
+        f.endereco.value = "salvo";
+      }
+      $("[data-end-salvar]").checked = !e; /* sem endereço salvo: já vem marcado */
     }
+    usarEndereco();
+  }
+  function usandoSalvo() { var f = $("#co-form"); return !!(co.usuario && co.usuario.endereco) && f.endereco.value === "salvo"; }
+  function usarEndereco() {
+    var salvo = usandoSalvo();
+    $("[data-end-campos]").hidden = salvo;
+    $("[data-end-salvar-wrap]").hidden = salvo;
+    calcularFrete(salvo ? co.usuario.endereco.cep : A.digits($("#c-cep").value));
+  }
+  function enderecoAtual() {
+    if (usandoSalvo()) { var e = co.usuario.endereco; return { cep: A.digits(e.cep), rua: e.rua, numero: e.numero, complemento: e.complemento || "", bairro: e.bairro, cidade: e.cidade, uf: e.uf }; }
+    var f = $("#co-form");
+    return { cep: A.digits(f.cep.value), rua: f.rua.value.trim(), numero: f.numero.value.trim(), complemento: f.complemento.value.trim(),
+      bairro: f.bairro.value.trim(), cidade: f.cidade.value.trim(), uf: f.uf.value };
+  }
+  var freteReq = 0;
+  function calcularFrete(cep) {
+    var box = $("[data-ship-box]");
+    cep = A.digits(cep);
+    if (cep.length !== 8) {
+      co.freteEstado = "sem"; co.frete = null; co.freteCep = "";
+      box.className = "ship-box"; box.textContent = "Informe o CEP para ver o frete.";
+      summary(); return;
+    }
+    if (cep === co.freteCep && co.freteEstado === "ok") { pintarFrete(); summary(); return; }
+    var my = ++freteReq;
+    co.freteEstado = "calculando"; co.freteCep = cep; co.freteProm = null;
+    box.className = "ship-box"; box.textContent = "Calculando o frete…";
     summary();
+    co.freteProm = API.loja.frete(cep).then(function (r) {
+      if (my !== freteReq) return;
+      co.frete = r; co.freteEstado = "ok"; pintarFrete(); summary();
+    }, function (e) {
+      if (my !== freteReq) return;
+      co.frete = null; co.freteEstado = "erro";
+      if (e && e.campos && e.campos.cep && !usandoSalvo()) { $("#c-cep-e").textContent = e.campos.cep; A.mark($("#c-cep"), true); }
+      box.className = "ship-box";
+      box.innerHTML = "Não deu para calcular o frete agora. Tente de novo. " + '<button class="link" type="button" data-frete-retry>Tentar de novo</button>';
+      summary();
+    });
   }
-
-  /* ViaCEP por JSONP: funciona também por file:// */
+  function pintarFrete() {
+    var box = $("[data-ship-box]"), r = co.frete;
+    /* PROVISÓRIO: prazos da loja; "a combinar" depende da decisão do frete fora da região (contrato §2) */
+    if (r.tipo === "local") {
+      box.className = "ship-box ship-box--ok";
+      box.innerHTML = "<strong>Frete grátis.</strong> Entregamos em Goiânia e região.<br>Previsão: " + r.prazoDias + " dias úteis.";
+    } else if (r.valor === null || r.valor === undefined) {
+      box.className = "ship-box";
+      box.innerHTML = "<strong>Frete a combinar.</strong> Você paga as peças agora e a gente combina o envio com você pelo WhatsApp.<br>Previsão: " + r.prazoDias + " dias úteis depois do envio.";
+    } else {
+      box.className = "ship-box";
+      box.innerHTML = "<strong>Frete: " + money(r.valor) + ".</strong> Envio pelo correio.<br>Previsão: " + r.prazoDias + " dias úteis depois do envio.";
+    }
+  }
+  /* ViaCEP por JSONP: funciona também por file:// (só preenche a tela; o frete vem do AeroAPI) */
   var cepReq = 0;
   function buscaCep(d) {
-    var f = document.getElementById("co-form");
-    var help = f.querySelector("[data-cep-help]");
-    var err = f.querySelector("[data-cep-err]");
-    var my = ++cepReq;
+    var f = $("#co-form"), help = $("[data-cep-help]", f), err = $("[data-cep-err]", f);
+    var my = ++cepReq, cb = "__aeroCep" + my, s = document.createElement("script"), done = false;
     help.textContent = "Buscando o endereço…";
-    var cb = "__aeroCep" + my;
-    var s = document.createElement("script");
-    var done = false;
     var fim = function (data) {
       if (done || my !== cepReq) return;
-      done = true;
-      delete window[cb];
+      done = true; delete window[cb];
       if (s.parentNode) s.parentNode.removeChild(s);
       help.textContent = "Preenchemos o endereço para você.";
-      if (!data || data.erro) {
-        err.textContent = "Não achamos esse CEP. Confira os números ou preencha o endereço à mão.";
-        A.mark(f.cep, true);
-        return;
-      }
+      if (!data || data.erro) { err.textContent = "Não achamos esse CEP. Confira os números ou preencha o endereço à mão."; A.mark(f.cep, true); return; }
       A.mark(f.cep, false);
       if (data.logradouro) { f.rua.value = data.logradouro; A.mark(f.rua, false); }
       if (data.bairro) { f.bairro.value = data.bairro; A.mark(f.bairro, false); }
-      if (data.localidade) { f.cidade.value = data.localidade + " - " + data.uf; A.mark(f.cidade, false); }
+      if (data.localidade) { f.cidade.value = data.localidade; A.mark(f.cidade, false); }
+      if (data.uf) { f.uf.value = data.uf; A.mark(f.uf, false); }
       f.numero.focus();
     };
     window[cb] = fim;
@@ -407,231 +604,365 @@
     setTimeout(function () { if (!done) fim({ erro: true }); }, 7000);
   }
 
+  /* ---------- passo 3: pagamento ---------- */
+  function metodo() { var r = $('#co-form [name="pagamento"]:checked'); return r ? r.value : "pix"; }
+  function precisaCpf() { return !(co.pedido && co.chaveCarrinho === chave()) && !co.retomada && !(co.usuario && co.usuario.cpf); }
+  function prepararPagamento() {
+    $("[data-cpf-box]").hidden = !precisaCpf();
+    $("[data-card-box]").hidden = metodo() !== "cartao";
+    renderInstallments(); textoBotaoPagar();
+  }
+  function textoBotaoPagar() {
+    var b = $("[data-pay-btn]");
+    if (!b || b.disabled) return;
+    b.textContent = metodo() === "cartao" ? "Pagar " + money(totais().total) : "Gerar código Pix";
+  }
+  /* Parcelas: PROVISÓRIO até 6x sem juros (a cliente confirma) */
+  function renderInstallments() {
+    var box = $("[data-installments]");
+    if (!box || !$("#co-form")) return;
+    var total = totais().total, cur = box.querySelector("input:checked"), sel = cur ? +cur.value : 1, h = "";
+    for (var n = 1; n <= 6; n++) {
+      h += '<label class="inst"><input type="radio" name="parcelas" value="' + n + '"' + (n === sel ? " checked" : "") + "><span>" +
+        (n === 1 ? "1x de " + money(total) : n + "x de " + money(Math.round(total / n)) + " sem juros") + "</span></label>";
+    }
+    box.innerHTML = h;
+  }
+  function parcelas() { var p = $('#co-form [name="parcelas"]:checked'); return p ? +p.value : 1; }
+
+  function validar(n) {
+    var f = $("#co-form"), ok = true;
+    if (n === 1) ok = !!co.usuario;
+    if (n === 2 && !usandoSalvo()) {
+      var cepOk = A.digits(f.cep.value).length === 8;
+      if (!cepOk) $("[data-cep-err]", f).textContent = "Informe um CEP com 8 números.";
+      ok = A.mark(f.cep, !cepOk) && ok;
+      ok = A.mark(f.rua, !f.rua.value.trim()) && ok;
+      ok = A.mark(f.numero, !f.numero.value.trim()) && ok;
+      ok = A.mark(f.bairro, !f.bairro.value.trim()) && ok;
+      ok = A.mark(f.cidade, !f.cidade.value.trim()) && ok;
+      ok = A.mark(f.uf, !f.uf.value) && ok;
+    }
+    if (n === 3) {
+      if (precisaCpf()) ok = A.mark(f.cpf, !A.validCpf(f.cpf.value)) && ok;
+      if (metodo() === "cartao") {
+        var cn = $("#cc-n"), cnome = $("#cc-nome"), cv = $("#cc-v"), cc = $("#cc-c");
+        ok = A.mark(cn, !A.validCard(cn.value)) && ok;
+        ok = A.mark(cnome, !cnome.value.trim()) && ok;
+        ok = A.mark(cv, !A.validExp(cv.value)) && ok;
+        ok = A.mark(cc, !A.validCvv(cc.value)) && ok;
+      }
+    }
+    $("[data-alert]").hidden = ok || n === 1;
+    if (!ok) { var bad = $('[data-step="' + n + '"] [aria-invalid="true"]', f); if (bad) bad.focus(); }
+    return ok;
+  }
+  function avancar(para) {
+    if (para === 2 && !co.usuario) return;
+    if (para === 3) {
+      if (!validar(2)) return;
+      if (co.freteEstado !== "ok") {
+        var b = $("[data-next=\"3\"]");
+        if (co.freteEstado !== "calculando") calcularFrete(enderecoAtual().cep);
+        if (!co.freteProm) return;
+        espera(b, true, "Calculando o frete…");
+        co.freteProm.then(function () { espera(b, false); if (co.freteEstado === "ok" && co.passo === 2) go(3); });
+        return;
+      }
+    }
+    go(para);
+  }
+
+  /* 409: lista as peças em falta e oferece ajustar o carrinho */
+  var faltando = [];
+  function avisoEstoque409(e) {
+    faltando = (e && e.itens) || [];
+    var linhas = faltando.map(function (i) {
+      var p = prod(i.produtoId), nome = p ? p.nome : "Peça";
+      return "<li>" + A.esc(nome) + ": " + (i.disponivel > 0 ? "restam " + i.disponivel : "Esgotado") + "</li>";
+    }).join("");
+    aviso("<p><strong>Algumas peças acabaram</strong></p><p>Estas peças não têm mais estoque na quantidade pedida. Ajuste o carrinho para continuar. Seu pagamento não foi feito.</p>" +
+      (linhas ? "<ul>" + linhas + "</ul>" : "") + '<button class="btn btn--sm btn--ghost" type="button" data-ajustar>Ajustar carrinho</button>');
+    carregar(true).then(function () { paint(); }, function () {});
+  }
+  function ajustarCarrinho() {
+    var novo = [];
+    cart.forEach(function (i) {
+      var f = faltando.filter(function (x) { return x.produtoId === i.id; })[0];
+      if (!f) novo.push(i); else if (f.disponivel > 0) novo.push({ id: i.id, q: Math.min(i.q, f.disponivel) });
+    });
+    cart = novo; faltando = []; co.pedido = null; save();
+    aviso(""); go(3);
+    if (cart.length) openCart();
+  }
+  /* 402: volta ao pagamento com a mensagem do servidor */
+  function avisoRecusa(e) {
+    co.pedido = null; /* o pedido recusado devolve o estoque; o próximo pagamento cria outro */
+    aviso("<p><strong>Pagamento recusado</strong></p><p>" + A.esc((e && e.mensagem) || "O cartão foi recusado. Confira os dados ou escolha outro cartão ou o Pix.") + "</p>" +
+      '<div class="co-alert__acts"><button class="btn btn--sm btn--ghost" type="button" data-recusa-cartao>Tentar de novo</button>' +
+      '<button class="btn btn--sm btn--light" type="button" data-recusa-pix>Pagar com Pix</button></div>');
+  }
+
+  function criarPedido() {
+    if (co.pedido && (co.retomada || co.chaveCarrinho === chave()) && co.pedido.status === "aguardando_pagamento") return Promise.resolve(co.pedido);
+    var f = $("#co-form"), corpo = { itens: cart.map(function (i) { return { produtoId: i.id, quantidade: i.q }; }), entrega: enderecoAtual() };
+    if (precisaCpf()) corpo.cpf = A.digits(f.cpf.value);
+    var salvarEnd = !usandoSalvo() && $("[data-end-salvar]").checked, salvarCpf = corpo.cpf && f.salvarCpf.checked;
+    return API.pedidos.criar(corpo).then(function (o) {
+      co.pedido = o; co.chaveCarrinho = chave();
+      var d = {};
+      if (salvarEnd) d.endereco = corpo.entrega;
+      if (salvarCpf) d.cpf = corpo.cpf;
+      if (d.endereco || d.cpf) API.conta.salvar(d).then(function (u) { co.usuario = u; }, function () { /* o pedido já saiu; salvar na conta fica para depois */ });
+      return o;
+    });
+  }
+  function pagar() {
+    var btn = $("[data-pay-btn]"), wait = $("[data-pay-wait]"), m = metodo();
+    aviso("");
+    espera(btn, true, "Processando…"); wait.hidden = false;
+    var fim = function () { espera(btn, false); wait.hidden = true; textoBotaoPagar(); };
+    var conferir = co.retomada ? Promise.resolve() : carregar(true).then(function () {
+      if (conferirEstoque().length) { var e = new API.Erro(409, "estoque_local", ""); throw e; }
+    });
+    conferir.then(criarPedido).then(function (o) {
+      var d = m === "pix" ? { metodo: "pix" } : { metodo: "cartao", parcelas: parcelas(),
+        cartao: { nome: $("#cc-nome").value.trim(), numero: A.digits($("#cc-n").value), validade: $("#cc-v").value, cvv: A.digits($("#cc-c").value) } };
+      return API.pedidos.pagar(o.id, d);
+    }).then(function (r) {
+      fim();
+      co.pedido = r.pedido;
+      if (r.redirecionarPara) { location.href = r.redirecionarPara; return; } /* link hospedado do Asaas, se o back-end escolher (contrato §6) */
+      limparCartao();
+      if (m === "pix") mostrarPix(r.pix); else concluir(r.pedido);
+    }, function (e) {
+      fim();
+      if (!e) { aviso("<p>" + msgRede() + "</p>"); return; }
+      if (e.codigo === "estoque_local") { focaAlerta(); return; }
+      if (e.status === 401) { sessaoAcabou(); return; }
+      if (e.status === 409 && e.codigo === "estoque_insuficiente") { avisoEstoque409(e); return; }
+      if (e.status === 402) { avisoRecusa(e); return; }
+      if (e.status === 409 && e.codigo === "transicao_invalida" && co.pedido) { conferirPedido(); return; }
+      if (e.status === 422) {
+        var marcou = errosCampos(e.campos, { cpf: "c-cpf", "entrega.cep": "c-cep", "entrega.rua": "c-rua", "entrega.numero": "c-num", "entrega.bairro": "c-bairro", "entrega.cidade": "c-cidade", "entrega.uf": "c-uf" });
+        if (marcou && Object.keys(e.campos).some(function (k) { return k.indexOf("entrega.") === 0; })) { go(2); errosCampos(e.campos, { "entrega.cep": "c-cep", "entrega.rua": "c-rua", "entrega.numero": "c-num", "entrega.bairro": "c-bairro", "entrega.cidade": "c-cidade", "entrega.uf": "c-uf" }); }
+        aviso("<p>" + A.esc(e.mensagem || "Confira os campos marcados.") + "</p>");
+        return;
+      }
+      aviso("<p>" + (e.status === 0 || e.status >= 500 ? msgRede() : A.esc(e.mensagem || msgRede())) + "</p>");
+    });
+  }
+  function limparCartao() { ["cc-n", "cc-nome", "cc-v", "cc-c"].forEach(function (id) { var i = document.getElementById(id); if (i) i.value = ""; }); }
+  /* O pedido mudou de status por fora (ex.: o Pix caiu enquanto a pessoa voltava): lê de novo e segue */
+  function conferirPedido() {
+    API.pedidos.get(co.pedido.id).then(function (o) {
+      co.pedido = o;
+      if (o.status === "pago" || o.status === "separado" || o.status === "enviado") concluir(o);
+      else { co.pedido = null; aviso("<p>" + A.esc(STATUS_TXT[o.status] || "") + ". Escolha a forma de pagamento de novo.</p>"); }
+    }, function () { aviso("<p>" + msgRede() + "</p>"); });
+  }
+
+  /* ---------- Pix ---------- */
+  var pixPoll = null, pixRelogio = null;
+  function pararPix() { clearInterval(pixPoll); clearInterval(pixRelogio); pixPoll = pixRelogio = null; }
+  function mostrarPix(px) {
+    var v = $('[data-co-view="pix"]');
+    $("[data-pix-ativo]", v).hidden = false;
+    $("[data-pix-venceu]", v).hidden = true;
+    var qr = $("[data-pix-qr]", v);
+    if (px.qrCodeImagem) {
+      var src = /^data:/.test(px.qrCodeImagem) ? px.qrCodeImagem : "data:image/png;base64," + px.qrCodeImagem;
+      qr.innerHTML = '<img class="pix__qr-img" src="' + A.esc(src) + '" width="280" height="280" alt="Código QR do Pix para o pedido nº ' + A.esc(co.pedido.numero) + '">';
+    } else {
+      /* modo demo: o api.js não gera imagem; o copia e cola basta */
+      qr.innerHTML = '<div class="pix__qr-img pix__qr-vazio"><span>Modo de demonstração: sem código QR. Use o Pix copia e cola.</span></div>';
+    }
+    $("[data-pix-total]", v).textContent = money(co.pedido.total) + (co.pedido.frete === null ? " + frete a combinar" : "");
+    $("[data-pix-code]", v).value = px.copiaECola || "";
+    $("[data-pix-copied]", v).textContent = "";
+    $("[data-pix-status]", v).textContent = "Aguardando o pagamento. Esta tela confirma sozinha quando o Pix cair.";
+    $("[data-pix-validade]", v).textContent = px.expiraEm ? "O código vale até " + hora(px.expiraEm) + "." : "";
+    mostrar("pix");
+    pararPix();
+    var expira = Date.parse(px.expiraEm) || 0;
+    pixRelogio = setInterval(function () { if (expira && Date.now() >= expira) pixVenceu(); }, 1000);
+    pixPoll = setInterval(consultarPix, 5000);
+  }
+  function consultarPix() {
+    var v = $('[data-co-view="pix"]');
+    API.pedidos.get(co.pedido.id).then(function (o) {
+      co.pedido = o;
+      if (o.status === "aguardando_pagamento") { $("[data-pix-status]", v).textContent = "Aguardando o pagamento. Esta tela confirma sozinha quando o Pix cair."; return; }
+      pararPix();
+      if (o.status === "pago" || o.status === "separado" || o.status === "enviado") {
+        $("[data-pix-status]", v).textContent = "Pagamento confirmado.";
+        concluir(o);
+      } else pixVenceu(o.status);
+    }, function (e) {
+      if (e && e.status === 401) { pararPix(); sessaoAcabou(); mostrar("form"); return; }
+      $("[data-pix-status]", v).textContent = "Não deu para conferir o pagamento agora. Vamos tentar de novo.";
+    });
+  }
+  function pixVenceu(status) {
+    pararPix();
+    var v = $('[data-co-view="pix"]');
+    $("[data-pix-ativo]", v).hidden = true;
+    $("[data-pix-venceu]", v).hidden = false;
+    $("[data-pix-erro]", v).hidden = true;
+    /* pedido encerrado no servidor (expirado ou cancelado): o novo código precisa de outro pedido */
+    if (status && status !== "aguardando_pagamento") co.pedido = Object.assign({}, co.pedido, { status: status });
+    var h = $("[data-pix-venceu] h2", v); h.setAttribute("tabindex", "-1"); h.focus();
+  }
+  function novoPix(btn) {
+    var v = $('[data-co-view="pix"]'), err = $("[data-pix-erro]", v);
+    err.hidden = true;
+    espera(btn, true, "Enviando…");
+    var passo = co.pedido.status === "aguardando_pagamento" ? Promise.resolve(co.pedido) : (co.pedido = null, criarPedido());
+    passo.then(function (o) { return API.pedidos.pagar(o.id, { metodo: "pix" }); }).then(function (r) {
+      espera(btn, false); co.pedido = r.pedido; mostrarPix(r.pix);
+    }, function (e) {
+      espera(btn, false);
+      if (e && e.status === 401) { sessaoAcabou(); mostrar("form"); return; }
+      if (e && e.status === 409 && e.codigo === "estoque_insuficiente") { mostrar("form"); go(3); avisoEstoque409(e); return; }
+      err.textContent = "Não deu para gerar o código agora. Tente de novo."; err.hidden = false;
+    });
+  }
+
+  /* ---------- concluído ---------- */
+  /* Mensagem para o WhatsApp da Daniella (textos-entrega 2.5): sem CPF, e-mail, senha nem cartão; linha sem dado sai */
+  function mensagem(o) {
+    var e = o.entrega || {}, pg = o.pagamento || {};
+    return "Olá, Aero Ótica! Acabei de pagar um pedido pelo site.\n\n" +
+      "Pedido nº " + o.numero + "\n\n" +
+      "Itens:\n" + o.itens.map(function (i) { return "• " + i.quantidade + "x " + i.nome + " — " + money(i.quantidade * i.precoUnit); }).join("\n") + "\n\n" +
+      "Subtotal: " + money(o.subtotal) + "\n" +
+      "Frete: " + (o.frete === null ? "a combinar" : o.frete === 0 ? "Grátis" : money(o.frete)) + "\n" +
+      "Total: " + money(o.total) + "\n" +
+      "Pagamento: " + (pg.metodo === "cartao" ? "Cartão em " + (pg.parcelas || 1) + "x" : "Pix") + "\n\n" +
+      "Entrega:\n" + e.rua + ", " + e.numero + (e.complemento ? " " + e.complemento : "") + "\n" +
+      e.bairro + ", " + e.cidade + " - " + e.uf + ", CEP " + cepFmt(e.cep) + "\n\n" +
+      "Meus dados:\n" +
+      "• Nome: " + o.cliente.nome + "\n" +
+      "• Telefone: " + fone(o.cliente.telefone);
+  }
+  function concluir(o) {
+    pararPix();
+    co.pedido = o;
+    var ok = $('[data-co-view="ok"]'), e = o.entrega || {}, pg = o.pagamento || {};
+    var row = function (k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; };
+    $("[data-ok-sub]", ok).textContent = "Recebemos o pagamento do pedido nº " + o.numero + ". Para a gente combinar os detalhes, envie o pedido para o WhatsApp da loja.";
+    var cartao = $("[data-ok-cartao]", ok);
+    cartao.hidden = pg.metodo !== "cartao";
+    cartao.textContent = "Pagamento aprovado no cartão em " + (pg.parcelas || 1) + "x.";
+    $("[data-ok-list]", ok).innerHTML =
+      row("Itens", o.itens.map(function (i) { return i.quantidade + "x " + A.esc(i.nome); }).join("<br>")) +
+      row("Entrega para", A.esc(e.rua + ", " + e.numero + (e.complemento ? " " + e.complemento : "")) + "<br>" + A.esc(e.bairro + ", " + e.cidade + " - " + e.uf) + ', <span style="white-space:nowrap">CEP ' + A.esc(cepFmt(e.cep)) + "</span>") +
+      row("Telefone", A.esc(fone(o.cliente.telefone))) +
+      row("Frete", o.frete === null ? "Frete a combinar pelo WhatsApp" : freteTxt(o.frete)) +
+      /* PROVISÓRIO: previsão pelo prazo da loja */
+      (e.prazo ? row("Previsão de entrega", dataBR(e.prazo)) : "") +
+      row("Forma de pagamento", pg.metodo === "cartao" ? "Cartão de crédito em " + (pg.parcelas || 1) + "x" : "Pix") +
+      row("Total", money(o.total) + (o.frete === null ? " + frete" : ""));
+    $("[data-ok-wa]", ok).href = A.wa(mensagem(o));
+    if (!co.retomada) { cart = []; save(); }
+    mostrar("ok");
+  }
+
+  /* ---------- montagem ---------- */
   function checkout() {
-    var f = document.getElementById("co-form");
+    var f = $("#co-form");
     if (!f) return;
     A.bindMasks(f);
-    var step = 1;
-    var alertBox = f.querySelector("[data-alert]");
-
-    function go(n) {
-      step = n;
-      f.querySelectorAll("[data-step]").forEach(function (s) { s.hidden = +s.getAttribute("data-step") !== n; });
-      document.querySelectorAll("[data-step-ind]").forEach(function (li) {
-        var k = +li.getAttribute("data-step-ind");
-        li.classList.toggle("is-done", k < n);
-        if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
-      });
-      alertBox.hidden = true;
-      var first = f.querySelector('[data-step="' + n + '"] input');
-      if (first) first.focus();
-      var top = document.querySelector(".co-head").getBoundingClientRect().top + window.scrollY - 90;
-      if (window.scrollY > top) window.scrollTo(0, top);
-    }
-
-    function valid(n) {
-      var ok = true;
-      if (n === 1) {
-        ok = A.mark(f.nome, !f.nome.value.trim()) && ok;
-        ok = A.mark(f.telefone, !A.validPhone(f.telefone.value)) && ok;
-        ok = A.mark(f.nascimento, f.nascimento.value.trim() !== "" && !A.validDate(f.nascimento.value.trim())) && ok;
-      } else if (n === 2) {
-        var cepOk = A.digits(f.cep.value).length === 8;
-        if (!cepOk) f.querySelector("[data-cep-err]").textContent = "Informe um CEP com 8 números.";
-        ok = A.mark(f.cep, !cepOk) && ok;
-        ok = A.mark(f.rua, !f.rua.value.trim()) && ok;
-        ok = A.mark(f.numero, !f.numero.value.trim()) && ok;
-        ok = A.mark(f.bairro, !f.bairro.value.trim()) && ok;
-        ok = A.mark(f.cidade, !f.cidade.value.trim()) && ok;
-      } else if (n === 3) {
-        if (f.querySelector('[name="pagamento"]:checked').value === "Cartão de crédito") {
-          var cn = document.getElementById("cc-n"), cnome = document.getElementById("cc-nome"), cv = document.getElementById("cc-v"), cc = document.getElementById("cc-c");
-          ok = A.mark(cn, !A.validCard(cn.value)) && ok;
-          ok = A.mark(cnome, !cnome.value.trim()) && ok;
-          ok = A.mark(cv, !A.validExp(cv.value)) && ok;
-          ok = A.mark(cc, !A.validCvv(cc.value)) && ok;
-        }
-        ok = A.mark(f.aceite, !f.aceite.checked) && ok;
-      }
-      alertBox.hidden = ok;
-      if (!ok) { var bad = f.querySelector('[data-step="' + n + '"] [aria-invalid="true"]'); if (bad) bad.focus(); }
-      return ok;
-    }
-
+    if (API.modoDemo) $$("[data-demo-only]").forEach(function (e) { e.hidden = false; });
     f.addEventListener("click", function (e) {
-      var nx = e.target.closest("[data-next]");
-      if (nx) { var to = +nx.getAttribute("data-next"); if (valid(to - 1)) go(to); return; }
-      var pv = e.target.closest("[data-prev]");
-      if (pv) go(+pv.getAttribute("data-prev"));
+      var t = e.target;
+      var nx = t.closest("[data-next]"); if (nx) { avancar(+nx.getAttribute("data-next")); return; }
+      var pv = t.closest("[data-prev]"); if (pv) { go(+pv.getAttribute("data-prev")); return; }
+      var tb = t.closest("[data-co-tab]"); if (tb) { aba(tb.getAttribute("data-co-tab")); return; }
+      if (t.closest("[data-entrar]")) { entrar(t.closest("[data-entrar]")); return; }
+      if (t.closest("[data-criar]")) { criarConta(t.closest("[data-criar]")); return; }
+      var vs = t.closest("[data-ver-senha]");
+      if (vs) { var i = document.getElementById(vs.getAttribute("data-ver-senha")), mostra = i.type === "password"; i.type = mostra ? "text" : "password"; vs.textContent = mostra ? "Ocultar senha" : "Mostrar senha"; vs.setAttribute("aria-pressed", mostra ? "true" : "false"); return; }
+      var sair = t.closest("[data-conta-sair]");
+      if (sair) {
+        espera(sair, true, "Saindo…");
+        API.auth.logout().then(null, function () {}).then(function () { espera(sair, false); co.usuario = null; co.pedido = null; endPreparado = false; pintarConta(); topo(); aba("entrar"); $("#l-email").focus(); });
+        return;
+      }
+      if (t.closest("[data-frete-retry]")) { co.freteCep = ""; calcularFrete(enderecoAtual().cep); return; }
+      if (t.closest("[data-ajustar]")) { ajustarCarrinho(); return; }
+      if (t.closest("[data-recusa-cartao]")) { aviso(""); var n = $("#cc-n"); n.focus(); n.select(); return; }
+      if (t.closest("[data-recusa-pix]")) { aviso(""); f.pagamento.value = "pix"; prepararPagamento(); indicador(3); $('[name="pagamento"][value="pix"]', f).focus(); return; }
     });
     f.addEventListener("input", function (e) {
       if (e.target.getAttribute("aria-invalid") === "true") A.mark(e.target, false);
       if (e.target === f.cep) {
         var d = A.digits(f.cep.value);
-        setFrete(d);
+        calcularFrete(d);
         if (d.length === 8) buscaCep(d);
       }
     });
     f.addEventListener("change", function (e) {
-      if (e.target.name === "pagamento") {
-        var card = e.target.value === "Cartão de crédito";
-        f.querySelector("[data-card-demo]").hidden = !card;
-        f.querySelector("[data-pay-btn]").textContent = card ? "Pagar com cartão (demonstração)" : "Ir para o pagamento";
-        if (card) renderInstallments();
-      }
+      if (e.target.name === "pagamento") { prepararPagamento(); indicador(3); }
+      if (e.target.name === "endereco") usarEndereco();
+      if (e.target.name === "parcelas") textoBotaoPagar();
+      if (e.target.name === "uf" && e.target.value) A.mark(e.target, false);
       if (e.target.type === "checkbox" && e.target.checked) A.mark(e.target, false);
     });
     f.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (step !== 3) { var nx = f.querySelector('[data-step="' + step + '"] [data-next]'); if (nx) nx.click(); return; }
-      if (!valid(1)) { go(1); valid(1); return; }
-      if (!valid(2)) { go(2); valid(2); return; }
-      if (!valid(3)) return;
-      confirmar(f);
+      if (co.passo === 1) {
+        if (co.usuario) { avancar(2); return; }
+        var ativa = $("[data-auth]:not([hidden])");
+        if (ativa && ativa.getAttribute("data-auth") === "criar") criarConta($("[data-criar]")); else entrar($("[data-entrar]"));
+        return;
+      }
+      if (co.passo === 2) { avancar(3); return; }
+      if (!validar(3)) return;
+      pagar();
     });
+
+    var v = $('[data-co-view="pix"]');
+    v.addEventListener("click", function (e) {
+      if (e.target.closest("[data-pix-back]")) { pararPix(); mostrar("form"); go(3); return; }
+      if (e.target.closest("[data-pix-novo]")) { novoPix(e.target.closest("[data-pix-novo]")); return; }
+      if (e.target.closest("[data-pix-copy]")) {
+        var i = $("[data-pix-code]", v), msg = $("[data-pix-copied]", v);
+        var ok = function () { msg.textContent = "Código copiado."; };
+        var nok = function () { msg.textContent = "Não deu para copiar. Selecione o código e copie à mão."; i.select(); };
+        i.select();
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(i.value).then(ok, nok);
+        else { var feito = false; try { feito = document.execCommand("copy"); } catch (err) { feito = false; } if (feito) ok(); else nok(); }
+      }
+    });
+
+    /* "Pagar agora" de um pedido que já existe: checkout.html?pedido=<id> */
+    var idPedido = new URLSearchParams(location.search).get("pedido");
+    if (idPedido) {
+      co.retomada = true;
+      mostrar("loading");
+      verificarConta().then(function (u) {
+        if (!u) { location.href = "entrar.html?volta=" + encodeURIComponent("checkout.html?pedido=" + idPedido); return; }
+        return API.pedidos.get(idPedido).then(function (o) {
+          co.pedido = o; co.chaveCarrinho = chave();
+          if (o.status !== "aguardando_pagamento") {
+            if (o.status === "pago" || o.status === "separado" || o.status === "enviado") { concluir(o); return; }
+            location.href = "pedido.html?id=" + encodeURIComponent(o.id); return;
+          }
+          mostrar("form");
+          $$('[data-step-ind="1"], [data-step-ind="2"]').forEach(function (li) { li.classList.add("is-done"); });
+          $$("[data-prev]", $('[data-step="3"]')).forEach(function (b) { b.hidden = true; });
+          go(3); summary();
+        });
+      }).then(null, function (e) {
+        mostrar("form");
+        aviso("<p>" + A.esc(e && e.status === 404 ? "Não achamos este pedido na sua conta." : msgErro(e)) + "</p>");
+      });
+      return;
+    }
+    verificarConta();
+    go(1, true);
     summary();
-  }
-
-  /* Parcelas do cartão (1x a 6x). PROVISÓRIO [EXEMPLO]: juros e taxas a definir. */
-  function parcela(n) { return Math.round(subtotal() / n); }
-  function renderInstallments() {
-    var box = document.querySelector("[data-installments]");
-    if (!box) return;
-    var cur = box.querySelector("input:checked");
-    var sel = cur ? +cur.value : 1;
-    var h = "";
-    for (var n = 1; n <= 6; n++) {
-      h += '<label class="inst"><input type="radio" name="parcelas" value="' + n + '"' + (n === sel ? " checked" : "") + "><span>" + n + "x de " + money(parcela(n)) + "</span>" + (n === 1 ? "<small>à vista</small>" : "") + "</label>";
-    }
-    box.innerHTML = h;
-  }
-
-  function pagamentoTxt(f) {
-    var pag = f.querySelector('[name="pagamento"]:checked').value;
-    if (pag !== "Cartão de crédito") return pag;
-    var p = f.querySelector('[name="parcelas"]:checked');
-    var n = p ? +p.value : 1;
-    return pag + " em " + n + "x de " + money(parcela(n));
-  }
-
-  /* Monta o pedido com os dados da tela */
-  function montarPedido(f) {
-    return {
-      id: String(Date.now()).slice(-6), /* PROVISÓRIO [EXEMPLO]: número de pedido de demonstração */
-      data: new Date().toISOString(),
-      nome: f.nome.value.trim(),
-      telefone: f.telefone.value.trim(),
-      nascimento: f.nascimento.value.trim(),
-      rua: f.rua.value.trim(), numero: f.numero.value.trim(), complemento: f.complemento.value.trim(),
-      bairro: f.bairro.value.trim(), cidade: f.cidade.value.trim(), cep: A.maskCep(f.cep.value),
-      itens: itens().map(function (i) { return { id: i.p.id, nome: i.p.nome, q: i.q, preco: i.p.preco }; }),
-      subtotal: subtotal(),
-      frete: frete.status === "gratis" ? "Grátis" : "A calcular (correio)",
-      prazo: previsao() ? previsao().toISOString() : null,
-      freteCalcular: frete.status === "calcular",
-      pagamento: pagamentoTxt(f),
-      metodo: f.querySelector('[name="pagamento"]:checked').value,
-      status: "pago",
-      demo: true
-    };
-  }
-
-  function totalTxt(o) { return money(o.subtotal) + (o.freteCalcular ? " + frete" : ""); }
-
-  function mensagem(o) {
-    return "Olá, Aero Ótica! Fiz um pedido pelo site.\n\n" +
-      "Pedido nº " + o.id + "\n\n" +
-      "Itens:\n" + o.itens.map(function (i) { return "• " + i.q + "x " + i.nome + " — " + money(i.q * i.preco); }).join("\n") + "\n\n" +
-      "Subtotal: " + money(o.subtotal) + "\n" +
-      "Frete: " + o.frete + "\n" +
-      (o.prazo ? "Previsão de entrega: " + ddmm(new Date(o.prazo)) + "\n" : "") +
-      "Total: " + totalTxt(o) + "\n" +
-      "Pagamento: " + o.pagamento + " (pago)\n\n" +
-      "Entrega:\n" + o.rua + ", " + o.numero + (o.complemento ? " " + o.complemento : "") + "\n" +
-      o.bairro + ", " + o.cidade + ", CEP " + o.cep + "\n\n" +
-      "Meus dados:\n" +
-      "• Nome: " + o.nome + "\n" +
-      "• Telefone: " + o.telefone + "\n" +
-      "• Nascimento: " + (o.nascimento || "não informado");
-  }
-
-  /* Guarda o pedido da demonstração para o painel da demo v5 (só neste navegador; em reais, como o painel antigo lê).
-     Sai na etapa 4 (FARLO-53), quando o pedido for criado por AeroAPI.pedidos.criar. */
-  function guardarPedido(o) {
-    try {
-      var l = JSON.parse(localStorage.getItem("aero800-pedidos") || "[]");
-      var r = JSON.parse(JSON.stringify(o));
-      r.subtotal = o.subtotal / 100;
-      r.itens.forEach(function (i) { i.preco = i.preco / 100; });
-      l.unshift(r);
-      localStorage.setItem("aero800-pedidos", JSON.stringify(l.slice(0, 10)));
-    } catch (e) { /* sem armazenamento: o painel mostra só os exemplos */ }
-  }
-
-  function showView(name) {
-    document.querySelectorAll("[data-co-view]").forEach(function (v) { v.hidden = v.getAttribute("data-co-view") !== name; });
-    window.scrollTo(0, 0);
-  }
-
-  /* Pix de demonstração: QR Code FALSO desenhado em SVG, com a faixa "EXEMPLO" */
-  var pixTimer = null;
-  function qrFalso(seed) {
-    var n = 25, s = seed % 233280, cells = "";
-    var rnd = function () { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-    var finder = function (x, y) {
-      return '<rect x="' + x + '" y="' + y + '" width="7" height="7" fill="#111"/><rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="5" height="5" fill="#fff"/><rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="3" height="3" fill="#111"/>';
-    };
-    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
-      var inF = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
-      if (!inF && rnd() > 0.52) cells += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
-    }
-    return '<svg viewBox="-2 -2 ' + (n + 4) + " " + (n + 4) + '" aria-hidden="true"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><g fill="#111">' + cells + "</g>" +
-      finder(0, 0) + finder(n - 7, 0) + finder(0, n - 7) +
-      '<g transform="rotate(-24 ' + n / 2 + " " + n / 2 + ')"><rect x="-4" y="' + (n / 2 - 2.4) + '" width="' + (n + 8) + '" height="4.8" fill="#fff" opacity=".95"/>' +
-      '<text x="' + n / 2 + '" y="' + (n / 2 + 1.1) + '" text-anchor="middle" font-family="Outfit, Arial, sans-serif" font-size="3" font-weight="600" letter-spacing=".6" fill="#111">EXEMPLO</text></g></svg>';
-  }
-
-  function showPix(o) {
-    var v = document.querySelector('[data-co-view="pix"]');
-    v.querySelector("[data-pix-num]").textContent = "Pedido nº " + o.id;
-    v.querySelector("[data-pix-total]").textContent = totalTxt(o);
-    v.querySelector("[data-pix-qr]").innerHTML = qrFalso(+o.id || 7);
-    v.querySelector("[data-pix-code]").value = "PIX-EXEMPLO-AEROOTICA-" + o.id + "-NAO-E-UM-CODIGO-REAL";
-    v.querySelector("[data-pix-copied]").textContent = "";
-    var fim = Date.now() + 15 * 60 * 1000;
-    var tick = function () {
-      var r = Math.max(0, fim - Date.now());
-      var m = Math.floor(r / 60000), sec = Math.floor(r % 60000 / 1000);
-      v.querySelector("[data-pix-timer]").textContent = r ? "O código vale por mais " + m + ":" + (sec < 10 ? "0" : "") + sec + " minutos." : "O código expirou. Volte e gere outro.";
-      if (!r) clearInterval(pixTimer);
-    };
-    clearInterval(pixTimer);
-    tick();
-    pixTimer = setInterval(tick, 1000);
-    v.pedido = o;
-    showView("pix");
-    v.querySelector("[data-pix-title]").focus();
-  }
-
-  function concluir(o) {
-    clearInterval(pixTimer);
-    /* o estoque baixa no servidor quando o pedido for criado de verdade (etapa 4, FARLO-53) */
-    guardarPedido(o);
-    var ok = document.querySelector('[data-co-view="ok"]');
-    ok.querySelector("[data-ok-num]").textContent = "Pedido nº " + o.id;
-    var row = function (k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; };
-    ok.querySelector("[data-ok-list]").innerHTML =
-      row("Itens", o.itens.map(function (i) { return i.q + "x " + A.esc(i.nome); }).join("<br>")) +
-      row("Entrega para", A.esc(o.rua + ", " + o.numero + (o.complemento ? " " + o.complemento : "")) + "<br>" + A.esc(o.bairro + ", " + o.cidade) + ', <span style="white-space:nowrap">CEP ' + A.esc(o.cep) + "</span>") +
-      row("Telefone", A.esc(o.telefone)) +
-      row("Frete", o.frete) +
-      (o.prazo ? row("Previsão de entrega", ddmm(new Date(o.prazo))) : "") +
-      row("Total", totalTxt(o)) +
-      row("Pagamento", A.esc(o.pagamento) + " · pago (demonstração)");
-    ok.querySelector("[data-ok-wa]").href = A.wa(mensagem(o));
-    cart = []; save();
-    showView("ok");
-    ok.querySelector("[data-ok-title]").focus();
   }
 
   /* Confere o carrinho com o estoque atual: tira o que esgotou e ajusta o que passou do limite.
@@ -645,58 +976,15 @@
       if (i.q > n) { avisos.push(p.nome + ": só temos " + n + " em estoque. Ajustamos a quantidade."); novo.push({ id: i.id, q: n }); return; }
       novo.push(i);
     });
-    if (avisos.length) { cart = novo; save(); }
-    var box = document.querySelector("[data-stock-alert]");
-    if (box) {
-      box.hidden = !avisos.length;
-      box.innerHTML = avisos.length ? "<strong>O estoque mudou enquanto você comprava.</strong><br>" + avisos.map(A.esc).join("<br>") + (cart.length ? "<br>Confira o resumo e continue." : "") : "";
+    if (avisos.length) { cart = novo; co.pedido = null; save(); }
+    var box = document.querySelector("[data-co-alert]");
+    if (box && avisos.length) {
+      box.hidden = false;
+      box.innerHTML = "<p><strong>O estoque mudou enquanto você comprava.</strong></p><p>" + avisos.map(A.esc).join("<br>") + "</p>" + (cart.length ? "<p>Confira o resumo e continue.</p>" : "");
     }
     return avisos;
   }
-
-  function focaAlerta() {
-    var box = document.querySelector("[data-stock-alert]");
-    if (box) { box.setAttribute("tabindex", "-1"); box.focus(); }
-  }
-  /* Antes de fechar, lê preço e estoque de novo no servidor */
-  function confirmar(f) {
-    var btn = f.querySelector("[data-pay-btn]"), txt = btn.textContent;
-    btn.disabled = true; btn.textContent = "Enviando…";
-    carregar(true).then(function () {
-      btn.disabled = false; btn.textContent = txt;
-      if (conferirEstoque().length) { focaAlerta(); return; }
-      var o = montarPedido(f);
-      if (o.metodo === "Pix") showPix(o); else concluir(o);
-    }, function (e) {
-      btn.disabled = false; btn.textContent = txt;
-      var box = document.querySelector("[data-stock-alert]");
-      if (box) { box.hidden = false; box.innerHTML = msgErro(e) + " Seu carrinho continua guardado."; focaAlerta(); }
-    });
-  }
-
-  function pixEventos() {
-    var v = document.querySelector('[data-co-view="pix"]');
-    if (!v) return;
-    v.addEventListener("click", function (e) {
-      if (e.target.closest("[data-pix-paid]")) {
-        /* o estoque pode ter mudado enquanto o Pix estava aberto */
-        carregar(true).then(function () {
-          var falta = v.pedido.itens.some(function (i) { return est(i.id) < i.q; });
-          if (falta) { clearInterval(pixTimer); showView("form"); conferirEstoque(); focaAlerta(); return; }
-          concluir(v.pedido);
-        }, function () { concluir(v.pedido); });
-        return;
-      }
-      if (e.target.closest("[data-pix-back]")) { clearInterval(pixTimer); showView("form"); return; }
-      if (e.target.closest("[data-pix-copy]")) {
-        var i = v.querySelector("[data-pix-code]");
-        var done = function () { v.querySelector("[data-pix-copied]").textContent = "Código copiado."; };
-        i.select();
-        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(i.value).then(done, done);
-        else { try { document.execCommand("copy"); } catch (err) { /* sem cópia */ } done(); }
-      }
-    });
-  }
+  function focaAlerta() { var box = document.querySelector("[data-co-alert]"); if (box && !box.hidden) box.focus(); }
 
   /* ---------- topo: "Entrar" ou "Minha conta", e Painel só para admin (spec §2) ---------- */
   /* Nada aparece até o AeroAPI.auth.me() responder (sem piscar): "Entrar" guarda o lugar invisível (is-wait) e o Painel começa hidden. */
@@ -729,7 +1017,6 @@
     if (!API) return; /* sem assets/js/api.js a loja não tem de onde ler os produtos */
     topo();
     checkout();
-    pixEventos();
     pdpEventos();
     iniciarCatalogo();
     if (document.querySelector("[data-pdp]")) carregarPdp();

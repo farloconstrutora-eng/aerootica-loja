@@ -950,3 +950,34 @@ html[data-theme="atual"] .stat--alert .stat__n { color: #b42318; }
 html:not(.js) .header-conta, html:not(.js) .pdp__sk { display: none; }
 @media (min-width: 480px) { .header-conta { min-width: 9.75rem; } }
 
+
+/* ---------- Checkout ligado ao AeroAPI (etapa 4, FARLO-53) ---------- */
+.co-head .eyebrow { margin-bottom: -.5rem; }
+.co-head h1:focus, .co-legend:focus, .co-sub:focus { outline: none; }
+.co-alert { display: grid; gap: .5rem; padding: 1rem 1.1rem; border: 1px solid var(--danger); border-left-width: 3px; border-radius: var(--radius); background: var(--white); color: var(--ink); font-size: .92rem; }
+.co-alert:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+.co-alert strong { font-weight: 600; color: var(--danger); }
+.co-alert ul { margin: 0; padding-left: 1.2rem; }
+.co-alert .btn { justify-self: start; }
+.co-alert__acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+.co-who { padding: 1rem 1.1rem; border-radius: var(--radius); background: var(--paper); display: grid; gap: .25rem; }
+.co-who strong { font-weight: 500; }
+.co-who .link { padding: .25rem 0; min-height: 44px; }
+.co-tabs { display: inline-flex; gap: .25rem; padding: .25rem; margin: .25rem 0 .5rem; border: 1px solid var(--line-2); border-radius: 99px; background: var(--white); }
+.co-tab { min-height: 44px; padding: 0 1.2rem; border: 0; border-radius: 99px; background: transparent; color: var(--ink-2); font: inherit; font-size: .92rem; cursor: pointer; }
+.co-tab[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.co-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.co-auth, .co-end, .co-cpf { display: grid; gap: 1.1rem; }
+.co-cpf { padding: 1.1rem; border-radius: var(--radius); background: var(--paper); }
+.co-sub { font-family: var(--serif); font-size: var(--step-1); font-weight: 400; }
+.pass-row { display: flex; gap: .5rem; }
+.pass-row input { flex: 1; min-width: 0; }
+.pass-row .btn { flex: none; min-height: 50px; }
+@media (min-width: 560px) { .row-2--uf { grid-template-columns: 1fr 9rem; } }
+.co-empty { padding: 6rem 0; }
+.pix__status { font-weight: 500; }
+.pix__qr-vazio { display: grid; place-items: center; text-align: center; padding: 1.25rem; background: var(--paper); color: var(--mute); font-size: .85rem; }
+img.pix__qr-img { display: block; width: 100%; height: auto; }
+.pix__venceu { grid-template-columns: 1fr !important; }
+.ok__wa { display: grid; gap: .4rem; justify-items: start; }
+.card-demo .row-2 { align-items: start; }

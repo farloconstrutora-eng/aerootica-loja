@@ -2,7 +2,6 @@
 <html lang="pt-BR" data-base="../">
 <head>
   <meta charset="utf-8">
-  <!-- Tema de cores (Clássico, Dourado clean, Site atual): aplicado antes da pintura, sem piscar -->
   <script>document.documentElement.className+=" js";</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Finalizar compra | Aero Ótica</title>
@@ -61,81 +60,181 @@
 
   <main id="conteudo" class="checkout-main">
     <div class="wrap">
-          <noscript><div class="noscript-box"><p>A vitrine precisa do JavaScript ligado. Você também pode ver os modelos pelo WhatsApp: <a href="https://wa.me/5562998472767?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20Aero%20%C3%93tica%20e%20gostaria%20de%20atendimento.">fale com a loja</a>.</p></div></noscript>
+      <noscript><div class="noscript-box"><p>Para finalizar a compra, ligue o JavaScript do navegador. Você também pode fazer o pedido pelo WhatsApp: <a href="https://wa.me/5562998472767?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20Aero%20%C3%93tica%20e%20gostaria%20de%20atendimento.">fale com a loja</a>.</p></div></noscript>
+
+      <!-- Topo do checkout: um só h1, que muda com a tela (Finalizar compra · Pague com Pix · Pedido confirmado) -->
+      <div class="co-head" data-co-head>
+        <a class="link back-link" href="index.html#vitrine" data-co-back>← Voltar à vitrine</a>
+        <p class="eyebrow" data-co-num hidden></p>
+        <h1 class="title" tabindex="-1" data-co-title>Finalizar compra</h1>
+        <ol class="steps" aria-label="Etapas da compra" data-steps>
+          <li data-step-ind="1" aria-current="step"><span>1</span>Conta</li>
+          <li data-step-ind="2"><span>2</span>Entrega</li>
+          <li data-step-ind="3"><span>3</span>Pagamento</li>
+          <li data-step-ind="4" hidden><span>4</span>Pix</li>
+          <li data-step-ind="5"><span data-step-n5>4</span>Concluído</li>
+        </ol>
+        <p class="sr-only" aria-live="polite" data-step-sr></p>
+      </div>
+
       <div data-co-view="form">
-        <div class="co-head">
-          <a class="link back-link" href="index.html#vitrine">← Voltar à vitrine</a>
-          <h1 class="title">Finalizar compra</h1>
-          <ol class="steps" aria-label="Etapas">
-            <li data-step-ind="1" aria-current="step"><span>1</span>Seus dados</li>
-            <li data-step-ind="2"><span>2</span>Entrega</li>
-            <li data-step-ind="3"><span>3</span>Pagamento</li>
-          </ol>
-        </div>
         <div class="co-grid">
           <form class="form co-form" id="co-form" novalidate>
-            <p class="form-alert" data-alert hidden tabindex="-1">Confira os campos em destaque para continuar.</p>
-            <p class="stock-alert" data-stock-alert role="alert" hidden></p>
+            <p class="form-alert" data-alert hidden tabindex="-1">Confira os campos marcados.</p>
+            <!-- Avisos do servidor: estoque (409), recusa do cartão (402), rede, sessão -->
+            <div class="co-alert" data-co-alert role="alert" tabindex="-1" hidden></div>
 
-            <fieldset class="co-step" data-step="1">
-              <legend class="co-legend">Seus dados</legend>
-              <div class="field">
-                <label for="c-nome">Seu nome</label>
-                <input id="c-nome" name="nome" autocomplete="name" required aria-describedby="c-nome-e">
-                <span class="err" id="c-nome-e">Informe o seu nome.</span>
+            <!-- Passo 1: Conta (entrar ou criar conta sem sair do checkout; o carrinho fica) -->
+            <fieldset class="co-step" data-step="1" data-fx="co-passo">
+              <legend class="co-legend">Sua conta</legend>
+              <p class="muted" data-conta-wait role="status">Verificando sua conta…</p>
+
+              <div class="co-who" data-conta-on hidden>
+                <p>Comprando como <strong data-conta-nome></strong> (<span data-conta-email></span>).</p>
+                <p class="small">Não é você? <button class="link" type="button" data-conta-sair>Sair</button></p>
               </div>
-              <div class="field">
-                <label for="c-tel">Telefone com DDD <span class="req">(obrigatório)</span></label>
-                <input id="c-tel" name="telefone" type="tel" inputmode="tel" autocomplete="tel-national" data-mask="phone" placeholder="(62) 90000-0000" required aria-describedby="c-tel-h c-tel-e">
-                <span class="help" id="c-tel-h">Usamos para falar sobre a entrega.</span>
-                <span class="err" id="c-tel-e">Informe o seu telefone com DDD, por exemplo (62) 90000-0000.</span>
+
+              <div data-conta-off hidden>
+                <p>Entre ou crie a conta para finalizar. Seu carrinho continua guardado.</p>
+                <div class="co-tabs" role="group" aria-label="Entrar ou criar conta">
+                  <button type="button" class="co-tab" data-co-tab="entrar" aria-pressed="true">Entrar</button>
+                  <button type="button" class="co-tab" data-co-tab="criar" aria-pressed="false">Criar conta</button>
+                </div>
+
+                <div class="co-auth" data-auth="entrar">
+                  <div class="field">
+                    <label for="l-email">E-mail</label>
+                    <input id="l-email" type="email" autocomplete="email" inputmode="email" aria-describedby="l-email-e">
+                    <span class="err" id="l-email-e">Informe um e-mail válido, como nome@exemplo.com.</span>
+                  </div>
+                  <div class="field">
+                    <label for="l-senha">Senha</label>
+                    <div class="pass-row">
+                      <input id="l-senha" type="password" autocomplete="current-password" aria-describedby="l-senha-e">
+                      <button class="btn btn--sm btn--light" type="button" data-ver-senha="l-senha" aria-pressed="false">Mostrar senha</button>
+                    </div>
+                    <span class="err" id="l-senha-e">Informe a sua senha.</span>
+                  </div>
+                  <p class="form-alert" data-auth-alert hidden></p>
+                  <div class="form-actions">
+                    <button class="btn btn--block" type="button" data-entrar>Entrar</button>
+                    <a class="link link--quiet" href="esqueci-senha.html">Esqueci minha senha</a>
+                  </div>
+                </div>
+
+                <div class="co-auth" data-auth="criar" hidden>
+                  <div class="field">
+                    <label for="r-nome">Seu nome</label>
+                    <input id="r-nome" autocomplete="name" aria-describedby="r-nome-h r-nome-e">
+                    <span class="help" id="r-nome-h">Como podemos chamar você?</span>
+                    <span class="err" id="r-nome-e">Informe o seu nome.</span>
+                  </div>
+                  <div class="field">
+                    <label for="r-email">E-mail</label>
+                    <input id="r-email" type="email" autocomplete="email" inputmode="email" aria-describedby="r-email-h r-email-e">
+                    <span class="help" id="r-email-h">Você usa para entrar e recebe o aviso do pedido.</span>
+                    <span class="err" id="r-email-e">Informe um e-mail válido, como nome@exemplo.com.</span>
+                  </div>
+                  <div class="row-2">
+                    <div class="field">
+                      <label for="r-tel">Telefone com DDD</label>
+                      <input id="r-tel" type="tel" inputmode="tel" autocomplete="tel-national" data-mask="phone" placeholder="(62) 90000-0000" aria-describedby="r-tel-h r-tel-e">
+                      <span class="help" id="r-tel-h">Usamos para falar sobre a entrega do seu pedido.</span>
+                      <span class="err" id="r-tel-e">Informe o seu telefone com DDD, por exemplo (62) 90000-0000.</span>
+                    </div>
+                    <div class="field">
+                      <label for="r-nasc">Data de nascimento (opcional)</label>
+                      <input id="r-nasc" inputmode="numeric" autocomplete="bday" data-mask="date" placeholder="dd/mm/aaaa" aria-describedby="r-nasc-h r-nasc-e">
+                      <span class="help" id="r-nasc-h">Se quiser informar, fica guardada na sua conta.</span>
+                      <span class="err" id="r-nasc-e">Informe uma data válida, como 25/03/1990.</span>
+                    </div>
+                  </div>
+                  <div class="row-2">
+                    <div class="field">
+                      <label for="r-senha">Crie uma senha</label>
+                      <input id="r-senha" type="password" autocomplete="new-password" aria-describedby="r-senha-h r-senha-e">
+                      <span class="help" id="r-senha-h">Use pelo menos 8 caracteres.</span>
+                      <span class="err" id="r-senha-e">Use pelo menos 8 caracteres.</span>
+                    </div>
+                    <div class="field">
+                      <label for="r-senha2">Repita a senha</label>
+                      <input id="r-senha2" type="password" autocomplete="new-password" aria-describedby="r-senha2-e">
+                      <span class="err" id="r-senha2-e">As senhas não são iguais.</span>
+                    </div>
+                  </div>
+                  <!-- REVISAR COM ADVOGADO: textos das caixas de aceite (Nami, textos-entrega 1.1) -->
+                  <div class="check-wrap">
+                    <label class="check"><input type="checkbox" id="r-lgpd" aria-describedby="r-lgpd-e"><span>Concordo que a Aero Ótica use meu nome, e-mail, telefone e, se eu informar, minha data de nascimento para criar a minha conta e atender os meus pedidos. Li o <a href="privacidade.html" target="_blank">Aviso de Privacidade</a>.</span></label>
+                    <span class="err" id="r-lgpd-e">Marque a caixa para criar a conta.</span>
+                  </div>
+                  <label class="check"><input type="checkbox" id="r-novidades"><span>Quero receber novidades da Aero Ótica no WhatsApp. Posso pedir para parar quando quiser.</span></label>
+                  <p class="small muted">Você pode ver, corrigir ou apagar os seus dados quando quiser. Veja como no <a href="privacidade.html" target="_blank">Aviso de Privacidade</a>.</p>
+                  <p class="form-alert" data-auth-alert hidden></p>
+                  <div class="form-actions">
+                    <button class="btn btn--block" type="button" data-criar>Criar conta</button>
+                  </div>
+                </div>
               </div>
-              <div class="field">
-                <label for="c-nasc">Data de nascimento</label>
-                <input id="c-nasc" name="nascimento" inputmode="numeric" autocomplete="bday" data-mask="date" placeholder="dd/mm/aaaa" aria-describedby="c-nasc-h c-nasc-e">
-                <span class="help" id="c-nasc-h">Para lembrarmos de você no seu aniversário.</span>
-                <span class="err" id="c-nasc-e">Informe uma data válida, como 25/03/1990.</span>
+
+              <div class="form-actions" data-conta-on hidden>
+                <button class="btn btn--block" type="button" data-next="2">Continuar para a entrega</button>
               </div>
-              <div class="form-actions"><button class="btn btn--block" type="button" data-next="2">Continuar para a entrega</button></div>
             </fieldset>
 
-            <fieldset class="co-step" data-step="2" hidden>
+            <!-- Passo 2: Entrega -->
+            <fieldset class="co-step" data-step="2" data-fx="co-passo" hidden>
               <legend class="co-legend">Entrega</legend>
-              <div class="row-2">
-                <div class="field">
-                  <label for="c-cep">CEP</label>
-                  <input id="c-cep" name="cep" inputmode="numeric" autocomplete="postal-code" data-mask="cep" placeholder="00000-000" required aria-describedby="c-cep-h c-cep-e">
-                  <span class="help" id="c-cep-h" data-cep-help>Preenchemos o endereço para você.</span>
-                  <span class="err" id="c-cep-e" data-cep-err>Informe um CEP com 8 números.</span>
+              <div class="pay-opts" data-end-escolha hidden>
+                <label class="pay-opt"><input type="radio" name="endereco" value="salvo" checked><span><strong>Usar o endereço da minha conta</strong><small data-end-salvo></small></span></label>
+                <label class="pay-opt"><input type="radio" name="endereco" value="outro"><span><strong>Entregar em outro endereço</strong></span></label>
+              </div>
+              <div class="co-end" data-end-campos>
+                <div class="row-2">
+                  <div class="field">
+                    <label for="c-cep">CEP</label>
+                    <input id="c-cep" name="cep" inputmode="numeric" autocomplete="postal-code" data-mask="cep" placeholder="00000-000" aria-describedby="c-cep-h c-cep-e">
+                    <span class="help" id="c-cep-h" data-cep-help>Preenchemos o endereço para você.</span>
+                    <span class="err" id="c-cep-e" data-cep-err>Informe um CEP com 8 números.</span>
+                  </div>
+                  <div class="field">
+                    <label for="c-num">Número</label>
+                    <input id="c-num" name="numero" autocomplete="address-line2" aria-describedby="c-num-h c-num-e">
+                    <span class="help" id="c-num-h">Sem número? Escreva "s/n".</span>
+                    <span class="err" id="c-num-e">Informe o número da casa ou prédio.</span>
+                  </div>
                 </div>
                 <div class="field">
-                  <label for="c-num">Número</label>
-                  <input id="c-num" name="numero" autocomplete="address-line2" required aria-describedby="c-num-h c-num-e">
-                  <span class="help" id="c-num-h">Sem número? Escreva "s/n".</span>
-                  <span class="err" id="c-num-e">Informe o número da casa ou prédio.</span>
+                  <label for="c-rua">Rua</label>
+                  <input id="c-rua" name="rua" autocomplete="address-line1" aria-describedby="c-rua-e">
+                  <span class="err" id="c-rua-e">Informe a rua.</span>
                 </div>
-              </div>
-              <div class="field">
-                <label for="c-rua">Rua</label>
-                <input id="c-rua" name="rua" autocomplete="address-line1" required aria-describedby="c-rua-e">
-                <span class="err" id="c-rua-e">Informe a rua.</span>
-              </div>
-              <div class="field">
-                <label for="c-comp">Complemento (opcional)</label>
-                <input id="c-comp" name="complemento" aria-describedby="c-comp-h">
-                <span class="help" id="c-comp-h">Apartamento, bloco, referência.</span>
-              </div>
-              <div class="row-2">
+                <div class="field">
+                  <label for="c-comp">Complemento (opcional)</label>
+                  <input id="c-comp" name="complemento" aria-describedby="c-comp-h">
+                  <span class="help" id="c-comp-h">Apartamento, bloco, referência.</span>
+                </div>
                 <div class="field">
                   <label for="c-bairro">Bairro</label>
-                  <input id="c-bairro" name="bairro" required aria-describedby="c-bairro-e">
+                  <input id="c-bairro" name="bairro" aria-describedby="c-bairro-e">
                   <span class="err" id="c-bairro-e">Informe o bairro.</span>
                 </div>
-                <div class="field">
-                  <label for="c-cidade">Cidade e estado</label>
-                  <input id="c-cidade" name="cidade" autocomplete="address-level2" placeholder="Goiânia - GO" required aria-describedby="c-cidade-e">
-                  <span class="err" id="c-cidade-e">Informe a cidade e o estado.</span>
+                <!-- "Cidade e estado" em dois campos: o contrato (§6) manda cidade e uf separados -->
+                <div class="row-2 row-2--uf">
+                  <div class="field">
+                    <label for="c-cidade">Cidade</label>
+                    <input id="c-cidade" name="cidade" autocomplete="address-level2" aria-describedby="c-cidade-e">
+                    <span class="err" id="c-cidade-e">Informe a cidade e o estado.</span>
+                  </div>
+                  <div class="field">
+                    <label for="c-uf">Estado</label>
+                    <select id="c-uf" name="uf" autocomplete="address-level1" aria-describedby="c-uf-e">
+                      <option value="">UF</option>
+                      <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option>
+                    </select>
+                    <span class="err" id="c-uf-e">Informe a cidade e o estado.</span>
+                  </div>
                 </div>
+                <label class="check" data-end-salvar-wrap><input type="checkbox" name="salvarEndereco" data-end-salvar><span>Salvar este endereço na minha conta</span></label>
               </div>
               <div class="ship-box" data-ship-box aria-live="polite">Informe o CEP para ver o frete.</div>
               <div class="form-actions form-actions--row">
@@ -144,34 +243,44 @@
               </div>
             </fieldset>
 
-            <fieldset class="co-step" data-step="3" hidden>
+            <!-- Passo 3: Pagamento -->
+            <fieldset class="co-step" data-step="3" data-fx="co-passo" hidden>
               <legend class="co-legend">Como você quer pagar?</legend>
-              <p class="demo-note">Pagamento de demonstração: nenhuma cobrança é feita.</p>
-              <div class="pay-opts" role="radiogroup" aria-label="Forma de pagamento">
-                <label class="pay-opt"><input type="radio" name="pagamento" value="Pix" checked><span><strong>Pix</strong><small>Na próxima tela aparecem o QR Code e o código para copiar.</small></span></label>
-                <label class="pay-opt"><input type="radio" name="pagamento" value="Cartão de crédito"><span><strong>Cartão de crédito</strong><small>Em até 6x. Campos só de exemplo; nada é salvo ou enviado.</small></span></label>
+              <p class="demo-note" data-demo-only hidden>Modo de demonstração: nenhuma cobrança é feita. O Pix confirma sozinho em alguns segundos; o cartão terminado em 0002 é recusado.</p>
+
+              <!-- CPF só quando a conta não tem (texto provisório: CPF obrigatório só no checkout, contrato §2) -->
+              <div class="co-cpf" data-cpf-box hidden>
+                <h2 class="co-sub">Precisamos do seu CPF</h2>
+                <p class="small">O CPF é exigido pela empresa de pagamentos para gerar a cobrança. Ele fica guardado só na sua conta e não aparece para outras pessoas.</p>
+                <div class="field">
+                  <label for="c-cpf">CPF</label>
+                  <input id="c-cpf" name="cpf" inputmode="numeric" autocomplete="off" data-mask="cpf" placeholder="000.000.000-00" aria-describedby="c-cpf-e">
+                  <span class="err" id="c-cpf-e">Informe um CPF válido, com 11 números.</span>
+                </div>
+                <label class="check"><input type="checkbox" name="salvarCpf" checked><span>Salvar o CPF na minha conta para as próximas compras</span></label>
               </div>
-              <!-- PROVISÓRIO [EXEMPLO]: campos do cartão só visuais. Na versão final entra o checkout do meio de pagamento escolhido pelos sócios. -->
-              <div class="card-demo" data-card-demo hidden>
+
+              <div class="pay-opts" role="radiogroup" aria-label="Forma de pagamento">
+                <label class="pay-opt"><input type="radio" name="pagamento" value="pix" checked><span><strong>Pix</strong><small>Você recebe um código na tela e paga pelo app do seu banco.</small></span></label>
+                <label class="pay-opt"><input type="radio" name="pagamento" value="cartao"><span><strong>Cartão de crédito</strong><small>Pagamento à vista ou parcelado.</small></span></label>
+              </div>
+              <div class="card-demo" data-card-box hidden>
                 <fieldset class="field installments">
                   <legend>Parcelas</legend>
+                  <!-- PROVISÓRIO: até 6x sem juros, a cliente ainda confirma -->
                   <div class="inst-list" data-installments></div>
-                  <span class="help">Parcelas de exemplo. Juros e taxas do cartão ainda a definir.</span>
                 </fieldset>
-                <!-- Campos SEM name: não entram no pedido nem na mensagem. Máscara e limite em cada um (lição de 28/11). -->
-                <div class="field"><label for="cc-n">Número do cartão</label><input id="cc-n" type="text" inputmode="numeric" autocomplete="cc-number" data-mask="card" placeholder="0000 0000 0000 0000" aria-describedby="cc-n-e"><span class="err" id="cc-n-e">Informe o número do cartão, de 13 a 19 números.</span></div>
-                <div class="field"><label for="cc-nome">Nome no cartão</label><input id="cc-nome" type="text" autocomplete="cc-name" maxlength="40" aria-describedby="cc-nome-e"><span class="err" id="cc-nome-e">Informe o nome como está no cartão.</span></div>
-                <div class="row-2"><div class="field"><label for="cc-v">Validade</label><input id="cc-v" type="text" inputmode="numeric" autocomplete="cc-exp" data-mask="exp" placeholder="MM/AA" aria-describedby="cc-v-e"><span class="err" id="cc-v-e">Informe a validade como MM/AA, com mês de 01 a 12.</span></div><div class="field"><label for="cc-c">Código</label><input id="cc-c" type="text" inputmode="numeric" autocomplete="cc-csc" data-mask="cvv" placeholder="000" aria-describedby="cc-c-h cc-c-e"><span class="help" id="cc-c-h">3 ou 4 números, no verso do cartão.</span><span class="err" id="cc-c-e">Informe o código de 3 ou 4 números.</span></div></div>
+                <!-- Campos do cartão SEM name: vão só na chamada AeroAPI.pedidos.pagar, nunca no pedido nem na mensagem. Máscara e limite em cada um (lição de 28/11). -->
+                <div class="field"><label for="cc-n">Número do cartão</label><input id="cc-n" type="text" inputmode="numeric" autocomplete="cc-number" data-mask="card" placeholder="0000 0000 0000 0000" aria-describedby="cc-n-e"><span class="err" id="cc-n-e">Confira o número do cartão.</span></div>
+                <div class="field"><label for="cc-nome">Nome como está no cartão</label><input id="cc-nome" type="text" autocomplete="cc-name" maxlength="40" aria-describedby="cc-nome-e"><span class="err" id="cc-nome-e">Informe o nome impresso no cartão.</span></div>
+                <div class="row-2"><div class="field"><label for="cc-v">Validade (MM/AA)</label><input id="cc-v" type="text" inputmode="numeric" autocomplete="cc-exp" data-mask="exp" placeholder="MM/AA" aria-describedby="cc-v-e"><span class="err" id="cc-v-e">Informe a validade, como 08/29.</span></div><div class="field"><label for="cc-c">Código de segurança</label><input id="cc-c" type="text" inputmode="numeric" autocomplete="cc-csc" data-mask="cvv" placeholder="000" aria-describedby="cc-c-h cc-c-e"><span class="help" id="cc-c-h">3 ou 4 números, no verso do cartão.</span><span class="err" id="cc-c-e">Informe o código de segurança.</span></div></div>
               </div>
-              <!-- REVISAR COM ADVOGADO: textos das duas caixas de aceite (Nami, C10) -->
-              <div class="check-wrap">
-                <label class="check"><input type="checkbox" name="aceite" id="c-aceite" required aria-describedby="c-aceite-e"><span>Concordo que a Aero Ótica use meu nome, telefone e data de nascimento para atender este pedido e falar comigo sobre ele. Li o <a href="privacidade.html" target="_blank">Aviso de Privacidade</a>.</span></label>
-                <span class="err" id="c-aceite-e">Marque a caixa para continuar.</span>
-              </div>
-              <label class="check"><input type="checkbox" name="mensagens"><span>Quero receber mensagens da Aero Ótica no WhatsApp, como novidades e datas especiais. Posso pedir para parar quando quiser.</span></label>
+              <!-- PROVISÓRIO: vale se o cartão passar pelo Asaas sem ser gravado (A DECIDIR, contrato §6) -->
+              <p class="small muted">O pagamento é processado pelo Asaas, uma empresa de pagamentos. A Aero Ótica não guarda os dados do seu cartão.</p>
+              <p class="small muted" data-pay-wait hidden role="status">Não feche esta página enquanto o pagamento é processado.</p>
               <div class="form-actions form-actions--row">
                 <button class="btn btn--light" type="button" data-prev="2">Voltar</button>
-                <button class="btn" type="submit" data-pay-btn>Ir para o pagamento</button>
+                <button class="btn" type="submit" data-pay-btn>Gerar código Pix</button>
               </div>
             </fieldset>
           </form>
@@ -187,51 +296,60 @@
         </div>
       </div>
 
-      <div data-co-view="empty" hidden class="empty" style="padding:6rem 0">
-        <h1 class="title">Seu carrinho está vazio.</h1>
-        <p>Que tal dar uma olhada na vitrine?</p>
+      <div data-co-view="empty" hidden class="empty co-empty">
+        <p>Seu carrinho está vazio. Escolha uma peça na vitrine para começar.</p>
         <a class="btn" href="index.html#vitrine">Ver a vitrine</a>
       </div>
 
-      <!-- PROVISÓRIO [EXEMPLO]: Pix de demonstração. QR Code e código são falsos; na versão final vêm do meio de pagamento. -->
-      <div data-co-view="pix" hidden class="pix">
-        <p class="eyebrow" data-pix-num></p>
-        <h1 class="title" tabindex="-1" data-pix-title>Pague com Pix</h1>
-        <p class="lead">Abra o app do seu banco, escolha Pix e leia o QR Code ou cole o código.</p>
-        <div class="pix__grid">
-          <div class="pix__qr">
-            <div class="pix__qr-img" data-pix-qr role="img" aria-label="QR Code de exemplo, não é um Pix de verdade"></div>
-            <span class="tag-demo">Exemplo</span>
-          </div>
+      <div data-co-view="loading" hidden class="empty co-empty" role="status"><p>Carregando…</p></div>
+
+      <!-- Pix: QR Code e copia e cola vêm de AeroAPI.pedidos.pagar; a tela consulta AeroAPI.pedidos.get a cada 5 s -->
+      <div data-co-view="pix" hidden class="pix" data-fx="co-passo">
+        <div class="pix__grid" data-pix-ativo>
+          <div class="pix__qr" data-pix-qr></div>
           <div class="pix__info">
+            <p class="lead">Abra o app do seu banco, escolha Pix e leia o código ou cole o código abaixo.</p>
             <div class="sum-row sum-row--total"><span>Valor</span><strong data-pix-total></strong></div>
-            <p class="small muted" data-pix-timer aria-live="off"></p>
+            <p class="pix__status" role="status" data-pix-status>Aguardando o pagamento. Esta tela confirma sozinha quando o Pix cair.</p>
+            <p class="small muted" data-pix-validade></p>
             <div class="field">
               <label for="pix-code">Pix copia e cola</label>
               <div class="copy-row">
                 <input id="pix-code" readonly data-pix-code>
-                <button class="btn btn--sm btn--ghost" type="button" data-pix-copy>Copiar</button>
+                <button class="btn btn--sm btn--ghost" type="button" data-pix-copy>Copiar código</button>
               </div>
               <span class="help" data-pix-copied aria-live="polite"></span>
             </div>
-            <button class="btn btn--block btn--sim" type="button" data-pix-paid>Simular: o cliente pagou</button>
-            <p class="demo-note">Demonstração: o QR Code e o código são de exemplo e nenhum pagamento é feito. Na loja real, o site confirma sozinho quando o Pix cai.</p>
+            <p class="demo-note" data-demo-only hidden>Modo de demonstração: o código não é um Pix de verdade e o pagamento confirma sozinho em alguns segundos.</p>
+            <p class="small muted">Se você fechar esta página, o pedido continua em "Meus pedidos" e dá para pagar de lá.</p>
             <button class="link link--quiet" type="button" data-pix-back>Voltar e escolher outra forma de pagamento</button>
+          </div>
+        </div>
+        <div class="pix__grid pix__venceu" data-pix-venceu hidden>
+          <div class="pix__info">
+            <h2 class="co-sub">O código Pix venceu</h2>
+            <p>O tempo para pagar acabou e nada foi cobrado. Gere um novo código para continuar.</p>
+            <p class="form-alert" data-pix-erro hidden></p>
+            <div><button class="btn" type="button" data-pix-novo>Gerar novo código</button></div>
           </div>
         </div>
       </div>
 
-      <!-- PROVISÓRIO [EXEMPLO]: tela de pagamento de demonstração -->
-      <div data-co-view="ok" hidden class="ok">
-        <p class="eyebrow" data-ok-num></p>
-        <h1 class="title" tabindex="-1" data-ok-title>Pagamento concluído</h1>
-        <p class="lead">Obrigada pela compra. Falta só um passo: enviar o pedido para o WhatsApp da loja, para a gente combinar os detalhes.</p>
-        <p class="demo-note">Demonstração: nenhum pagamento de verdade foi feito.</p>
+      <!-- Concluído -->
+      <div data-co-view="ok" hidden class="ok" data-fx="pagamento-ok">
+        <p class="lead" data-ok-sub></p>
+        <p data-ok-cartao hidden></p>
+        <div class="ok__wa">
+          <a class="btn" href="#" target="_blank" rel="noopener" data-ok-wa><svg class="ico ico-wa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.42-.08-.12-.27-.2-.57-.34m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41Z"/></svg>Enviar pedido no WhatsApp</a>
+          <p class="small muted">A conversa abre no WhatsApp da Aero Ótica, com o seu pedido já escrito.</p>
+          <p class="small muted">Se não abriu, toque no botão de novo. Seu pedido já está confirmado e aparece em "Meus pedidos".</p>
+        </div>
         <dl class="ok__list" data-ok-list></dl>
+        <!-- FALTA DADO: como a loja avisa o cliente depois da compra (WhatsApp, e-mail) e em quanto tempo -->
+        <p>Vamos separar o seu pedido e avisar quando ele sair para entrega.</p>
         <div class="ok__actions">
-          <a class="btn" href="#" target="_blank" rel="noopener" data-ok-wa><svg class="ico ico-wa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.42-.08-.12-.27-.2-.57-.34m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41Z"/></svg>Enviar pedido pelo WhatsApp</a>
+          <a class="link" href="conta.html#pedidos">Ver meus pedidos</a>
           <a class="link" href="index.html#vitrine">Voltar à vitrine</a>
-          <a class="link" href="painel.html">Ver no painel da loja →</a>
         </div>
       </div>
     </div>
@@ -284,7 +402,7 @@
 
   <div id="cart" class="drawer" hidden>
     <div class="drawer__backdrop" data-close></div>
-    <aside class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+    <aside class="drawer__panel" data-fx="gaveta" role="dialog" aria-modal="true" aria-labelledby="cart-title">
       <div class="drawer__head">
         <h2 id="cart-title">Seu carrinho</h2>
         <button class="icon-btn" type="button" data-close aria-label="Fechar carrinho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>

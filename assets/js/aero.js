@@ -184,12 +184,30 @@
     return yy > now.getFullYear() || (yy === now.getFullYear() && +m[1] >= now.getMonth() + 1);
   };
   A.validCvv = function (v) { var n = A.digits(v).length; return n === 3 || n === 4; };
+  /* CPF: 000.000.000-00, com os dígitos verificadores */
+  A.maskCpf = function (v) {
+    var d = A.digits(v).slice(0, 11);
+    if (d.length > 9) return d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6, 9) + "-" + d.slice(9);
+    if (d.length > 6) return d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6);
+    if (d.length > 3) return d.slice(0, 3) + "." + d.slice(3);
+    return d;
+  };
+  A.validCpf = function (v) {
+    var d = A.digits(v);
+    if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    for (var t = 9; t < 11; t++) {
+      var s = 0;
+      for (var i = 0; i < t; i++) s += +d[i] * (t + 1 - i);
+      if (((s * 10) % 11) % 10 !== +d[t]) return false;
+    }
+    return true;
+  };
 
   /* Aplica a máscara mantendo o cursor no mesmo dígito (para editar ou apagar no meio) */
   A.bindMasks = function (root) {
     root.querySelectorAll("[data-mask]").forEach(function (i) {
       var kind = i.getAttribute("data-mask");
-      var fn = { phone: A.maskPhone, date: A.maskDate, cep: A.maskCep, card: A.maskCard, exp: A.maskExp, cvv: A.maskCvv }[kind];
+      var fn = { phone: A.maskPhone, date: A.maskDate, cep: A.maskCep, card: A.maskCard, exp: A.maskExp, cvv: A.maskCvv, cpf: A.maskCpf }[kind];
       if (!fn) return;
       i.addEventListener("input", function (e) {
         var apagando = e && e.inputType && e.inputType.indexOf("delete") === 0;
