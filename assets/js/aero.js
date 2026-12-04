@@ -234,30 +234,5 @@
     if (document.readyState !== "loading") fn();
     else document.addEventListener("DOMContentLoaded", fn);
   };
-  /* Temas de cor: Clássico (padrão), Dourado clean e Site atual. A escolha fica no localStorage ("aero-tema"). */
-  A.tema = function () { return document.documentElement.getAttribute("data-theme") || "classico"; };
-  function temas() {
-    var marcar = function () {
-      var t = A.tema();
-      document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-theme-set") === t ? "true" : "false"); });
-    };
-    marcar();
-    document.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-theme-set]");
-      if (!b) return;
-      var t = b.getAttribute("data-theme-set");
-      if (t === "classico") document.documentElement.removeAttribute("data-theme");
-      else document.documentElement.setAttribute("data-theme", t);
-      try { localStorage.setItem("aero-tema", t); } catch (err) { /* sem armazenamento: vale só nesta página */ }
-      marcar();
-    });
-    window.addEventListener("storage", function (e) {
-      if (e.key !== "aero-tema") return;
-      if (e.newValue === "dourado" || e.newValue === "atual") document.documentElement.setAttribute("data-theme", e.newValue);
-      else document.documentElement.removeAttribute("data-theme");
-      marcar();
-    });
-  }
-
-  A.ready(function () { header(); map(); year(); temas(); });
+  A.ready(function () { header(); map(); year(); });
 })();

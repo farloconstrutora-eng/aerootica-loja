@@ -657,7 +657,9 @@ body.is-locked { overflow: hidden; }
 @media (min-width: 480px) { .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .od { grid-template-columns: 1fr; gap: .15rem; } .od dd { margin-bottom: .6rem; } }
 
-/* ===== v3 (28/11): três temas por data-theme no <html> ===== */
+/* ===== v3 (28/11): três temas por data-theme no <html> =====
+   04/12 (spec-entrega §1): o seletor saiu e o site fica no Clássico. As paletas Dourado e Site atual ficam aqui paradas
+   até o Pedro decidir o tema final (A DECIDIR); para usar uma, basta pôr data-theme no <html>. */
 .site-header .icon-btn { color: var(--header-fg); }
 .site-header .icon-btn:hover { background: color-mix(in srgb, var(--header-fg) 10%, transparent); }
 .site-header .btn--ghost, .site-header .btn--light { color: var(--header-fg); border-color: var(--header-line); background: transparent; }
@@ -665,21 +667,11 @@ body.is-locked { overflow: hidden; }
 .site-header .tag-demo { background: transparent; color: var(--header-fg); }
 .menu-btn svg, .cart-btn svg { stroke: currentColor; }
 
-/* Botões de tema */
-.themes { display: none; align-items: center; gap: .15rem; margin-right: .25rem; }
-html.js .themes { display: inline-flex; }
-.theme-dot { width: 30px; height: 30px; padding: 0; border: 0; background: transparent; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
-.theme-dot span { width: 20px; height: 20px; border-radius: 50%; display: block; background: linear-gradient(135deg, var(--s1) 0 50%, var(--s2) 50% 100%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--header-fg) 35%, transparent); }
-.theme-dot[aria-pressed="true"] span { box-shadow: 0 0 0 2px var(--header-solid), 0 0 0 3.5px var(--header-fg); }
-.theme-dot:focus-visible { outline: 2px solid var(--header-fg); outline-offset: 1px; }
 @media (max-width: 479px) {
   .header-panel span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .header-panel { width: 40px; padding: 0; }
   .header-panel .ico { width: 18px; height: 18px; }
   .site-header .icon-btn { width: 40px; height: 40px; }
-  .theme-dot { width: 26px; height: 26px; }
-  .theme-dot span { width: 18px; height: 18px; }
-  .themes { gap: 0; margin-right: .1rem; }
   .brand { font-size: 1.4rem; }
   .site-header__in { gap: .35rem; }
   .header-actions { gap: .2rem; }
@@ -760,7 +752,6 @@ html[data-theme="atual"] .footer-grid h2 { color: #c5a267; }
 html[data-theme="atual"] .store__list li::before { color: var(--accent-text); }
 html[data-theme="atual"] .site-header .btn--ghost:hover { background: #c5a267; border-color: #c5a267; color: #1a1a1a; }
 html[data-theme="atual"] .site-header .icon-btn:hover { background: #2a2a2a; }
-html[data-theme="atual"] .site-header .theme-dot[aria-pressed="true"] span { box-shadow: 0 0 0 2px #1a1a1a, 0 0 0 3.5px #c5a267; }
 html[data-theme="atual"] .on-dark :focus-visible, html[data-theme="atual"] .site-header :focus-visible { outline-color: #c5a267; }
 
 /* ===== v3: painel com abas, filtros por situação e data, grupos pelo prazo ===== */
