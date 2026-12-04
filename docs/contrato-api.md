@@ -31,9 +31,11 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 { "id": "u_1", "nome": "Maria Souza", "email": "maria@exemplo.com", "telefone": "62999990000",
   "nascimento": "1990-05-14", "cpf": "12345678909", "papel": "cliente",
   "endereco": { "cep": "74000000", "rua": "Rua 1", "numero": "100", "complemento": "", "bairro": "Centro", "cidade": "Goiânia", "uf": "GO" },
-  "aceiteLgpdEm": "2026-12-04T13:20:00-03:00", "criadoEm": "2026-12-04T13:20:00-03:00" }
+  "aceitaNovidades": false, "aceiteLgpdEm": "2026-12-04T13:20:00-03:00", "criadoEm": "2026-12-04T13:20:00-03:00" }
 ```
 - `telefone` e `cpf` só com dígitos. `nascimento` e `endereco` podem ser `null`.
+- `aceitaNovidades`: aceite opcional do cadastro para receber mensagens da loja.
+- Só o painel vê, e nunca na conta do comprador: `observacoes` (texto interno da loja) e `etiquetas` (lista de textos livres, ex.: `["VIP"]`).
 - **A DECIDIR — CPF:** o Asaas pede CPF do comprador para criar a cobrança. Proposta: CPF opcional no cadastro e obrigatório no checkout
   (o front pede se faltar e salva na conta).
 
@@ -76,7 +78,7 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 
 | Método e rota | Corpo | Resposta |
 |---|---|---|
-| `POST /auth/cadastro` | `{ nome, email, senha, telefone, nascimento?, aceiteLgpd: true }` | `201` `Usuario` + cookie |
+| `POST /auth/cadastro` | `{ nome, email, senha, telefone, nascimento?, aceitaNovidades?, aceiteLgpd: true }` | `201` `Usuario` + cookie |
 | `POST /auth/login` | `{ email, senha }` | `200` `Usuario` + cookie · `401 credenciais_invalidas` |
 | `POST /auth/logout` | — | `204` |
 | `GET /auth/me` | — | `200` `Usuario` · `401 nao_autenticado` |
@@ -136,14 +138,19 @@ Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região,
 | `POST /admin/produtos/:id/fotos` | `multipart/form-data`, campo `foto` (JPG/PNG/WebP, até 5 MB) | `Produto` · servidor gera WebP 480 e 800 px |
 | `DELETE /admin/produtos/:id/fotos/:indice` | — | `Produto` |
 | `POST /admin/produtos/:id/estoque` | `{ ajuste: -1 \| 5, motivo: "venda na loja" \| "entrada" \| "correção" }` | `Produto` |
-| `GET /admin/clientes` | `?busca=&pagina=` | lista de `{ id, nome, email, telefone, cidade, pedidos: 3, totalGasto: 56700, ultimoPedidoEm }` |
-| `GET /admin/clientes/:id` | — | `{ cliente: Usuario, pedidos: Pedido[] }` |
+| `GET /admin/clientes` | `?busca=&regiao=local\|fora&comprouEmDias=30\|90&semComprarDias=180&etiqueta=&ordem=ultimo\|gasto\|nome&pagina=` | lista de `{ id, nome, email, telefone, cidade, regiao, pedidos: 3, totalGasto: 56700, ultimoPedidoEm, etiquetas, aceitaNovidades }` |
+| `GET /admin/clientes/resumo` | — | `{ total, novosNoMes, recorrentes }` (recorrente = mais de um pedido pago) |
+| `GET /admin/clientes/:id` | — | `{ cliente: Usuario + observacoes + etiquetas (sem cpf), pedidos: Pedido[] }` |
+| `PATCH /admin/clientes/:id` | `{ observacoes?, etiquetas? }` | o mesmo objeto do `GET` |
+| `GET /admin/clientes/etiquetas` | — | `{ itens: ["VIP", "atacado"] }` (todas em uso, para o filtro) |
 | `GET /admin/notificacoes` | `?naoLidas=true&pagina=` | lista de `Notificacao` |
 | `GET /admin/notificacoes/resumo` | — | `{ naoLidas: 2 }` (o front consulta a cada 30 s para o número na aba) |
 | `POST /admin/notificacoes/:id/lida` | — | `204` |
 | `POST /admin/notificacoes/lidas` | — | `204` (marca todas) |
 
-Dados de clientes (telefone, nascimento, CPF) são pessoais (LGPD): só `admin` lê, e o CPF vai mascarado na lista (`***.456.789-**`).
+Dados de clientes são pessoais (LGPD): só `admin` lê. O painel **não mostra CPF** nem dado de cartão, e não tem exportação de planilha.
+Aniversariantes e qualquer filtro por data de nascimento estão fora por enquanto (decisão pendente do Pedro); o nascimento só aparece na ficha.
+`observacoes` não deve guardar dado de saúde (receita de grau): a tela avisa.
 
 ## 8. Estados que o front trata
 
