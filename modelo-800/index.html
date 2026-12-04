@@ -46,7 +46,8 @@
           <button class="theme-dot" type="button" data-theme-set="dourado" aria-label="Tema Dourado clean" title="Dourado clean" aria-pressed="false"><span style="--s1:#faf8f4;--s2:#c8ab74"></span></button>
           <button class="theme-dot" type="button" data-theme-set="atual" aria-label="Tema Site atual" title="Site atual" aria-pressed="false"><span style="--s1:#1a1a1a;--s2:#c5a267"></span></button>
         </div>
-        <a class="btn btn--sm btn--ghost header-panel" href="painel.html" aria-label="Painel da loja (demonstração)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg><span>Painel</span></a>
+        <a class="btn btn--sm btn--ghost header-conta is-wait" href="entrar.html" data-conta><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg><span>Entrar</span></a>
+        <a class="btn btn--sm btn--ghost header-panel" href="painel.html" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg><span>Painel</span></a>
         <button class="icon-btn cart-btn" type="button" aria-controls="cart" aria-label="Abrir carrinho, 0 itens" data-cart-open>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1 12.5H6L5 8Z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg><span class="cart-count" data-n="0" aria-hidden="true"></span>
         </button>
@@ -80,7 +81,7 @@
         </div>
         <div class="hero__media">
           <!-- FALTA DADO: foto principal da cliente (spec-entrega §4) -->
-          <span class="ph-img" style="--ph-ratio: 5 / 4" role="img" aria-label="Espaço para imagem: foto principal, 4:5 no computador e 5:4 no celular"><span class="ph-img__txt">Espaço para imagem<br><small>Foto principal · 4:5 no computador, 5:4 no celular</small></span></span>
+          <span class="ph-img" style="--ph-ratio: 5 / 4" role="img" aria-label="Espaço para imagem: foto principal da loja, 4:5 no computador e 5:4 no celular"><span class="ph-img__txt">Espaço para imagem<br><small><span class="ph-d">Foto principal · 4:5</span><span class="ph-m">Foto principal · 5:4</span></small></span></span>
         </div>
       </div>
     </section>
@@ -94,22 +95,22 @@
         </div>
         <div class="cats">
           <a class="cat" href="#vitrine" data-filter-categoria="armacoes">
-            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria · 4:5</small></span></span></span>
+            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria Armações · 4:5</small></span></span></span>
             <span class="cat__name">Armações</span>
             <span class="cat__line">Para o dia a dia, leves e fáceis de combinar.</span>
           </a>
           <a class="cat" href="#vitrine" data-filter-categoria="sol">
-            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria · 4:5</small></span></span></span>
+            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria Óculos de sol · 4:5</small></span></span></span>
             <span class="cat__name">Óculos de sol</span>
             <span class="cat__line">Para o sol forte e para o estilo.</span>
           </a>
           <a class="cat" href="#vitrine" data-filter-linha="propria">
-            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria · 4:5</small></span></span></span>
+            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria Marca própria · 4:5</small></span></span></span>
             <span class="cat__name">Marca própria</span>
             <span class="cat__line">Modelos da casa, pensados pela Aero Ótica.</span>
           </a>
           <a class="cat" href="#vitrine" data-filter-linha="grife">
-            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria · 4:5</small></span></span></span>
+            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small>Foto da categoria Grife · 4:5</small></span></span></span>
             <span class="cat__name">Grife</span>
             <span class="cat__line">Opções de marcas para quem quer mais presença.</span>
           </a>
@@ -364,10 +365,10 @@
   </div>
   <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
 
+  <!-- data/produtos.js: só a semente do modo demo do api.js (produtos de exemplo); com o servidor no ar, sai -->
   <script src="../data/produtos.js"></script>
+  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/aero.js"></script>
-  <script src="../data/estoque-exemplo.js"></script>
-  <script src="js/estoque.js"></script>
   <script src="js/m800.js"></script>
 </body>
 </html>

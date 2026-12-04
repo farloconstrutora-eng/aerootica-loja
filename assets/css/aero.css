@@ -927,4 +927,34 @@ html[data-theme="atual"] .stat--alert .stat__n { color: #b42318; }
 }
 /* Miniaturas (carrinho, resumo, painel): só o fundo; o nome fica no aria-label */
 @container (max-width: 120px) { .ph-img__txt { display: none; } }
+.ph-m { display: none; }
+@media (max-width: 899px) { .ph-d { display: none; } .ph-m { display: inline; } }
+.pdp__zoom:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Carregando: cartões e linhas vazias do tamanho certo (sem salto de layout) */
+.sk { display: block; height: .9rem; width: 70%; border-radius: 4px; background: var(--paper-2); }
+.sk--s { width: 40%; }
+.sk--l { height: 2.2rem; width: 85%; }
+.card--sk .card__body { display: grid; gap: .6rem; padding-top: .9rem; }
+.card--sk .card__media { background: var(--paper); }
+.pdp__none { grid-column: 1 / -1; padding: 5rem 0; }
+
+/* Topo: Entrar / Minha conta (spec §2) */
+.header-conta { gap: .45rem; }
+.header-conta .ico { width: 16px; height: 16px; }
+@media (max-width: 420px) { .header-conta { padding: 0 .8rem; letter-spacing: .1em; } }
+@media (max-width: 479px) {
+  .header-conta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .header-conta { width: 40px; padding: 0; }
+  .header-conta .ico { width: 18px; height: 18px; }
+}
+/* Galeria com uma foto só (ou espaço de imagem): sem a coluna das miniaturas */
+@media (min-width: 900px) { .pdp__gallery--uma { grid-template-columns: 1fr; } }
+/* O texto do espaço de imagem não herda o sublinhado do link do cartão */
+.card__media a, .cart-item__img { text-decoration: none; color: inherit; }/* Miniaturas: o mesmo tamanho das fotos que entravam ali */
+.cart-item__img > .ph-img { width: 72px; height: 90px; }
+.summary__img > .ph-img, .srow__img > .ph-img { width: 56px; height: 70px; border-radius: var(--radius); }/* Topo: o lugar do "Entrar" fica guardado até a conta responder (sem salto); sem JS ele não aparece */
+.header-conta.is-wait { visibility: hidden; }
+html:not(.js) .header-conta, html:not(.js) .pdp__sk { display: none; }
+@media (min-width: 480px) { .header-conta { min-width: 9.75rem; } }
 
