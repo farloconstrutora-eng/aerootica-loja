@@ -109,9 +109,9 @@
 
 | Item | Onde | Situação |
 |---|---|---|
-| **Estoque inicial de exemplo** (3 esgotados: p03, p08, p14; seis com 1 ou 2 unidades) | `data/estoque-exemplo.js` | [EXEMPLO]. FALTA DADO: estoque real da loja |
-| Estoque atual e movimentações (venda online, venda na loja, ajuste; até 20 por produto) | `modelo-800/js/estoque.js`, `localStorage` (`aero800-estoque`, `aero800-movimentos`) | só no navegador da demonstração; na versão final fica no sistema da loja |
-| "Acabando" = 1 ou 2 unidades; limite de 999 por produto | `js/estoque.js` | regra da demonstração |
+| **Estoque inicial de exemplo** (3 esgotados: p03, p08, p14; seis com 1 ou 2 unidades) | semente do modo demo em `assets/js/api.js` (o `data/estoque-exemplo.js` saiu na etapa 6) | [EXEMPLO]. FALTA DADO: estoque real da loja |
+| Estoque atual (aba Produtos do painel: "Vendi na loja", "Entrada de estoque", editar) | `AeroAPI.admin` (`modelo-800/js/produtos.js`); o `js/estoque.js` saiu na etapa 6 | no modo demo fica no navegador (`aero-api-produtos`); na versão final fica no servidor. Sem histórico de movimentações na tela (o contrato não tem rota de consulta) |
+| "Acabando" = 1 ou 2 unidades; limite de 999 por produto no campo | `modelo-800/js/produtos.js` | (provisório) regra do painel; a loja pode mudar |
 | Compra concluída (Pix "o cliente pagou" ou cartão) baixa o estoque; o checkout confere de novo antes de pagar e antes de confirmar o Pix | `js/m800.js` | na versão final, quem garante o estoque é o servidor, no momento do pagamento |
 | "Avise-me pelo WhatsApp" no produto esgotado abre o wa.me da loja com o nome da peça | vitrine e página do produto | — |
 
