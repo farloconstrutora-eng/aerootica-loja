@@ -374,7 +374,12 @@
     var ul = $("[data-sum-items]");
     if (!ul) return;
     var l = linhasResumo();
-    ul.innerHTML = l.map(function (i) {
+    /* catálogo ainda chegando: uma linha reservada por peça do carrinho (sem salto de layout) */
+    if (!catalogo && !catErro && !co.retomada && cart.length) {
+      ul.innerHTML = cart.map(function (i) {
+        return '<li aria-hidden="true"><span class="summary__img">' + A.img({ fotos: [] }, 0, "56px") + '<span class="summary__q">' + i.q + '</span></span><span class="muted">Carregando…</span><span class="muted">–</span></li>';
+      }).join("");
+    } else ul.innerHTML = l.map(function (i) {
       return '<li><span class="summary__img">' + A.img(i.p, 0, "56px") + '<span class="summary__q">' + i.q + "</span></span><span>" + A.esc(i.nome) + "</span><span>" + money(i.total) + "</span></li>";
     }).join("");
     var t = totais();
@@ -437,11 +442,14 @@
 
   /* ---------- passo 1: conta ---------- */
   function pintarConta() {
-    var u = co.usuario;
-    $("[data-conta-wait]").hidden = u !== undefined;
-    $$("[data-conta-on]").forEach(function (e) { e.hidden = !u; });
+    var u = co.usuario, w = u === undefined;
+    $("[data-conta-wait]").hidden = !w;
+    $("[data-conta-box]").hidden = u === null;
+    /* verificando: o bloco de quem está logado ocupa o lugar, invisível, para nada pular quando a resposta chega */
+    $$("[data-conta-on]").forEach(function (e) { e.hidden = !u && !w; e.classList.toggle("co-res", w); });
     $("[data-conta-off]").hidden = u !== null;
     if (u) { $("[data-conta-nome]").textContent = u.nome; $("[data-conta-email]").textContent = u.email; }
+    else if (w) { $("[data-conta-nome]").textContent = "Nome Sobrenome"; $("[data-conta-email]").textContent = "nome@exemplo.com.br"; }
   }
   function verificarConta() {
     co.usuario = undefined; pintarConta();

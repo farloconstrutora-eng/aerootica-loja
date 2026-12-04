@@ -88,11 +88,14 @@
             <!-- Passo 1: Conta (entrar ou criar conta sem sair do checkout; o carrinho fica) -->
             <fieldset class="co-step" data-step="1" data-fx="co-passo">
               <legend class="co-legend">Sua conta</legend>
-              <p class="muted" data-conta-wait role="status">Verificando sua conta…</p>
+              <!-- Enquanto verifica, o bloco da conta fica reservado (invisível) sob o aviso: sem salto de layout -->
+              <div class="co-conta" data-conta-box>
+                <p class="muted" data-conta-wait role="status">Verificando sua conta…</p>
 
-              <div class="co-who" data-conta-on hidden>
-                <p>Comprando como <strong data-conta-nome></strong> (<span data-conta-email></span>).</p>
-                <p class="small">Não é você? <button class="link" type="button" data-conta-sair>Sair</button></p>
+                <div class="co-who co-res" data-conta-on>
+                  <p>Comprando como <strong data-conta-nome>Nome Sobrenome</strong> (<span data-conta-email>nome@exemplo.com.br</span>).</p>
+                  <p class="small">Não é você? <button class="link" type="button" data-conta-sair>Sair</button></p>
+                </div>
               </div>
 
               <div data-conta-off hidden>
@@ -177,7 +180,7 @@
                 </div>
               </div>
 
-              <div class="form-actions" data-conta-on hidden>
+              <div class="form-actions co-res" data-conta-on>
                 <button class="btn btn--block" type="button" data-next="2">Continuar para a entrega</button>
               </div>
             </fieldset>

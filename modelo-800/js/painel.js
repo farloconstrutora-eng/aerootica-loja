@@ -270,25 +270,28 @@
   function renderPedidos() {
     var stats = $("[data-stats]"), box = $("[data-orders]"), conta = $("[data-count]");
     var filtros = $("[data-orders-filters]");
-    if (P.estado !== "ok") {
+    if (P.estado === "erro") {
       stats.innerHTML = ""; conta.textContent = ""; filtros.hidden = true;
-      box.innerHTML = P.estado === "erro"
-        ? '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">Não deu para carregar os pedidos.</p><p class="cstate__p">' + esc(P.erro) + '</p><button class="btn btn--sm" type="button" data-orders-retry>Tentar de novo</button></div>'
-        : '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando…</p></div>';
+      box.innerHTML = '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">Não deu para carregar os pedidos.</p><p class="cstate__p">' + esc(P.erro) + '</p><button class="btn btn--sm" type="button" data-orders-retry>Tentar de novo</button></div>';
       return;
     }
+    /* carregando: números, filtros e linhas de resumo já ocupam o lugar final (sem salto de layout) */
+    var ok = P.estado === "ok";
     filtros.hidden = false;
-    var all = P.lista, ativos = all.filter(function (o) { return ENTREGA.indexOf(o.status) >= 0; });
+    var all = ok ? P.lista : [], ativos = all.filter(function (o) { return ENTREGA.indexOf(o.status) >= 0; });
     var atrasados = ativos.filter(function (o) { return o.sit === "atrasado"; }).length;
+    function nTxt(n) { return ok ? n : '<span aria-hidden="true">–</span><span class="sr-only">carregando</span>'; }
     stats.innerHTML = ST_ENTREGAS.map(function (s) {
       var n = ativos.filter(function (o) { return o.status === s; }).length;
-      return '<li class="stat"><span class="stat__n">' + n + '</span><span class="stat__l">' + STATUS_TXT[s] + "</span></li>";
+      return '<li class="stat"><span class="stat__n">' + nTxt(n) + '</span><span class="stat__l">' + STATUS_TXT[s] + "</span></li>";
     }).join("") +
-      '<li class="stat' + (atrasados ? " stat--alert" : "") + '"><span class="stat__n">' + atrasados + '</span><span class="stat__l">Atrasados</span></li>' +
-      '<li class="stat"><span class="stat__n">' + money(ativos.reduce(function (s, o) { return s + o.total; }, 0)) + '</span><span class="stat__l">Vendido</span></li>';
+      '<li class="stat' + (atrasados ? " stat--alert" : "") + '"><span class="stat__n">' + nTxt(atrasados) + '</span><span class="stat__l">Atrasados</span></li>' +
+      '<li class="stat"><span class="stat__n">' + nTxt(money(ativos.reduce(function (s, o) { return s + o.total; }, 0))) + '</span><span class="stat__l">Vendido</span></li>';
 
     var f = F[aba], sumEl = $("[data-tab-sum]");
-    if (aba === "inicio") {
+    if (!ok) {
+      if (aba === "inicio") sumEl.innerHTML = "&nbsp;";
+    } else if (aba === "inicio") {
       var abertos = ativos.filter(function (o) { return o.sit !== "enviado"; });
       var hj = ymd(new Date().toISOString());
       var nAtr = abertos.filter(function (o) { return o.sit === "atrasado"; }).length;
@@ -310,6 +313,11 @@
     var busca = $("[data-search]");
     if (busca.value !== f.q) busca.value = f.q;
 
+    if (!ok) {
+      conta.innerHTML = "&nbsp;";
+      box.innerHTML = '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando…</p></div>';
+      return;
+    }
     var l = filtrar(all);
     conta.textContent = plural(l.length, "pedido", "pedidos");
     if (!l.length) {
