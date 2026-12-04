@@ -121,7 +121,7 @@
   function semear() {
     if (ler("versao", 0) === 2) return;
     var base = (window.AERO_PRODUTOS || []);
-    /* PROVISÓRIO [EXEMPLO]: estoque inicial da demo (p03, p08 e p14 esgotados; alguns com 1 ou 2), o mesmo de data/estoque-exemplo.js */
+    /* PROVISÓRIO [EXEMPLO]: estoque inicial da demo (p03, p08 e p14 esgotados; alguns com 1 ou 2) */
     var est = window.AERO_ESTOQUE_INICIAL || { p01: 6, p02: 4, p03: 0, p04: 8, p05: 2, p06: 5, p07: 1, p08: 0, p09: 3, p10: 2,
       p11: 7, p12: 1, p13: 4, p14: 0, p15: 5, p16: 3, p17: 6, p18: 2, p19: 1, p20: 4 };
     var produtos = base.map(function (p) {
