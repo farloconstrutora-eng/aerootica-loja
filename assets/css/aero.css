@@ -657,9 +657,8 @@ body.is-locked { overflow: hidden; }
 @media (min-width: 480px) { .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .od { grid-template-columns: 1fr; gap: .15rem; } .od dd { margin-bottom: .6rem; } }
 
-/* ===== v3 (28/11): três temas por data-theme no <html> =====
-   04/12 (spec-entrega §1): o seletor saiu e o site fica no Clássico. As paletas Dourado e Site atual ficam aqui paradas
-   até o Pedro decidir o tema final (A DECIDIR); para usar uma, basta pôr data-theme no <html>. */
+/* ===== Cores do cabeçalho (paleta única: Clássico) =====
+   05/12: o Pedro decidiu manter só o Clássico. As paletas Dourado clean e Site atual foram retiradas. */
 .site-header .icon-btn { color: var(--header-fg); }
 .site-header .icon-btn:hover { background: color-mix(in srgb, var(--header-fg) 10%, transparent); }
 .site-header .btn--ghost, .site-header .btn--light { color: var(--header-fg); border-color: var(--header-line); background: transparent; }
@@ -683,76 +682,6 @@ body.is-locked { overflow: hidden; }
   .show-sm { display: inline; }
   .admin-shop, .admin-out { padding: 0 .65rem; letter-spacing: .08em; }
 }
-
-/* Tema 2: Dourado clean */
-html[data-theme="dourado"] {
-  --bg: #faf8f4;
-  --white: #fffdf9;
-  --paper: #f3efe7;
-  --paper-2: #e8e1d3;
-  --line: #e6dfd1;
-  --line-2: #d6ccb9;
-  --mute: #6a6359;
-  --ink-2: #3b3732;
-  --ink: #1f1d1a;
-  --accent: #c8ab74;
-  --accent-text: #7a5c27;
-  --accent-line: #d9c49b;
-  --hero-em: #7a5c27;
-  --btn-bg: #1f1d1a;
-  --btn-fg: #faf8f4;
-  --btn-hover-bg: #c8ab74;
-  --btn-hover-fg: #1f1d1a;
-  --header-bg: rgba(250, 248, 244, .93);
-  --header-solid: #faf8f4;
-  --header-fg: #1f1d1a;
-  --header-nav: #3b3732;
-  --header-line: #c8ab74;
-  --badge-bg: #c8ab74;
-  --badge-fg: #1f1d1a;
-}
-html[data-theme="dourado"] .site-footer { background: #1f1d1a; border-top: 2px solid #c8ab74; }
-html[data-theme="dourado"] .site-header { border-bottom-color: #e3d4b4; }
-html[data-theme="dourado"] .ptab[aria-selected="true"]::after { background: #c8ab74; }
-html[data-theme="dourado"] .footer-grid h2 { color: #d9c49b; }
-html[data-theme="dourado"] .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); }
-html[data-theme="dourado"] .store__list li::before { color: var(--accent-text); }
-html[data-theme="dourado"] .site-header .btn--ghost { border-color: var(--ink); }
-html[data-theme="dourado"] .site-header .btn--ghost:hover { background: var(--accent); border-color: var(--accent); color: var(--ink); }
-
-/* Tema 3: Site atual (paleta medida em aerootica.com.br, 01-reverso/tokens.json) */
-html[data-theme="atual"] {
-  --bg: #f5f3ef;
-  --white: #fbfaf7;
-  --paper: #ebe7df;
-  --paper-2: #e0dace;
-  --line: #e0dace;
-  --line-2: #cfc7b8;
-  --mute: #6b6560;
-  --ink-2: #2a2a2a;
-  --ink: #1a1a1a;
-  --accent: #c5a267;
-  --accent-text: #7d5f2c;
-  --accent-line: #c5a267;
-  --hero-em: #7d5f2c;
-  --btn-bg: #c5a267;
-  --btn-fg: #1a1a1a;
-  --btn-hover-bg: #d4b57a;
-  --btn-hover-fg: #1a1a1a;
-  --header-bg: rgba(26, 26, 26, .96);
-  --header-solid: #1a1a1a;
-  --header-fg: #f5f3ef;
-  --header-nav: #d9d5cd;
-  --header-line: #c5a267;
-  --badge-bg: #c5a267;
-  --badge-fg: #1a1a1a;
-}
-html[data-theme="atual"] .site-header.is-scrolled { border-bottom-color: #2a2a2a; }
-html[data-theme="atual"] .footer-grid h2 { color: #c5a267; }
-html[data-theme="atual"] .store__list li::before { color: var(--accent-text); }
-html[data-theme="atual"] .site-header .btn--ghost:hover { background: #c5a267; border-color: #c5a267; color: #1a1a1a; }
-html[data-theme="atual"] .site-header .icon-btn:hover { background: #2a2a2a; }
-html[data-theme="atual"] .on-dark :focus-visible, html[data-theme="atual"] .site-header :focus-visible { outline-color: #c5a267; }
 
 /* ===== v3: painel com abas, filtros por situação e data, grupos pelo prazo ===== */
 .ptabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--line-2); margin-bottom: .6rem; }
@@ -815,7 +744,6 @@ html[data-theme="atual"] .on-dark :focus-visible, html[data-theme="atual"] .site
 .orow__pay .late { margin-left: .35rem; }
 @media (min-width: 900px) { .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .stat--alert .stat__n { color: #b42318; }
-html[data-theme="atual"] .stat--alert .stat__n { color: #b42318; }
 
 /* v5: cabeçalho de cada aba do painel (título, frase, resumo e botão de ordem) */
 .ptab-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1.5rem; margin: 1rem 0 1.25rem; }
