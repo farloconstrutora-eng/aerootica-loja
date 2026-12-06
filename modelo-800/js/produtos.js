@@ -219,8 +219,8 @@
             '<h2 class="ped__h" id="pf-preco-t">Preço</h2>' +
             campo("pf-preco", "Preço (R$)" + AST, "Valor de venda, em reais.", "Informe um preço maior que zero.", '<input id="pf-preco" name="preco" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="189,90" required aria-required="true" value="' + reais(p.preco) + '"' + desc("pf-preco", 1, 1) + ">") +
             '<div class="pform__2">' +
-              campo("pf-promo", "Preço promocional (R$)" + OPC, "Opcional. Na loja, o preço normal aparece riscado.", T.promoErro, '<input id="pf-promo" name="precoPromocional" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="149,90" value="' + reais(p.precoPromocional) + '"' + desc("pf-promo", 1, 1) + ">") +
-              campo("pf-ate", "Promoção até" + OPC, venceu ? "A promoção venceu em " + dataBR(p.promocaoAte) + ". Troque ou apague a data." : "Opcional. No dia seguinte volta o preço normal.", T.dataPassou, '<input id="pf-ate" name="promocaoAte" type="date" min="' + A.hoje() + '" value="' + esc(p.promocaoAte || "") + '"' + desc("pf-ate", 1, 1) + ">") +
+              campo("pf-promo", "Preço promocional (R$)" + OPC, "Na loja, o preço normal aparece riscado.", T.promoErro, '<input id="pf-promo" name="precoPromocional" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="149,90" value="' + reais(p.precoPromocional) + '"' + desc("pf-promo", 1, 1) + ">") +
+              campo("pf-ate", "Promoção até" + OPC, venceu ? "A promoção venceu em " + dataBR(p.promocaoAte) + ". Troque ou apague a data." : "No dia seguinte volta o preço normal.", T.dataPassou, '<input id="pf-ate" name="promocaoAte" type="date" min="' + A.hoje() + '" value="' + esc(p.promocaoAte || "") + '"' + desc("pf-ate", 1, 1) + ">") +
             "</div>" +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-site-t">' +
