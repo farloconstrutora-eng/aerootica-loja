@@ -536,6 +536,65 @@ Nomes das abas `[painel.abas]`: Entregas · Histórico · Produtos · Clientes �
 | Se já tem pedido | Este produto já aparece em pedidos. Em vez de apagar, ele será desativado e some do site. *(provisório: depende da regra do back-end, contrato §7)* |
 | Depois de apagar | Produto apagado. |
 
+**Tela Criar produto / Editar produto, com prévia (FARLO-70, 06/12/2026)**
+
+*Substitui o formulário da gaveta lateral. Os textos entre aspas no pedido do Chrollo estão iguais; os outros a Frieren escreveu no tom da demo e ficam para a Nami revisar. As tabelas "Formulário", "Fotos" e "Apagar" acima continuam valendo, com as mudanças daqui.*
+
+| Campo | Texto |
+|---|---|
+| Títulos da tela | Criar produto / Editar produto |
+| Voltar | ← Voltar para Produtos |
+| Subtítulo (criar) | Preencha os dados da peça. A prévia mostra como ela vai aparecer na loja. |
+| Subtítulo (editar) | Mude o que precisar. A prévia mostra como a peça aparece na loja. |
+| Seções do formulário | Fotos · Sobre a peça · Preço · Estoque e loja |
+| Sair sem salvar (título) | Sair sem salvar? |
+| Sair sem salvar (texto) | As mudanças deste produto vão se perder. |
+| Sair sem salvar (botões) | Sair sem salvar · Voltar |
+| Salvo, visível | Produto salvo. Já está na loja. |
+| Salvo, escondido | Produto salvo e escondido da loja. |
+| Erro no meio do salvar (produto novo) | {erro} O produto ficou guardado escondido da loja; clique em Salvar produto para tentar de novo. |
+
+**Fotos (foto obrigatória)**
+
+| Campo | Texto |
+|---|---|
+| Ajuda | Pelo menos 1 foto, até 8. JPG, PNG ou WebP, até 5 MB cada. A primeira é a capa, a que aparece na vitrine. |
+| Botão | Adicionar fotos / Adicionar mais fotos / Limite de 8 fotos |
+| Erro sem foto | Adicione pelo menos uma foto. |
+| Sem foto (produto antigo) | A loja mostra o espaço para imagem até a peça ter foto. Para salvar, adicione pelo menos uma. |
+| Selo da primeira | Capa · Capa da vitrine |
+| Ações de cada foto | Usar como capa · Remover · (setas) Mover foto {n} para a esquerda / para a direita |
+| Avisos | Foto adicionada. / {n} fotos adicionadas. Elas vão para a loja quando você salvar. · Essa foto agora é a capa. · Foto {n} agora é a {m}ª. · Foto removida. Ela sai da loja quando você salvar. |
+| Erros de arquivo | {arquivo}: use JPG, PNG ou WebP. · {arquivo}: a foto passa de 5 MB. · Limite de 8 fotos. · Sem espaço no navegador para guardar as fotos da demonstração. Use fotos menores ou menos fotos. *(só no modo demo)* |
+
+**Preço promocional**
+
+| Campo | Rótulo | Ajuda | Erro |
+|---|---|---|---|
+| Preço promocional | Preço promocional (R$) | Opcional. Na loja, o preço normal aparece riscado. | O preço promocional precisa ser maior que zero e menor que o preço normal. |
+| Promoção até | Promoção até | Opcional. No dia seguinte volta o preço normal. · Vencida: A promoção venceu em {dd/mm/aaaa}. Troque ou apague a data. | Escolha hoje ou uma data depois de hoje. · Preencha o preço promocional ou apague a data. |
+
+Na loja (vitrine, página do produto e carrinho): preço normal riscado, preço promocional, selo **"{n}% OFF"** e, no cartão da vitrine, selo **"Promoção"** na foto. Leitor de tela: "De R$ {normal} por R$ {promocional}, {n}% de desconto". Na lista do painel: selo **"Promoção"** e o preço promocional embaixo do normal riscado.
+
+**Prévia**
+
+| Campo | Texto |
+|---|---|
+| Título | Prévia na loja |
+| Abas | Na vitrine · Na página do produto |
+| Escondido | Escondido da loja |
+| Nota | A prévia se atualiza enquanto você digita. Nada vai para a loja antes de salvar. |
+| Sem nome ainda | Nome do produto |
+| Estoque (página) | {n} peças em estoque *(com 1 ou 2, os textos de "Acabando" da loja)* |
+| Celular | Ver prévia · Voltar ao formulário |
+
+**Galeria da página do produto (loja)**
+
+| Campo | Texto |
+|---|---|
+| Setas | Foto anterior · Próxima foto |
+| Contador | {n} / {total} |
+
 ## 3.5 Aba Clientes
 
 *Sem aniversariantes, sem mensagem de aniversário e sem filtro por nascimento (FARLO-50: o Pedro ainda vai decidir). Sem exportar planilha, sem CPF na tela.*

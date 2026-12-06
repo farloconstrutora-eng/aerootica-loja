@@ -1,6 +1,6 @@
 # Aero Ótica — contrato entre o front e o back-end
 
-Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
 O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
 guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
 
@@ -42,11 +42,22 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 ### Produto
 ```json
 { "id": "p01", "nome": "Armação acetato redonda", "categoria": "armacoes", "linha": "propria", "marca": null,
-  "preco": 18900, "descricao": "…", "fotos": [ { "url": "https://…/p01-800.webp", "alt": "…" } ],
+  "preco": 18900, "precoPromocional": 12100, "promocaoAte": "2026-12-31",
+  "descricao": "…", "fotos": [ { "url": "https://…/p01-800.webp", "alt": "…" } ],
   "estoque": 6, "ativo": true, "criadoEm": "…", "atualizadoEm": "…" }
 ```
 - `categoria`: `armacoes` | `sol`. `linha`: `propria` | `grife` (`marca` preenchida quando é grife).
-- `fotos` vazio = o front mostra o espaço de imagem. No público, `estoque` pode vir só como número disponível (0 = esgotado).
+- `fotos`: a primeira é a **capa** (a foto da vitrine). A página do produto mostra todas, na ordem da lista.
+  `fotos` vazio só acontece em produto antigo ou escondido: o front mostra o espaço de imagem.
+- **Foto obrigatória:** produto com `ativo: true` precisa de pelo menos 1 foto. O servidor recusa ativar sem foto
+  (`422 validacao`, `campos.fotos: "Adicione pelo menos uma foto."`) e, se a última foto for apagada, deixa o produto `ativo: false`.
+- **Promoção (opcional):** `precoPromocional` em centavos ou `null`; `promocaoAte` = data `AAAA-MM-DD` ou `null` (sem data = até tirar).
+  Regra: `0 < precoPromocional < preco`, senão `422` com `campos.precoPromocional`. A promoção vale até 23:59 do dia `promocaoAte`,
+  no horário de Brasília. Depois disso volta o preço normal sem ninguém mexer.
+- **Preço que vale** = `precoPromocional` quando a promoção está valendo; senão `preco`. O servidor usa esse valor no pedido
+  (`itens[].precoUnit`) e na cobrança do Asaas. O front calcula o mesmo valor só para mostrar (vitrine, página, carrinho, resumo do checkout).
+  Recomendação: na rota pública, mandar `precoPromocional: null` quando a data já passou, para tela e servidor nunca divergirem.
+- No público, `estoque` pode vir só como número disponível (0 = esgotado).
 - A rota pública lista só `ativo: true`.
 
 ### Pedido
@@ -132,11 +143,12 @@ Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região,
 | `GET /admin/pedidos/:id` | — | `Pedido` |
 | `PATCH /admin/pedidos/:id` | `{ status?, rastreio? }` (só avança: pago → separado → enviado; `cancelado` a qualquer momento antes de enviado) | `Pedido` · `409 transicao_invalida` |
 | `GET /admin/produtos` | `?busca=&ativo=` | `{ itens: Produto[] }` (inclui inativos) |
-| `POST /admin/produtos` | `Produto` sem `id`, `fotos` | `201` `Produto` |
-| `PATCH /admin/produtos/:id` | campos de `Produto` | `Produto` |
+| `POST /admin/produtos` | `Produto` sem `id`, `fotos` (o front manda `ativo: false`, ver abaixo) | `201` `Produto` · `422` com `campos.fotos` se vier `ativo: true` |
+| `PATCH /admin/produtos/:id` | campos de `Produto` (inclui `precoPromocional`, `promocaoAte`) | `Produto` · `422` com `campos` (`fotos`, `precoPromocional`, `promocaoAte`…) |
 | `DELETE /admin/produtos/:id` | — | `204` (recomendado: só desativar se já tem pedido) |
 | `POST /admin/produtos/:id/fotos` | `multipart/form-data`, campo `foto` (JPG/PNG/WebP, até 5 MB) | `Produto` · servidor gera WebP 480 e 800 px |
-| `DELETE /admin/produtos/:id/fotos/:indice` | — | `Produto` |
+| `DELETE /admin/produtos/:id/fotos/:indice` | — | `Produto` (sem foto nenhuma, o produto fica `ativo: false`) |
+| `PUT /admin/produtos/:id/fotos/ordem` | `{ ordem: [2, 0, 1] }` (todos os índices atuais, sem repetir; o primeiro vira a capa) | `Produto` · `422` se a lista não bater |
 | `POST /admin/produtos/:id/estoque` | `{ ajuste: -1 \| 5, motivo: "venda na loja" \| "entrada" \| "correção" }` | `Produto` |
 | `GET /admin/clientes` | `?busca=&regiao=local\|fora&comprouEmDias=30\|90&semComprarDias=180&etiqueta=&ordem=ultimo\|gasto\|nome&pagina=` | lista de `{ id, nome, email, telefone, cidade, regiao, pedidos: 3, totalGasto: 56700, ultimoPedidoEm, etiquetas, aceitaNovidades }` |
 | `GET /admin/clientes/resumo` | — | `{ total, novosNoMes, recorrentes }` (recorrente = mais de um pedido pago) |
@@ -147,6 +159,13 @@ Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região,
 | `GET /admin/notificacoes/resumo` | — | `{ naoLidas: 2 }` (o front consulta a cada 30 s para o número na aba) |
 | `POST /admin/notificacoes/:id/lida` | — | `204` |
 | `POST /admin/notificacoes/lidas` | — | `204` (marca todas) |
+
+**Como o painel salva um produto** (tela Criar/Editar produto): as fotos ficam só na tela até "Salvar produto". Ao salvar, o front faz,
+em ordem: (1) produto novo: `POST /admin/produtos` com `ativo: false`; (2) `POST …/fotos` para cada foto nova, uma de cada vez; (3) `DELETE …/fotos/:indice`
+das removidas, do maior índice para o menor; (4) `PUT …/fotos/ordem` se a ordem mudou; (5) `PATCH /admin/produtos/:id` com todos os campos e o
+`ativo` escolhido. Se um passo falhar, a tela mostra o erro e "Salvar" de novo continua de onde parou; produto novo fica escondido até dar certo.
+Limite do front: 8 fotos por produto, JPG/PNG/WebP até 5 MB cada. **A DECIDIR com o back-end:** aceitar as fotos no próprio `POST` (multipart) para
+criar tudo numa chamada só; o front muda só no `api.js`.
 
 Dados de clientes são pessoais (LGPD): só `admin` lê. O painel **não mostra CPF** nem dado de cartão, e não tem exportação de planilha.
 Aniversariantes e qualquer filtro por data de nascimento estão fora por enquanto (decisão pendente do Pedro); o nascimento só aparece na ficha.
@@ -174,4 +193,6 @@ Aniversariantes e qualquer filtro por data de nascimento estão fora por enquant
 - Liga quando `window.AERO_API_BASE` não está definido. Tudo fica no `localStorage` (chaves `aero-api-*`), com atraso de 300 ms.
 - Contas fictícias: `cliente@exemplo.com` e `admin@exemplo.com`, senha `demo1234`.
 - Pix fictício: o pagamento confirma sozinho 8 s depois de gerado. Cartão terminado em `0002` é recusado; os outros passam.
+- Fotos do demo: reduzidas no navegador para 800 px (WebP) e guardadas como data URL. Os produtos de exemplo continuam sem foto.
+- O demo aplica as mesmas regras de foto obrigatória, promoção e preço que vale no pedido descritas acima.
 - `AeroAPI.demo.reset()` volta ao estado inicial. Na versão do servidor o modo demo sai.
