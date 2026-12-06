@@ -1,6 +1,6 @@
 # Aero Ótica — contrato entre o front e o back-end
 
-Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
 O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
 guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
 
@@ -49,6 +49,10 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 - `categoria`: `armacoes` | `sol`. `linha`: `propria` | `grife` (`marca` preenchida quando é grife).
 - `fotos`: a primeira é a **capa** (a foto da vitrine). A página do produto mostra todas, na ordem da lista.
   `fotos` vazio só acontece em produto antigo ou escondido: o front mostra o espaço de imagem.
+- `giro` (opcional): lista de URLs dos quadros do giro de 360°, na ordem, de 24 a 36 imagens WebP do mesmo tamanho
+  (ex.: `["https://…/p01-giro-01.webp", …]`). Só as peças-destaque têm. Ausente, `null` ou vazio = a página do produto não mostra o giro.
+  Enquanto o servidor não manda o campo, o front gira p01, p05, p09 e p12 com quadros provisórios (`DESTAQUE_PROVISORIO` em
+  `modelo-800/js/fx/loja.js`). **A DECIDIR com o back-end:** como a loja envia esses quadros pelo painel (hoje não há tela para isso).
 - **Foto obrigatória:** produto com `ativo: true` precisa de pelo menos 1 foto. O servidor recusa ativar sem foto
   (`422 validacao`, `campos.fotos: "Adicione pelo menos uma foto."`) e, se a última foto for apagada, deixa o produto `ativo: false`.
 - **Promoção (opcional):** `precoPromocional` em centavos ou `null`; `promocaoAte` = data `AAAA-MM-DD` ou `null` (sem data = até tirar).
