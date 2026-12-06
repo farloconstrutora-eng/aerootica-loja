@@ -1441,7 +1441,7 @@ body { line-height: 1.6; }
 .hero--palco .hero__text { grid-area: texto; gap: var(--sp-5); }
 .hero--palco .hero__title { font-size: var(--step-3); line-height: 1.05; }
 .hero--palco .hero__actions { margin-top: 0; }
-/* palco: proporção fixa (não depende da altura da tela); a Toga põe o giro aqui (data-fx="hero-oculos") */
+/* palco: proporção fixa (não depende da altura da tela); a Toga põe o giro aqui (data-fx="giro" data-frames) */
 .hero--palco .hero__media { grid-area: palco; order: 0; aspect-ratio: 5 / 4; max-height: none; width: 100%; border-radius: var(--radius); background: var(--paper); isolation: isolate; }
 .hero--palco .hero__media::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-radius: inherit; pointer-events: none; }
 @media (min-width: 900px) {
