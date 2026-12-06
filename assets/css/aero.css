@@ -1719,4 +1719,5 @@ body { line-height: 1.6; }
 @media (max-width: 479px) {
   .site-header .icon-btn, .header-conta, .header-panel { width: 44px; height: 44px; min-height: 44px; }
   .header-actions { gap: 0; }
+  .admin-header .header-actions { gap: .4rem; } /* Loja e Sair não colam no celular */
 }
