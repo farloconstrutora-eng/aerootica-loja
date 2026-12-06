@@ -1,6 +1,6 @@
 # Aero Ótica — contrato entre o front e o back-end
 
-Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
 O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
 guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
 
@@ -134,6 +134,42 @@ Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região,
 - **Webhook** `POST /webhooks/asaas` (só servidor): confirma o pagamento, muda o pedido para `pago`, baixa o estoque em definitivo e cria a
   `Notificacao` `pedido_pago`. Validar o token do webhook.
 - Pós-compra: o front monta a mensagem do WhatsApp da loja com os dados do `Pedido`; o servidor não envia WhatsApp.
+
+### 6.1 Pix expirado e cartão recusado: como o servidor detecta
+
+O painel e a conta do comprador só mostram o `status` que o servidor gravar. Quem decide que um pedido expirou ou foi recusado é o servidor.
+
+**Cartão recusado (síncrono).**
+- A resposta do Asaas ao `POST /v3/payments` com cartão já diz se foi aprovado. Recusa (erro do Asaas ou status de cobrança recusada,
+  inclusive a análise de risco) → pedido em `pagamento_recusado`, `pagamento.status: "recusado"`, estoque devolvido, resposta
+  `402 pagamento_recusado` com `mensagem` legível (sem expor o motivo técnico do banco).
+- Se a recusa chegar depois, por webhook (`PAYMENT_CREDIT_CARD_CAPTURE_REFUSED`, `PAYMENT_REPROVED_BY_RISK_ANALYSIS`), vale o mesmo,
+  desde que o pedido ainda não esteja `pago`.
+- Uma nova tentativa no checkout cria **outro pedido**; o recusado fica no histórico como está.
+
+**Pix expirado (o servidor precisa expirar sozinho).**
+- O vencimento da cobrança no Asaas é contado em **dias**, e o aviso de vencida (`PAYMENT_OVERDUE`) só chega no dia seguinte. Por isso o
+  prazo curto do Pix é controlado pelo nosso servidor, não pelo Asaas.
+- Prazo: **30 minutos** a partir da geração do código (`PIX_PRAZO_MIN`, configurável). O servidor grava `expiraEm` e devolve no
+  `POST /pedidos/:id/pagamento`. O checkout mostra "O código vale até HH:MM" e troca a tela quando a hora passa.
+- **Rotina a cada 1 minuto** (cron do Railway ou job interno): pedidos em `aguardando_pagamento` com `expiraEm` vencido →
+  1. cancela a cobrança no Asaas (`DELETE /v3/payments/:id`), para o QR Code deixar de aceitar pagamento;
+  2. muda o pedido para `expirado` e devolve o estoque reservado;
+  3. registra no `historico`. Não cria notificação.
+- A rotina precisa ser **idempotente** (rodar duas vezes não devolve o estoque em dobro). Use uma transação que só expira se o
+  status ainda for `aguardando_pagamento`.
+- **Gerar novo código** com o pedido ainda em `aguardando_pagamento`: cancela a cobrança anterior no Asaas, cria outra e grava um novo
+  `expiraEm`. Com o pedido já `expirado`, o front cria um pedido novo (o estoque pode ter acabado nesse meio-tempo → `409`).
+- **Pagamento que chega depois de expirar** (raro: o cliente pagou segundos antes do cancelamento): o webhook `PAYMENT_RECEIVED` de um
+  pedido `expirado`:
+  - se ainda há estoque de todos os itens → reserva de novo, muda para `pago` e cria a `Notificacao` `pedido_pago` como sempre;
+  - se não há → mantém `expirado`, faz o estorno no Asaas (`POST /v3/payments/:id/refund`), marca `pagamento.status: "estornado"` e cria
+    uma `Notificacao` para a loja avisar o cliente. **A DECIDIR** com o back-end: o `tipo` dessa notificação (proposta:
+    `pagamento_estornado`; o front mostra qualquer `tipo` desconhecido com o `titulo` e o `texto` que vierem).
+- O webhook confere o valor e o `externalReference` (id do pedido) antes de mudar qualquer status, e ignora evento repetido.
+
+**Como testar no sandbox do Asaas:** Pix pago dentro do prazo; Pix deixado vencer (conferir o estoque de volta e a cobrança cancelada);
+Pix pago logo depois de expirar; cartão de teste recusado; dois cliques em "Gerar novo código".
 
 ## 7. Painel — `/admin` (só `admin`)
 
