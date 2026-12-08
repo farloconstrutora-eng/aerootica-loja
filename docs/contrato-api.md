@@ -1,6 +1,6 @@
 # Aero Ótica — contrato entre o front e o back-end
 
-Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+Versão 1.4 — 08/12/2026 (data de nascimento obrigatória e seção 3.1: confirmação de e-mail). Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
 O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
 guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
 
@@ -31,9 +31,10 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 { "id": "u_1", "nome": "Maria Souza", "email": "maria@exemplo.com", "telefone": "62999990000",
   "nascimento": "1990-05-14", "cpf": "12345678909", "papel": "cliente",
   "endereco": { "cep": "74000000", "rua": "Rua 1", "numero": "100", "complemento": "", "bairro": "Centro", "cidade": "Goiânia", "uf": "GO" },
-  "aceitaNovidades": false, "aceiteLgpdEm": "2026-12-04T13:20:00-03:00", "criadoEm": "2026-12-04T13:20:00-03:00" }
+  "aceitaNovidades": false, "emailConfirmado": false, "aceiteLgpdEm": "2026-12-04T13:20:00-03:00", "criadoEm": "2026-12-04T13:20:00-03:00" }
 ```
-- `telefone` e `cpf` só com dígitos. `nascimento` e `endereco` podem ser `null`.
+- `telefone` e `cpf` só com dígitos. `nascimento` é obrigatório no cadastro desde 08/12/2026 (decisão do Pedro; contas antigas podem ter `null`). `endereco` pode ser `null`.
+- `emailConfirmado`: `true` depois que o comprador abre o link de confirmação (seção 3.1).
 - `aceitaNovidades`: aceite opcional do cadastro para receber mensagens da loja.
 - Só o painel vê, e nunca na conta do comprador: `observacoes` (texto interno da loja) e `etiquetas` (lista de textos livres, ex.: `["VIP"]`).
 - **A DECIDIR — CPF:** o Asaas pede CPF do comprador para criar a cobrança. Proposta: CPF opcional no cadastro e obrigatório no checkout
@@ -93,7 +94,7 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 
 | Método e rota | Corpo | Resposta |
 |---|---|---|
-| `POST /auth/cadastro` | `{ nome, email, senha, telefone, nascimento?, aceitaNovidades?, aceiteLgpd: true }` | `201` `Usuario` + cookie |
+| `POST /auth/cadastro` | `{ nome, email, senha, telefone, nascimento, aceitaNovidades?, aceiteLgpd: true }` | `201` `Usuario` + cookie |
 | `POST /auth/login` | `{ email, senha }` | `200` `Usuario` + cookie · `401 credenciais_invalidas` |
 | `POST /auth/logout` | — | `204` |
 | `GET /auth/me` | — | `200` `Usuario` · `401 nao_autenticado` |
@@ -101,6 +102,24 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 | `POST /auth/senha/redefinir` | `{ token, senha }` | `204` · `400 token_invalido` |
 
 Senha: mínimo 8 caracteres. O e-mail de redefinição leva para `redefinir-senha.html?token=…` (o envio de e-mail é do back-end).
+
+### 3.1 Confirmação de e-mail (decisão do Pedro, 08/12/2026)
+
+A conta fica liberada na hora do cadastro; a confirmação vem depois e é exigida a partir da **segunda** compra.
+
+| Método e rota | Corpo | Resposta |
+|---|---|---|
+| `POST /auth/email/confirmar` | `{ token }` | `200` `Usuario` com `emailConfirmado: true` · `400 token_invalido` (expirado ou já usado) |
+| `POST /auth/email/reenviar` | — (exige login) | `204` · `429 muitas_tentativas` (no máximo 1 por minuto e 5 por dia) |
+
+- No `POST /auth/cadastro` o servidor grava `emailConfirmado: false` e manda o e-mail "Confirme seu e-mail" com o link
+  `confirmar-email.html?token=…`. O token vale 7 dias, é de uso único e só o hash fica no banco.
+- Trocar o e-mail da conta (se um dia existir) volta `emailConfirmado` para `false` e manda um link novo.
+- **Primeira compra liberada:** o `POST /pedidos` aceita conta sem confirmação se ela ainda não tem pedido pago.
+  A partir da segunda, responde `403 email_nao_confirmado`. O front mostra "Confirme seu e-mail para continuar"
+  com o botão "Reenviar e-mail", e o carrinho fica guardado.
+- A conta do comprador mostra um aviso discreto enquanto `emailConfirmado` for `false`, com "Reenviar e-mail".
+- O painel continua igual: o admin é criado já confirmado.
 
 ## 4. Conta do comprador — `/conta`
 
@@ -226,7 +245,7 @@ Aniversariantes e qualquer filtro por data de nascimento estão fora por enquant
 
 `nao_autenticado` (401), `sem_permissao` (403), `credenciais_invalidas` (401), `email_em_uso` (422), `validacao` (422),
 `nao_encontrado` (404), `estoque_insuficiente` (409), `transicao_invalida` (409), `pagamento_recusado` (402),
-`token_invalido` (400), `erro_interno` (500).
+`token_invalido` (400), `email_nao_confirmado` (403), `muitas_tentativas` (429), `erro_interno` (500).
 
 ## 10. Modo demo do `api.js`
 
