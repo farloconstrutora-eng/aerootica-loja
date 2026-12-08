@@ -16,20 +16,24 @@
   var STATUS_TXT = { aguardando_pagamento: "Aguardando pagamento", pago: "Pago", separado: "Separado", enviado: "Enviado",
     cancelado: "Cancelado", pagamento_recusado: "Pagamento recusado", expirado: "Expirado" };
   var ENTREGA = ["pago", "separado", "enviado"];   /* o que entra na aba Entregas e nos números do topo */
+  /* Entregas (FARLO-88): o dia já está nas colunas do quadro; o filtro só escolhe o que entra nele */
   var SITUACOES = [
     { id: "aberto", nome: "A enviar" },
-    { id: "atrasado", nome: "Atrasado" },
-    { id: "noprazo", nome: "No prazo" },
-    { id: "enviado", nome: "Enviado" },
+    { id: "pago", nome: "Pago" },
+    { id: "separado", nome: "Separado" },
+    { id: "enviado", nome: "Enviados" },
     { id: "", nome: "Todos" }
   ];
+  var VISTAS = [{ id: "quadro", nome: "Quadro" }, { id: "lista", nome: "Lista por dia" }];
+  var SEM_CURTA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   var ST_ENTREGAS = ["pago", "separado", "enviado"];
   var ST_HISTORICO = ["aguardando_pagamento", "pago", "separado", "enviado", "cancelado", "pagamento_recusado", "expirado"];
   var ABAS = ["inicio", "historico", "produtos", "clientes", "notificacoes"];
   var POLL = 30000;
 
   var aba = "inicio";
-  var ordemInvertida = false;
+  var vista = lerVista();
+  var buscaTimer = null;
   var F = { inicio: filtroInicial("inicio"), historico: filtroInicial("historico") };
   var P = { estado: "inicio", lista: [] };            /* pedidos */
   var N = { estado: "inicio", lista: [], soNaoLidas: false, naoLidas: 0 };   /* notificações */
@@ -42,7 +46,48 @@
   function money(c) { return API.centavos(c || 0); }
   function msg(e) { return (e && e.mensagem) || REDE; }
   function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios); }
-  function sem(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function sem(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function lerVista() { try { return localStorage.getItem("aero-painel-vista") === "lista" ? "lista" : "quadro"; } catch (e) { return "quadro"; } }
+
+  /* ---------- busca (FARLO-88): nome do cliente, nº, telefone, produto e rastreio, sem acento e sem maiúscula ---------- */
+  function buscaDe(txt) {
+    var t = String(txt || "").trim();
+    return { txt: t, q: sem(t), d: A.digits(t) };
+  }
+  function bate(o, b) {
+    if (!b.q) return true;
+    var alvo = sem([o.cliente.nome, o.numero, itensTxt(o), o.entrega && o.entrega.rastreio].join(" \u0001 "));
+    if (alvo.indexOf(b.q) >= 0) return true;
+    return b.d.length >= 3 && b.d.length === b.txt.replace(/[\s().+-]/g, "").length && A.digits(o.cliente.telefone).indexOf(b.d) >= 0;
+  }
+  /* destaca o trecho achado: compara sem acento, mas devolve o texto original */
+  function hl(txt, b) {
+    txt = String(txt == null ? "" : txt);
+    if (!b || !b.q) return esc(txt);
+    var norm = "", mapa = [];
+    for (var i = 0; i < txt.length; i++) { var c = sem(txt[i]); for (var j = 0; j < c.length; j++) { norm += c[j]; mapa.push(i); } }
+    var ini = norm.indexOf(b.q), fim;
+    if (ini >= 0) fim = mapa[ini + b.q.length - 1] + 1;
+    else if (b.d.length >= 3) {
+      var dig = "", dm = [];
+      for (var k = 0; k < txt.length; k++) if (/\d/.test(txt[k])) { dig += txt[k]; dm.push(k); }
+      var di = dig.indexOf(b.d);
+      if (di < 0) return esc(txt);
+      ini = dm[di]; fim = dm[di + b.d.length - 1] + 1;
+      return esc(txt.slice(0, ini)) + "<mark>" + esc(txt.slice(ini, fim)) + "</mark>" + esc(txt.slice(fim));
+    } else return esc(txt);
+    ini = mapa[ini];
+    return esc(txt.slice(0, ini)) + "<mark>" + esc(txt.slice(ini, fim)) + "</mark>" + esc(txt.slice(fim));
+  }
+  /* o que achou a busca e não aparece no card (telefone, rastreio) vira uma linha extra */
+  function extraBusca(o, b) {
+    if (!b.q) return "";
+    var vis = sem([o.cliente.nome, o.numero, itensTxt(o)].join(" "));
+    if (vis.indexOf(b.q) >= 0) return "";
+    if (o.entrega && o.entrega.rastreio && sem(o.entrega.rastreio).indexOf(b.q) >= 0) return "Rastreio " + hl(o.entrega.rastreio, b);
+    if (b.d.length >= 3) return "Tel. " + hl(telTxt(o.cliente.telefone), b);
+    return "";
+  }
 
   /* ---------- porta de entrada ---------- */
   function gate(tipo, extra) {
@@ -202,36 +247,36 @@
 
   /* ---------- filtros ---------- */
   function filtroInicial(a) { return { sit: a === "inicio" ? "aberto" : "", st: "", de: "", ate: "", q: "" }; }
-  function filtrar(all) {
-    var f = F[aba], ent = aba === "inicio";
-    var q = sem(f.q.trim()), qd = A.digits(f.q);
+  function passaSit(o, sitF) {
+    if (sitF === "aberto") return o.status === "pago" || o.status === "separado";
+    return !sitF || o.status === sitF;
+  }
+  /* semBusca: aplica só os filtros (usado para contar o que a busca acharia em "Todos") */
+  function filtrar(all, semSit) {
+    var f = F[aba], ent = aba === "inicio", b = buscaDe(f.q);
     return all.filter(function (o) {
       if (ent && ENTREGA.indexOf(o.status) < 0) return false;
-      if (ent) {
-        if (f.sit === "aberto" && o.sit === "enviado") return false;
-        if (f.sit && f.sit !== "aberto" && o.sit !== f.sit) return false;
+      if (ent && !semSit && !passaSit(o, f.sit)) return false;
+      if (!ent && f.st && o.status !== f.st) return false;
+      if (!ent) {
+        var d = ymd(o.criadoEm);
+        if (f.de && d < f.de) return false;
+        if (f.ate && d > f.ate) return false;
       }
-      if (f.st && o.status !== f.st) return false;
-      var d = ymd(ent ? o.entrega.prazo : o.criadoEm);
-      if (f.de && d < f.de) return false;
-      if (f.ate && d > f.ate) return false;
-      if (!ent && q) {
-        var alvo = sem([o.cliente.nome, telTxt(o.cliente.telefone), o.numero, itensTxt(o), endereco(o)].join(" "));
-        var tel = A.digits(o.cliente.telefone);
-        if (alvo.indexOf(q) < 0 && !(qd.length >= 3 && (tel.indexOf(qd) >= 0 || o.numero.indexOf(qd) >= 0))) return false;
-      }
-      return true;
+      return bate(o, b);
     });
   }
-  function chips(lista, atual, attr) {
+  function chips(lista, atual, attr, contar) {
     return lista.map(function (s) {
-      return '<button class="chip" type="button" ' + attr + '="' + esc(s.id) + '" aria-pressed="' + (atual === s.id) + '">' + esc(s.nome) + "</button>";
+      var n = contar ? contar(s.id) : null;
+      return '<button class="chip" type="button" ' + attr + '="' + esc(s.id) + '" aria-pressed="' + (atual === s.id) + '">' + esc(s.nome) +
+        (n != null ? ' <span class="chip__n">' + n + "</span>" : "") + "</button>";
     }).join("");
   }
 
   /* ---------- telas ---------- */
   var TXT = {
-    inicio: ["Entregas", "Pedidos que você precisa entregar, organizados pela data limite de entrega."],
+    inicio: ["Entregas", "Uma coluna por dia de entrega. Os atrasados ficam na primeira coluna. Toque no pedido para abrir."],
     historico: ["Histórico", "Todos os pedidos, agrupados pelo dia da compra, do mais novo para o mais antigo."],
     produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
     clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
@@ -248,7 +293,6 @@
     $("[data-prod-wrap]").hidden = aba !== "produtos";
     $("[data-cli-wrap]").hidden = aba !== "clientes";
     $("[data-not-wrap]").hidden = aba !== "notificacoes";
-    $("[data-order]").hidden = aba !== "inicio";
     $("[data-prod-new]").hidden = aba !== "produtos";
     $("[data-not-all]").hidden = aba !== "notificacoes" || !N.naoLidas;
     $("[data-tab-title]").textContent = TXT[aba][0];
@@ -302,19 +346,20 @@
       sumEl.innerHTML = (nAtr ? '<span class="late">' + plural(nAtr, "atrasado", "atrasados") + "</span>" : "0 atrasados") +
         " · " + (nHoje ? '<span class="soon">' + nHoje + " para hoje</span>" : "0 para hoje") + " · " + (abertos.length - nAtr - nHoje) + " nos próximos dias";
     }
-    var ob = $("[data-order]");
-    ob.setAttribute("aria-pressed", ordemInvertida ? "true" : "false");
-    $("[data-order-label]").textContent = ordemInvertida ? "Ordem: mais distante primeiro" : "Ordem: mais próximo primeiro";
-    $("[data-sit-filter]").closest(".pfilter").hidden = aba !== "inicio";
-    $("[data-sit-filter]").innerHTML = chips(SITUACOES, f.sit, "data-sit");
-    var sts = aba === "inicio" ? ST_ENTREGAS : ST_HISTORICO;
-    $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(sts.map(function (s) { return { id: s, nome: STATUS_TXT[s] }; })), f.st, "data-st");
-    $("[data-date-label]").textContent = aba === "inicio" ? "Prazo de entrega" : "Data da compra";
+    var ent = aba === "inicio", busca = $("[data-search]"), b = buscaDe(f.q);
+    $("[data-sit-box]").hidden = !ent;
+    $("[data-view-box]").hidden = !ent;
+    $("[data-st-box]").hidden = ent;
+    $("[data-sit-filter]").innerHTML = chips(SITUACOES, f.sit, "data-sit", ok ? function (id) {
+      return ativos.filter(function (o) { return passaSit(o, id) && bate(o, b); }).length;
+    } : null);
+    $("[data-view-filter]").innerHTML = chips(VISTAS, vista, "data-vista");
+    $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(ST_HISTORICO.map(function (s) { return { id: s, nome: STATUS_TXT[s] }; })), f.st, "data-st");
+    $("[data-dates-box]").hidden = ent;
     $("[data-date-de]").value = f.de;
     $("[data-date-ate]").value = f.ate;
-    $("[data-search-wrap]").hidden = aba !== "historico";
-    var busca = $("[data-search]");
     if (busca.value !== f.q) busca.value = f.q;
+    $("[data-search-clear]").hidden = !f.q;
 
     if (!ok) {
       conta.innerHTML = "&nbsp;";
@@ -322,52 +367,110 @@
       return;
     }
     var l = filtrar(all);
-    conta.textContent = plural(l.length, "pedido", "pedidos");
+    conta.textContent = b.q ? plural(l.length, "pedido encontrado", "pedidos encontrados") + " para “" + b.txt + "”" : plural(l.length, "pedido", "pedidos");
     if (!l.length) {
+      if (b.q) {
+        var fora = ent && f.sit ? filtrar(all, true).length : 0;
+        box.innerHTML = '<div class="empty empty--busca" role="status"><p>Nenhum pedido encontrado para “' + esc(b.txt) + "”" +
+          (fora ? " em " + esc(SITUACOES.filter(function (s) { return s.id === f.sit; })[0].nome) : "") + ".</p>" +
+          '<div class="empty__acts"><button class="btn btn--sm btn--light" type="button" data-search-clear>Limpar busca</button>' +
+          (fora ? '<button class="btn btn--sm" type="button" data-sit="">Procurar em Todos (' + fora + ")</button>" : "") + "</div></div>";
+        return;
+      }
       box.innerHTML = '<p class="empty">' + (all.length ? "Nenhum pedido com esses filtros." : "Nenhum pedido ainda. Quando alguém comprar na loja, o pedido aparece aqui.") + "</p>";
       return;
     }
-    box.innerHTML = aba === "inicio" ? inicio(l) : historico(l);
-    if (aba === "inicio") setas();
+    box.innerHTML = ent ? quadro(l, b) : historico(l);
+    if (ent) kbNav();
   }
 
-  function inicio(l) {
-    var grupos = {}, ordem = [], dir = ordemInvertida ? -1 : 1;
-    l.slice().sort(function (a, b) {
-      var pa = a.entrega.prazo, pb = b.entrega.prazo;
-      return pa < pb ? -dir : pa > pb ? dir : (a.criadoEm < b.criadoEm ? 1 : -1);
-    }).forEach(function (o) { var k = ymd(o.entrega.prazo); if (!grupos[k]) { grupos[k] = []; ordem.push(k); } grupos[k].push(o); });
-    return ordem.map(function (k, gi) {
-      var g = grupos[k], p = g[0].entrega.prazo;
-      var late = g.some(function (o) { return o.sit === "atrasado"; });
-      return '<section class="dg' + (late ? " dg--late" : "") + '" aria-labelledby="dg-' + gi + '">' +
-        '<div class="dg__head"><div>' +
-          '<h2 class="dg__date" id="dg-' + gi + '"><span class="sr-only">Prazo de entrega: </span>' + ddmm(p) + "</h2>" +
-          '<p class="dg__cap">Entrega até ' + ddmm(p) + " · " + quando(p) + " · " + plural(g.length, "pedido", "pedidos") + (late ? ' <span class="late">Prazo vencido</span>' : "") + "</p>" +
-        "</div>" +
-        '<div class="dg__nav"><button class="icon-btn dg__arrow" type="button" data-scroll="-1" aria-label="Pedidos anteriores deste prazo">' + seta(-1) + '</button><button class="icon-btn dg__arrow" type="button" data-scroll="1" aria-label="Próximos pedidos deste prazo">' + seta(1) + "</button></div></div>" +
-        '<ul class="dg__track" tabindex="0" aria-label="Pedidos com entrega até ' + ddmm(p) + '">' + g.map(function (o) {
-          return '<li><button class="dcard' + marcaCard(o, "dcard") + '" type="button" data-open="' + esc(o.id) + '">' +
-            '<span class="dcard__top"><span class="dcard__name">' + esc(o.cliente.nome) + "</span>" + selo(o) + "</span>" +
-            '<span class="dcard__items">' + esc(itensTxt(o)) + "</span>" +
-            '<span class="dcard__foot"><span class="dcard__meta">nº ' + esc(o.numero) + " · " + totalTxt(o) + "</span>" + chip(o.status) + "</span>" +
-          "</button></li>";
-        }).join("") + "</ul></section>";
-    }).join("");
-  }
-  function seta(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="' + (d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"/></svg>'; }
-  function setas() {
-    $$(".dg").forEach(function (g) {
-      var t = g.querySelector(".dg__track");
-      if (!t) return;
-      g.querySelector(".dg__nav").hidden = t.scrollWidth <= t.clientWidth + 2;
-      var upd = function () {
-        g.querySelector('[data-scroll="-1"]').disabled = t.scrollLeft <= 2;
-        g.querySelector('[data-scroll="1"]').disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 2;
-      };
-      upd();
-      if (!t.__s) { t.addEventListener("scroll", upd, { passive: true }); t.__s = 1; }
+  /* ---------- Entregas: quadro por dia (FARLO-88) ----------
+     Colunas: Atrasados (todos os vencidos) · Hoje · Amanhã · um dia por coluna · Enviados (quando o filtro mostra).
+     Dia sem pedido não vira coluna. O dia vem do prazo: não dá para arrastar card entre colunas. */
+  function colunas(l) {
+    var hj = hoje0(), cols = {}, ordem = [];
+    function col(k, t, cls, sort) { if (!cols[k]) { cols[k] = { k: k, t: t, cls: cls, sort: sort, l: [] }; ordem.push(k); } return cols[k]; }
+    l.forEach(function (o) {
+      if (o.status === "enviado") { col("~env", "Enviados", "env", "9").l.push(o); return; }
+      var d = dia0(o.entrega.prazo), dif = Math.round((d - hj) / 86400000), p = ymd(o.entrega.prazo);
+      if (dif < 0) col("!late", "Atrasados", "late", "0").l.push(o);
+      else if (dif === 0) col(p, "Hoje", "hoje", "1" + p).l.push(o);
+      else if (dif === 1) col(p, "Amanhã", "", "1" + p).l.push(o);
+      else col(p, SEM_CURTA[D(p).getDay()] + ", " + ddmm(p), "", "1" + p).l.push(o);
     });
+    return ordem.map(function (k) { return cols[k]; }).sort(function (a, b) { return a.sort < b.sort ? -1 : 1; }).map(function (c) {
+      c.l.sort(function (a, b) {
+        var pa = a.entrega.prazo, pb = b.entrega.prazo;
+        if (c.cls === "env") return pa < pb ? 1 : pa > pb ? -1 : 0;   /* enviados: o mais recente em cima */
+        return pa < pb ? -1 : pa > pb ? 1 : (a.criadoEm < b.criadoEm ? -1 : 1);
+      });
+      return c;
+    });
+  }
+  function quadro(l, b) {
+    var cs = colunas(l);
+    var jump = cs.map(function (c, i) {
+      return '<button class="kb-go' + (c.cls ? " kb-go--" + c.cls : "") + '" type="button" data-kb-go="' + i + '" aria-label="Ir para ' + esc(c.t) + ", " + plural(c.l.length, "pedido", "pedidos") + '">' +
+        esc(c.t) + ' <span class="kb-go__n">' + c.l.length + "</span></button>";
+    }).join("");
+    return '<div class="kb-wrap kb-wrap--' + vista + '">' +
+      '<div class="kb-bar"' + (vista === "lista" ? " hidden" : "") + '>' +
+        '<div class="kb-jump" role="group" aria-label="Colunas do quadro">' + jump + "</div>" +
+        '<p class="kb-pos" data-kb-pos aria-hidden="true">' + (cs.length > 1 ? "1 de " + cs.length : "") + "</p>" +
+        '<div class="kb-arrows"><button class="icon-btn kb-arrow" type="button" data-kb-step="-1" aria-label="Coluna anterior">' + seta(-1) + '</button><button class="icon-btn kb-arrow" type="button" data-kb-step="1" aria-label="Próxima coluna">' + seta(1) + "</button></div>" +
+      "</div>" +
+      '<div class="kb" data-kb' + (vista === "quadro" ? ' tabindex="0" aria-label="Quadro de entregas, ' + plural(cs.length, "coluna", "colunas") + '. Role para o lado para ver os outros dias."' : "") + ">" +
+      cs.map(function (c, i) {
+        return '<section class="kb-col' + (c.cls ? " kb-col--" + c.cls : "") + '" data-kb-col="' + i + '" aria-labelledby="kc-' + i + '">' +
+          '<header class="kb-col__head"><h3 class="kb-col__t" id="kc-' + i + '">' + esc(c.t) +
+            (c.cls === "hoje" ? ' <span class="kb-col__d">' + ddmm(c.l[0].entrega.prazo) + "</span>" : c.t === "Amanhã" ? ' <span class="kb-col__d">' + ddmm(c.l[0].entrega.prazo) + "</span>" : "") + "</h3>" +
+            '<span class="kb-col__n">' + plural(c.l.length, "pedido", "pedidos") + "</span></header>" +
+          '<ul class="kb-col__list">' + c.l.map(function (o) { return "<li>" + kcard(o, c, b) + "</li>"; }).join("") + "</ul></section>";
+      }).join("") + "</div></div>";
+  }
+  function kcard(o, c, b) {
+    var x = extraBusca(o, b);
+    var venc = c.cls === "late" ? '<span class="kcard__venc">Venceu ' + ddmm(o.entrega.prazo) + "</span>"
+      : c.cls === "env" ? '<span class="kcard__d">Prazo ' + ddmm(o.entrega.prazo) + "</span>" : "";
+    return '<button class="kcard' + (c.cls === "late" ? " kcard--late" : c.cls === "hoje" ? " kcard--hoje" : "") + '" type="button" data-open="' + esc(o.id) + '">' +
+      '<span class="kcard__top"><span class="kcard__num">nº ' + hl(o.numero, b) + "</span>" + venc + "</span>" +
+      '<span class="kcard__name">' + hl(o.cliente.nome, b) + "</span>" +
+      '<span class="kcard__items" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span>" +
+      (x ? '<span class="kcard__hit">' + x + "</span>" : "") +
+      '<span class="kcard__foot"><span class="kcard__total">' + totalTxt(o) + "</span>" + chip(o.status) + "</span>" +
+      '<span class="kcard__ent">' + (local(o) ? ICO_LOCAL + "Entrega local" : ICO_CORREIO + "Correios") + "</span>" +
+    "</button>";
+  }
+  var ICO_LOCAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+  var ICO_CORREIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>';
+  function seta(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="' + (d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"/></svg>'; }
+  /* posição no quadro: "2 de 5", coluna atual marcada na barra, setas desligadas nas pontas */
+  function kbIdx(kb) {
+    var cols = $$("[data-kb-col]", kb), x = kb.getBoundingClientRect().left, best = 0, dmin = Infinity;
+    cols.forEach(function (c, i) { var d = Math.abs(c.getBoundingClientRect().left - x); if (d < dmin) { dmin = d; best = i; } });
+    return { i: best, n: cols.length, cols: cols };
+  }
+  function kbNav() {
+    var kb = $("[data-kb]"); if (!kb || vista !== "quadro") return;
+    var bar = $(".kb-bar");
+    var upd = function () {
+      var r = kbIdx(kb), fim = kb.scrollLeft + kb.clientWidth >= kb.scrollWidth - 2;
+      if (fim && kb.scrollLeft > 2) r.i = r.n - 1;
+      var pos = $("[data-kb-pos]"); if (pos) pos.textContent = r.n > 1 ? (r.i + 1) + " de " + r.n : "";
+      $$("[data-kb-go]").forEach(function (g, i) { if (i === r.i) g.setAttribute("aria-current", "true"); else g.removeAttribute("aria-current"); });
+      bar.querySelector('[data-kb-step="-1"]').disabled = kb.scrollLeft <= 2;
+      bar.querySelector('[data-kb-step="1"]').disabled = fim;
+    };
+    bar.classList.toggle("kb-bar--cabe", kb.scrollWidth <= kb.clientWidth + 2);
+    upd();
+    kb.addEventListener("scroll", function () { clearTimeout(kb.__t); kb.__t = setTimeout(upd, 60); }, { passive: true });
+  }
+  function kbIr(i) {
+    var kb = $("[data-kb]"); if (!kb) return;
+    var c = $$("[data-kb-col]", kb)[i]; if (!c) return;
+    var suave = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (vista === "lista") { c.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" }); return; }
+    kb.scrollTo({ left: kb.scrollLeft + c.getBoundingClientRect().left - kb.getBoundingClientRect().left, behavior: suave ? "smooth" : "auto" });
   }
   function historico(l) {
     var grupos = {}, ordem = [];
@@ -657,17 +760,18 @@
       if (t.closest("[data-confirm-no]")) { fecharConfirm(); return; }
       if (fechado) return;
       if ((b = t.closest("[data-tab]"))) { irPara(b.getAttribute("data-tab"), true); return; }
-      if (t.closest("[data-order]")) { ordemInvertida = !ordemInvertida; renderPedidos(); $("[data-order]").focus(); return; }
       if (t.closest("[data-orders-retry]")) { P.estado = "inicio"; carregarPedidos(); return; }
       if ((b = t.closest("[data-sit]"))) { F[aba].sit = b.getAttribute("data-sit"); renderPedidos(); focar("[data-sit]", b); return; }
+      if ((b = t.closest("[data-vista]"))) {
+        vista = b.getAttribute("data-vista");
+        try { localStorage.setItem("aero-painel-vista", vista); } catch (er) { /* sem armazenamento: vale só nesta visita */ }
+        renderPedidos(); focar("[data-vista]", b); return;
+      }
+      if (t.closest("[data-search-clear]")) { F[aba].q = ""; renderPedidos(); $("[data-search]").focus(); return; }
+      if ((b = t.closest("[data-kb-go]"))) { kbIr(+b.getAttribute("data-kb-go")); return; }
+      if ((b = t.closest("[data-kb-step]"))) { var kb = $("[data-kb]"); if (kb) { var r = kbIdx(kb); kbIr(Math.max(0, Math.min(r.n - 1, r.i + +b.getAttribute("data-kb-step")))); } return; }
       if ((b = t.closest("[data-st]"))) { F[aba].st = b.getAttribute("data-st"); renderPedidos(); focar("[data-st]", b); return; }
       if (t.closest("[data-clear-filters]")) { F[aba] = filtroInicial(aba); renderPedidos(); return; }
-      if ((b = t.closest("[data-scroll]"))) {
-        var tr = b.closest(".dg").querySelector(".dg__track");
-        var suave = !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-        tr.scrollBy({ left: +b.getAttribute("data-scroll") * tr.clientWidth * 0.85, behavior: suave ? "smooth" : "auto" });
-        return;
-      }
       if ((b = t.closest("[data-open]"))) { abrirPedido(b.getAttribute("data-open")); return; }
       if ((b = t.closest("[data-order-retry]"))) { abrirPedido(b.getAttribute("data-order-retry")); return; }
       if ((b = t.closest("[data-avancar]"))) { var st = b.getAttribute("data-avancar"); atualizar({ status: st }, b, st === "enviado" ? "Pedido atualizado." : null); return; }
@@ -707,7 +811,14 @@
     function focar(sel, b) { var v = b.getAttribute(sel.slice(1, -1)); var n = $(sel.slice(0, -1) + '="' + v + '"]'); if (n) n.focus(); }
     $("[data-date-de]").addEventListener("change", function (e) { F[aba].de = e.target.value; renderPedidos(); });
     $("[data-date-ate]").addEventListener("change", function (e) { F[aba].ate = e.target.value; renderPedidos(); });
-    $("[data-search]").addEventListener("input", function (e) { F[aba].q = e.target.value; renderPedidos(); });
+    /* busca enquanto digita, com um pequeno atraso; o foco fica no campo */
+    $("[data-search]").addEventListener("input", function (e) {
+      var v = e.target.value;
+      $("[data-search-clear]").hidden = !v;
+      clearTimeout(buscaTimer);
+      buscaTimer = setTimeout(function () { F[aba].q = v; renderPedidos(); }, 220);
+    });
+    $("[data-search]").addEventListener("keydown", function (e) { if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.stopPropagation(); F[aba].q = ""; clearTimeout(buscaTimer); renderPedidos(); } });
     /* abas: setas e Home/End (padrão de tablist) */
     $(".ptabs").addEventListener("keydown", function (e) {
       var tb = e.target.closest("[data-tab]"); if (!tb) return;
@@ -721,7 +832,7 @@
       irPara(ABAS[nx], true);
     });
     var rt;
-    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (aba === "inicio" && !fechado) setas(); }, 150); });
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (aba === "inicio" && !fechado) kbNav(); }, 150); });
     /* voltou para a aba do navegador: confere os avisos na hora */
     document.addEventListener("visibilitychange", function () { if (!document.hidden && !fechado) resumo(); });
   });
