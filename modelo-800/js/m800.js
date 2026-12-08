@@ -66,8 +66,64 @@
     if (atual) cart = cart.map(function (i) { return i.id === id ? { id: id, q: novo } : i; });
     else cart.push({ id: id, q: novo });
     save();
-    toast(novo < atual + q ? "Adicionado. " + avisoEstoque(max) : "Adicionado ao carrinho.");
+    /* entrou tudo: o próprio botão avisa ("Item adicionado"); o aviso de baixo fica só para o limite de estoque */
+    if (novo < atual + q) toast("Adicionado. " + avisoEstoque(max));
     return novo - atual;
+  }
+
+  /* ---------- botão "Adicionar ao carrinho" (FARLO-89) ----------
+     Clique: o item entra, o texto vira "Item adicionado" e a linha ganha a ponta de seta (desenho no css/fx.css).
+     Clicar em "Item adicionado" abre a gaveta; adicionar não abre a gaveta sozinho.
+     Volta a "Adicionar ao carrinho" ao recarregar ou 6 s depois do clique (adiado enquanto o mouse está em cima).
+     Se o carrinho já tem todo o estoque da peça, continua "Item adicionado" (não há outra unidade para pôr).
+     Se o item sai do carrinho, volta na hora. */
+  var ADD_MS = 6000, ADD_OK = "Item adicionado";
+  var mouseFino = window.matchMedia ? window.matchMedia("(hover: hover) and (pointer: fine)") : null;
+  function avisar(msg) {
+    var r = document.querySelector("[data-add-sr]");
+    if (!r) {
+      r = document.createElement("p");
+      r.className = "sr-only"; r.setAttribute("role", "status"); r.setAttribute("aria-live", "polite"); r.setAttribute("data-add-sr", "");
+      document.body.appendChild(r);
+    }
+    r.textContent = "";
+    setTimeout(function () { r.textContent = msg; }, 60);
+  }
+  function rotular(b, txt) {
+    var t = b.querySelector(".fx-add__txt");
+    if (t && t.firstChild && t.firstChild.nodeType === 3) t.firstChild.nodeValue = txt; else b.textContent = txt;
+  }
+  function addOk(b, id) {
+    if (!b) return;
+    b.classList.add("is-added");
+    b.setAttribute("data-added", id);
+    b.setAttribute("aria-label", ADD_OK + ". Abrir o carrinho");
+    rotular(b, ADD_OK);
+    avisar("Item adicionado ao carrinho.");
+    addAgendar(b);
+  }
+  function addAgendar(b) {
+    clearTimeout(b.__addT);
+    b.__addT = setTimeout(function () { addVolta(b, false); }, ADD_MS);
+  }
+  function addVolta(b, ja) {
+    clearTimeout(b.__addT);
+    if (!b.isConnected || !b.classList.contains("is-added")) return;
+    var id = b.getAttribute("data-added"), tem = noCarrinho(id);
+    if (!ja && tem) {
+      if (mouseFino && mouseFino.matches && b.matches(":hover")) { addAgendar(b); return; }
+      if (tem >= est(id)) return; /* sem outra unidade: segue levando ao carrinho */
+    }
+    b.classList.remove("is-added");
+    b.removeAttribute("data-added");
+    b.removeAttribute("aria-label");
+    rotular(b, A.ROTULO_ADD);
+  }
+  /* clique num botão de adicionar: devolve true se tratou */
+  function cliqueAdd(b, id, q) {
+    if (b.classList.contains("is-added")) { openCart(); return true; }
+    if (add(id, q) > 0) addOk(b, id);
+    return true;
   }
   function setQ(id, q) {
     var max = est(id);
@@ -116,6 +172,7 @@
       }
     }
     if (document.getElementById("co-form")) summary();
+    document.querySelectorAll(".fx-add.is-added").forEach(function (b) { if (!noCarrinho(b.getAttribute("data-added"))) addVolta(b, true); });
   }
 
   var toastT;
@@ -234,7 +291,7 @@
                 "</div></div>" +
               (n <= ACABANDO ? '<p class="stock-few">' + (n === 1 ? "Última unidade em estoque." : "Últimas " + n + " unidades em estoque.") + "</p>" : "") +
               '<p class="stock-warn" data-pq-warn hidden></p>' +
-              '<button class="btn btn--block" type="button" data-pdp-add="' + p.id + '">Adicionar ao carrinho</button>' +
+              A.botaoAdd("btn btn--block", ' data-pdp-add="' + p.id + '"') +
               '<a class="btn btn--ghost btn--block" href="checkout.html" data-pdp-now="' + p.id + '">Comprar agora</a>' +
             "</div>") +
         '<div class="pdp__about">' +
@@ -273,7 +330,8 @@
       var st = e.target.closest("[data-photo-step]");
       if (st) { pdpCur = A.galeriaVer(box, p, pdpCur + +st.getAttribute("data-photo-step")); return; }
       if (e.target.closest("[data-pdp-zoom]")) { A.zoom(p, pdpCur); return; }
-      if (e.target.closest("[data-pdp-add]")) { add(p.id, q); return; }
+      var pa = e.target.closest("[data-pdp-add]");
+      if (pa) { cliqueAdd(pa, p.id, q); return; }
       var now = e.target.closest("[data-pdp-now]");
       if (now) { if (!add(p.id, q) && !noCarrinho(p.id)) e.preventDefault(); }
     });
@@ -999,7 +1057,7 @@
       if (e.target.closest("[data-cat-retry]")) { iniciarCatalogo(); return; }
       if (e.target.closest("[data-cart-open]")) { openCart(); return; }
       var a = e.target.closest("[data-add]");
-      if (a) { add(a.getAttribute("data-add"), 1); return; }
+      if (a) { cliqueAdd(a, a.getAttribute("data-add"), 1); return; }
       var q = e.target.closest("[data-q]");
       if (q) { var it = cart.filter(function (i) { return i.id === q.getAttribute("data-id"); })[0]; if (it) setQ(it.id, it.q + +q.getAttribute("data-q")); var again = document.querySelector('[data-q="' + q.getAttribute("data-q") + '"][data-id="' + q.getAttribute("data-id") + '"]'); if (again && !again.disabled) again.focus(); return; }
       var r = e.target.closest("[data-remove]");
