@@ -219,6 +219,10 @@ Pix pago logo depois de expirar; cartão de teste recusado; dois cliques em "Ger
 | `POST /admin/notificacoes/:id/lida` | — | `204` |
 | `POST /admin/notificacoes/lidas` | — | `204` (marca todas) |
 
+- **Cancelar pedido:** o servidor devolve ao estoque os itens do pedido e registra no `historico`. Pedido já pago:
+  **A DECIDIR com o Pedro** — (a) o servidor faz o estorno no Asaas na hora (`POST /v3/payments/:id/refund`) e grava
+  `pagamento.status: "estornado"`; ou (b) o estorno é feito à mão no Asaas, como diz hoje a confirmação do painel. Recomendação: (a).
+
 **Como o painel salva um produto** (tela Criar/Editar produto): as fotos ficam só na tela até "Salvar produto". Ao salvar, o front faz,
 em ordem: (1) produto novo: `POST /admin/produtos` com `ativo: false`; (2) `POST …/fotos` para cada foto nova, uma de cada vez; (3) `DELETE …/fotos/:indice`
 das removidas, do maior índice para o menor; (4) `PUT …/fotos/ordem` se a ordem mudou; (5) `PATCH /admin/produtos/:id` com todos os campos e o
