@@ -396,7 +396,7 @@ body.is-locked { overflow: hidden; }
 .field .err { font-size: .82rem; color: var(--danger); display: none; }
 .field.is-invalid input { border-color: var(--danger); }
 .field.is-invalid .err { display: block; }
-.row-2 { display: grid; gap: 1.1rem; }
+.row-2 { display: grid; gap: 1.1rem; align-items: start; }
 @media (min-width: 560px) { .row-2 { grid-template-columns: 1fr 1fr; } .row-2--a { grid-template-columns: 1fr 2fr; } }
 .check { display: grid; grid-template-columns: 22px 1fr; gap: .75rem; align-items: start; font-size: .88rem; color: var(--ink-2); cursor: pointer; }
 .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
