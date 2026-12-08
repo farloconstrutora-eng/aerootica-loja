@@ -1726,10 +1726,13 @@ body { line-height: 1.6; }
    Quadro como o de tarefas do Multica: uma coluna por dia de entrega, rolagem para o lado.
    Cores do FARLO-71: vermelho = Atrasados, âmbar = Hoje, verde = Enviados. */
 .pfilters--ped { grid-template-columns: 1fr; }
-@media (min-width: 1100px) {
-  .pfilters--ped { grid-template-columns: auto auto 1fr; align-items: end; }
-  .pfilters--ped .pfilter--busca, .pfilters--ped .pfilter--row { grid-column: 1 / -1; }
-  .pfilters--ped .pfilter--end { justify-self: end; }
+@media (min-width: 900px) {
+  .pfilters--ped { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-4) var(--sp-6); }
+  .pfilters--ped > .pfilter { flex: 0 1 auto; }
+  .pfilters--ped > .pfilter[hidden] { display: none; }
+  .pfilters--ped .pfilter--busca, .pfilters--ped .pfilter--row { flex-basis: 100%; }
+  .pfilters--ped .tabs { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
+  .pfilters--ped .pfilter--end { margin-left: auto; }
 }
 .pfilter--busca { display: grid; gap: .45rem; }
 .pfilter--end { align-self: end; }
@@ -1844,3 +1847,64 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .kb-wrap--lista .kb-col__t { font-size: 1.05rem; }
 
 @media (prefers-reduced-motion: reduce) { .kcard { transition: none; } }
+
+/* ===== FARLO-88: Histórico em lista (uma linha por pedido, ordenar pelo cabeçalho) =====
+   Celular: card de 2 linhas (cliente e total em cima; data, nº e status embaixo). Sem tabela com rolagem lateral. */
+.hlist { display: grid; gap: var(--sp-2); }
+.hhead { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.hhead > span:empty, .hhead__k { display: none; }
+.hsort {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .8rem; border: 1px solid var(--line-2);
+  border-radius: 99px; background: var(--white); color: var(--ink-2); font-size: .82rem;
+}
+.hsort:hover { border-color: var(--ink); color: var(--ink); }
+.hsort.is-on { border-color: var(--ink); background: var(--ink); color: var(--white); }
+.hsort__i { font-size: .9rem; line-height: 1; }
+.hsort:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hrows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.hrow {
+  width: 100%; text-align: left; display: grid; grid-template-columns: auto 1fr auto; gap: .3rem .75rem; align-items: center;
+  padding: .8rem 1rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); cursor: pointer;
+  transition: border-color .2s var(--ease);
+}
+.hrow:hover { border-color: var(--line-2); }
+.hrow:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.admin .hrow--late { box-shadow: inset 3px 0 0 var(--c-red); }
+.admin .hrow--hoje { box-shadow: inset 3px 0 0 var(--c-amber); }
+/* celular: linha 1 = cliente | total; linha 2 = data · nº | status */
+.hrow__cli { grid-column: 1 / 3; grid-row: 1; min-width: 0; display: grid; }
+.hrow__nome { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrow__hit { font-size: .78rem; color: var(--ink-2); }
+.hrow__total { grid-column: 3; grid-row: 1; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.hrow__data, .hrow__num { grid-row: 2; font-size: .8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hrow__data { grid-column: 1; }
+.hrow__num { grid-column: 2; }
+.hrow__st { grid-column: 3; grid-row: 2; justify-self: end; }
+.hrow__h, .hrow__itens, .hrow__pag, .hrow__ent { display: none; }
+.hrow .st { min-height: 22px; font-size: .66rem; padding: 0 .55rem; }
+.hmore { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1rem; padding: var(--sp-4) 0; }
+.hmore__t { font-size: .85rem; color: var(--ink-2); }
+
+@media (min-width: 900px) {
+  .hhead, .hrow {
+    grid-template-columns: 6.5rem 5.5rem minmax(0, 1.3fr) minmax(0, 1.4fr) 8rem 5rem 11.5rem minmax(0, 1fr);
+    gap: .75rem; align-items: center;
+  }
+  .hhead { display: grid; padding: 0 1rem; }
+  .hhead > span:empty { display: block; }
+  .hhead__k { display: block; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+  .hhead__r { text-align: right; }
+  .hsort { min-height: 36px; padding: 0 .5rem; border-color: transparent; background: transparent; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; margin-left: -.5rem; }
+  .hhead__r .hsort { margin: 0 -.5rem 0 0; }
+  .hsort.is-on { background: transparent; color: var(--ink); border-color: transparent; font-weight: 600; }
+  .hsort:hover { border-color: var(--line-2); }
+  .hrow { padding: .7rem 1rem; }
+  .hrow > span { grid-row: auto; grid-column: auto; padding: 0; }
+  .hrow__h, .hrow__itens, .hrow__pag, .hrow__ent { display: inline; }
+  .hrow__data { font-size: .85rem; color: var(--ink); }
+  .hrow__h { color: var(--ink-2); }
+  .hrow__itens, .hrow__ent, .hrow__pag { font-size: .82rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow__st { justify-self: start; max-width: 100%; }
+  .hrow__st .st { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (prefers-reduced-motion: reduce) { .hrow { transition: none; } }

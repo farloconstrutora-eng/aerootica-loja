@@ -30,6 +30,11 @@
   var ST_HISTORICO = ["aguardando_pagamento", "pago", "separado", "enviado", "cancelado", "pagamento_recusado", "expirado"];
   var ABAS = ["inicio", "historico", "produtos", "clientes", "notificacoes"];
   var POLL = 30000;
+  /* Histórico (FARLO-88): período da compra em chips ("Personalizado" abre De/Até), ordem pelo cabeçalho, 50 por vez */
+  var LIM = 50;
+  var PERIODOS = [{ id: "", nome: "Tudo" }, { id: "hoje", nome: "Hoje" }, { id: "7", nome: "7 dias" }, { id: "30", nome: "30 dias" }, { id: "mes", nome: "Este mês" }, { id: "custom", nome: "Personalizado" }];
+  var ORDENS = { data: "Data", cliente: "Cliente", total: "Total", status: "Status" };
+  var ST_ORDEM = { aguardando_pagamento: 0, pago: 1, separado: 2, enviado: 3, pagamento_recusado: 4, expirado: 5, cancelado: 6 };
 
   var aba = "inicio";
   var vista = lerVista();
@@ -246,7 +251,17 @@
   }
 
   /* ---------- filtros ---------- */
-  function filtroInicial(a) { return { sit: a === "inicio" ? "aberto" : "", st: "", de: "", ate: "", q: "" }; }
+  function filtroInicial(a) { return { sit: a === "inicio" ? "aberto" : "", st: "", per: "", de: "", ate: "", q: "", ord: "data", dir: -1, lim: LIM }; }
+  function faixa(f) {
+    function dia(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return ymd(d.toISOString()); }
+    var y = dia(0);
+    if (f.per === "hoje") return [y, y];
+    if (f.per === "7") return [dia(6), y];
+    if (f.per === "30") return [dia(29), y];
+    if (f.per === "mes") return [y.slice(0, 8) + "01", y];
+    if (f.per === "custom") return [f.de, f.ate];
+    return ["", ""];
+  }
   function passaSit(o, sitF) {
     if (sitF === "aberto") return o.status === "pago" || o.status === "separado";
     return !sitF || o.status === sitF;
@@ -259,9 +274,9 @@
       if (ent && !semSit && !passaSit(o, f.sit)) return false;
       if (!ent && f.st && o.status !== f.st) return false;
       if (!ent) {
-        var d = ymd(o.criadoEm);
-        if (f.de && d < f.de) return false;
-        if (f.ate && d > f.ate) return false;
+        var d = ymd(o.criadoEm), fx = faixa(f);
+        if (fx[0] && d < fx[0]) return false;
+        if (fx[1] && d > fx[1]) return false;
       }
       return bate(o, b);
     });
@@ -277,7 +292,7 @@
   /* ---------- telas ---------- */
   var TXT = {
     inicio: ["Entregas", "Uma coluna por dia de entrega. Os atrasados ficam na primeira coluna. Toque no pedido para abrir."],
-    historico: ["Histórico", "Todos os pedidos, agrupados pelo dia da compra, do mais novo para o mais antigo."],
+    historico: ["Histórico", "Todos os pedidos, um por linha. Clique no título da coluna para ordenar e na linha para abrir o pedido."],
     produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
     clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
     notificacoes: ["Notificações", "Avisos de pedido pago e de estoque baixo. Esta lista se atualiza sozinha."]
@@ -355,7 +370,9 @@
     } : null);
     $("[data-view-filter]").innerHTML = chips(VISTAS, vista, "data-vista");
     $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(ST_HISTORICO.map(function (s) { return { id: s, nome: STATUS_TXT[s] }; })), f.st, "data-st");
-    $("[data-dates-box]").hidden = ent;
+    $("[data-per-box]").hidden = ent;
+    $("[data-per-filter]").innerHTML = chips(PERIODOS, f.per, "data-per");
+    $("[data-dates-box]").hidden = ent || f.per !== "custom";
     $("[data-date-de]").value = f.de;
     $("[data-date-ate]").value = f.ate;
     if (busca.value !== f.q) busca.value = f.q;
@@ -380,7 +397,10 @@
       box.innerHTML = '<p class="empty">' + (all.length ? "Nenhum pedido com esses filtros." : "Nenhum pedido ainda. Quando alguém comprar na loja, o pedido aparece aqui.") + "</p>";
       return;
     }
-    box.innerHTML = ent ? quadro(l, b) : historico(l);
+    /* lista refeita (ex.: consulta de avisos): o foco volta ao mesmo pedido */
+    var fo = document.activeElement && box.contains(document.activeElement) ? document.activeElement.getAttribute("data-open") : null;
+    box.innerHTML = ent ? quadro(l, b) : historico(l, b, f);
+    if (fo) { var nf = box.querySelector('[data-open="' + fo + '"]'); if (nf) nf.focus({ preventScroll: true }); }
     if (ent) kbNav();
   }
 
@@ -472,31 +492,52 @@
     if (vista === "lista") { c.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" }); return; }
     kb.scrollTo({ left: kb.scrollLeft + c.getBoundingClientRect().left - kb.getBoundingClientRect().left, behavior: suave ? "smooth" : "auto" });
   }
-  function historico(l) {
-    var grupos = {}, ordem = [];
-    l.slice().sort(function (a, b) { return a.criadoEm < b.criadoEm ? 1 : -1; })
-      .forEach(function (o) { var k = ymd(o.criadoEm); if (!grupos[k]) { grupos[k] = []; ordem.push(k); } grupos[k].push(o); });
-    return ordem.map(function (k, gi) {
-      var g = grupos[k], d = g[0].criadoEm, rel = quando(d), dia = SEMANA[D(d).getDay()];
-      var rot = rel === "hoje" ? "hoje, " + dia : rel === "ontem" ? "ontem, " + dia : dia;
-      return '<section class="dg hg" aria-labelledby="hg-' + gi + '">' +
-        '<div class="dg__head"><div>' +
-          '<h2 class="dg__date" id="hg-' + gi + '"><span class="sr-only">Compras do dia </span>' + ddmm(d) + "</h2>" +
-          '<p class="dg__cap">Compras de ' + rot + ", " + ddmm(d) + " · " + plural(g.length, "pedido", "pedidos") + "</p>" +
-        "</div></div>" +
-        '<ul class="ol">' + g.map(function (o) {
-          var ent = ENTREGA.indexOf(o.status) >= 0;
-          return '<li><button class="orow' + marcaCard(o, "orow") + '" type="button" data-open="' + esc(o.id) + '">' +
-            '<span class="orow__a"><span class="orow__name">' + esc(o.cliente.nome) + "</span>" +
-              '<span class="orow__buy">Comprado em ' + ddmm(o.criadoEm) + ", " + hora(o.criadoEm) + "</span>" +
-              '<span class="orow__meta">nº ' + esc(o.numero) + " · " + esc(telTxt(o.cliente.telefone)) + "</span></span>" +
-            '<span class="orow__items">' + esc(itensTxt(o)) + "</span>" +
-            '<span class="orow__pay">' + (ent ? "Entrega até " + ddmm(o.entrega.prazo) + " " + selo(o) : esc(pagTxt(o))) + "</span>" +
-            '<span class="orow__total">' + totalTxt(o) + "</span>" +
-            '<span class="orow__st">' + chip(o.status) + "</span>" +
-          "</button></li>";
-        }).join("") + "</ul></section>";
-    }).join("");
+  /* ---------- Histórico: lista, uma linha por pedido (FARLO-88) ----------
+     Ordena pelo cabeçalho (data, cliente, total, status), mais recente primeiro. Mostra 50 e "Carregar mais".
+     No celular cada linha vira um card de 2 linhas. */
+  function ordenar(l, f) {
+    var k = f.ord, d = f.dir;
+    return l.slice().sort(function (a, b) {
+      var va, vb;
+      if (k === "cliente") { va = sem(a.cliente.nome); vb = sem(b.cliente.nome); }
+      else if (k === "total") { va = a.total; vb = b.total; }
+      else if (k === "status") { va = ST_ORDEM[a.status]; vb = ST_ORDEM[b.status]; }
+      else { va = a.criadoEm; vb = b.criadoEm; }
+      if (va === vb) return a.criadoEm < b.criadoEm ? 1 : -1;
+      return (va < vb ? -1 : 1) * d;
+    });
+  }
+  function cab(k, f) {
+    var on = f.ord === k, sobe = f.dir > 0;
+    var dirTxt = k === "data" ? (sobe ? "mais antiga primeiro" : "mais recente primeiro") : k === "cliente" ? (sobe ? "de A a Z" : "de Z a A") : (sobe ? "do menor para o maior" : "do maior para o menor");
+    return '<button class="hsort' + (on ? " is-on" : "") + '" type="button" data-ord="' + k + '" aria-pressed="' + on + '">' + ORDENS[k] +
+      '<span class="hsort__i" aria-hidden="true">' + (on ? (sobe ? "\u2191" : "\u2193") : "\u2195") + "</span>" +
+      '<span class="sr-only">' + (on ? ", ordenado " + dirTxt + ". Clique para inverter" : ", clique para ordenar") + "</span></button>";
+  }
+  function entregaCurta(o) {
+    var t = local(o) ? "Entrega local" : "Correios";
+    return ENTREGA.indexOf(o.status) >= 0 && o.status !== "enviado" ? (local(o) ? "Local" : t) + " · até " + ddmm(o.entrega.prazo) : t;
+  }
+  function historico(l, b, f) {
+    var lo = ordenar(l, f), mostra = lo.slice(0, f.lim), resta = lo.length - mostra.length;
+    return '<div class="hlist">' +
+      '<div class="hhead"><span>' + cab("data", f) + '</span><span class="hhead__k">Nº</span><span>' + cab("cliente", f) + '</span><span class="hhead__k">Itens</span><span class="hhead__r">' + cab("total", f) +
+        '</span><span class="hhead__k">Pagamento</span><span>' + cab("status", f) + '</span><span class="hhead__k">Entrega</span></div>' +
+      '<ul class="hrows">' + mostra.map(function (o) {
+        var x = extraBusca(o, b), pg = o.pagamento && o.pagamento.metodo ? (o.pagamento.metodo === "pix" ? "Pix" : "Cartão") : "Não escolhido";
+        return '<li><button class="hrow' + marcaCard(o, "hrow") + '" type="button" data-open="' + esc(o.id) + '">' +
+          '<span class="hrow__data">' + ddmm(o.criadoEm) + '<span class="hrow__h">, ' + hora(o.criadoEm) + "</span></span>" +
+          '<span class="hrow__num">nº ' + hl(o.numero, b) + "</span>" +
+          '<span class="hrow__cli"><span class="hrow__nome">' + hl(o.cliente.nome, b) + "</span>" + (x ? '<span class="hrow__hit">' + x + "</span>" : "") + "</span>" +
+          '<span class="hrow__itens" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span>" +
+          '<span class="hrow__total">' + totalTxt(o) + "</span>" +
+          '<span class="hrow__pag">' + pg + "</span>" +
+          '<span class="hrow__st">' + chip(o.status) + "</span>" +
+          '<span class="hrow__ent">' + entregaCurta(o) + "</span>" +
+        "</button></li>";
+      }).join("") + "</ul>" +
+      (resta > 0 ? '<div class="hmore"><p class="hmore__t">Mostrando ' + mostra.length + " de " + lo.length + '</p><button class="btn btn--sm btn--light" type="button" data-mais>Carregar mais ' + Math.min(LIM, resta) + "</button></div>" : "") +
+      "</div>";
   }
 
   /* ---------- modal do pedido ---------- */
@@ -770,7 +811,21 @@
       if (t.closest("[data-search-clear]")) { F[aba].q = ""; renderPedidos(); $("[data-search]").focus(); return; }
       if ((b = t.closest("[data-kb-go]"))) { kbIr(+b.getAttribute("data-kb-go")); return; }
       if ((b = t.closest("[data-kb-step]"))) { var kb = $("[data-kb]"); if (kb) { var r = kbIdx(kb); kbIr(Math.max(0, Math.min(r.n - 1, r.i + +b.getAttribute("data-kb-step")))); } return; }
-      if ((b = t.closest("[data-st]"))) { F[aba].st = b.getAttribute("data-st"); renderPedidos(); focar("[data-st]", b); return; }
+      if ((b = t.closest("[data-st]"))) { F[aba].st = b.getAttribute("data-st"); F[aba].lim = LIM; renderPedidos(); focar("[data-st]", b); return; }
+      if ((b = t.closest("[data-per]"))) {
+        F[aba].per = b.getAttribute("data-per"); F[aba].lim = LIM; renderPedidos(); focar("[data-per]", b);
+        if (F[aba].per === "custom") $("[data-date-de]").focus();
+        return;
+      }
+      if ((b = t.closest("[data-ord]"))) {
+        var k = b.getAttribute("data-ord"), fh = F[aba];
+        if (fh.ord === k) fh.dir = -fh.dir; else { fh.ord = k; fh.dir = k === "cliente" ? 1 : -1; }
+        renderPedidos(); focar("[data-ord]", b); return;
+      }
+      if (t.closest("[data-mais]")) {
+        var antes = $$(".hrow").length; F[aba].lim += LIM; renderPedidos();
+        var nx = $$(".hrow")[antes]; if (nx) nx.focus(); return;
+      }
       if (t.closest("[data-clear-filters]")) { F[aba] = filtroInicial(aba); renderPedidos(); return; }
       if ((b = t.closest("[data-open]"))) { abrirPedido(b.getAttribute("data-open")); return; }
       if ((b = t.closest("[data-order-retry]"))) { abrirPedido(b.getAttribute("data-order-retry")); return; }
@@ -816,7 +871,7 @@
       var v = e.target.value;
       $("[data-search-clear]").hidden = !v;
       clearTimeout(buscaTimer);
-      buscaTimer = setTimeout(function () { F[aba].q = v; renderPedidos(); }, 220);
+      buscaTimer = setTimeout(function () { F[aba].q = v; F[aba].lim = LIM; renderPedidos(); }, 220);
     });
     $("[data-search]").addEventListener("keydown", function (e) { if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.stopPropagation(); F[aba].q = ""; clearTimeout(buscaTimer); renderPedidos(); } });
     /* abas: setas e Home/End (padrão de tablist) */
