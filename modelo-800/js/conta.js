@@ -22,6 +22,17 @@
   function dataBR(iso) { var p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
   function dataISO(br) { var n = String(br || "").trim().split("/"); return n.length === 3 ? n[2] + "-" + n[1] + "-" + n[0] : null; }
   function selo(st) { return '<span class="st st--' + esc(st) + '">' + esc(STATUS_TXT[st] || st) + "</span>"; }
+  /* Cancelado com estorno (contrato v1.5 §7): o comprador vê o que houve com o dinheiro.
+     "Estorno falhou" é assunto da loja (ela refaz pelo app do Asaas): para o comprador continua "em andamento". */
+  function estornoDe(o) {
+    var st = o && o.status === "cancelado" && o.pagamento ? o.pagamento.status : "";
+    return st === "estornado" ? "feito" : st === "estorno_pendente" || st === "estorno_falhou" ? "andamento" : "";
+  }
+  function seloPedido(o) {
+    var e = estornoDe(o);
+    if (!e) return selo(o.status);
+    return '<span class="st st--cancelado st--longo">' + (e === "feito" ? "Cancelado · valor estornado" : "Cancelado · estorno em andamento") + "</span>";
+  }
   function freteTxt(v) { return v === null || v === undefined ? "A combinar pelo WhatsApp" : v === 0 ? "Grátis" : money(v); }
 
   /* ---------- volta e 401 ---------- */
@@ -445,7 +456,7 @@
     function linha(o) {
       return '<li class="acc-order">' +
         '<div class="acc-order__info"><p class="acc-order__n">Pedido nº ' + esc(o.numero) + '</p><p class="small muted">' + esc(dataBR(o.criadoEm)) + " · " + money(o.total) + "</p></div>" +
-        selo(o.status) +
+        seloPedido(o) +
         '<a class="link acc-order__ver" href="pedido.html?id=' + encodeURIComponent(o.id) + '">Ver pedido<span class="sr-only"> nº ' + esc(o.numero) + "</span></a></li>";
     }
     function pedidos() {
@@ -530,7 +541,7 @@
       document.title = "Pedido " + o.numero + " | Aero Ótica";
       $("[data-feito]").textContent = "Feito em " + dataBR(o.criadoEm);
       $("[data-titulo]").textContent = "Pedido nº " + o.numero;
-      $("[data-selo]").innerHTML = selo(o.status);
+      $("[data-selo]").innerHTML = seloPedido(o);
 
       /* Pagar agora (o checkout abre direto no pagamento deste pedido) */
       var pagar = $("[data-pagar]");
@@ -553,7 +564,9 @@
       }).join("");
       var s = $("[data-saida]");
       s.hidden = !saida;
-      if (saida) s.innerHTML = "<strong>" + esc(STATUS_TXT[o.status]) + (quando[o.status] ? " em " + esc(dataBR(quando[o.status])) : "") + ".</strong> " + esc(frase(o.status));
+      var est = estornoDe(o);
+      if (saida) s.innerHTML = "<strong>" + esc(STATUS_TXT[o.status]) + (quando[o.status] ? " em " + esc(dataBR(quando[o.status])) : "") + ".</strong> " +
+        esc(est === "feito" ? "O valor foi estornado para a forma de pagamento que você usou." : est === "andamento" ? "O estorno do valor está em andamento, pela mesma forma de pagamento." : frase(o.status));
 
       /* Rastreio: só correio, depois de pago */
       var ras = $("[data-rastreio]"), rc = $("[data-rastreio-c]");
@@ -586,7 +599,8 @@
         (!saida && o.status !== "enviado" && ent.prazo ? '<p class="acc-prazo">Previsão de entrega: ' + esc(dataBR(ent.prazo)) + "</p>" : "");
 
       /* Pagamento */
-      $("[data-pagamento]").textContent = pag.metodo === "cartao" ? "Cartão de crédito em " + (pag.parcelas || 1) + "x" : "Pix";
+      $("[data-pagamento]").textContent = (pag.metodo === "cartao" ? "Cartão de crédito em " + (pag.parcelas || 1) + "x" : "Pix") +
+        (est === "feito" ? ". Valor estornado" + (pag.estornadoEm ? " em " + dataBR(pag.estornadoEm) : "") + "." : est === "andamento" ? ". Estorno em andamento." : "");
 
       /* WhatsApp da loja */
       $("[data-wa]").href = A.wa(o.status === "aguardando_pagamento"
