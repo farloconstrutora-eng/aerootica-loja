@@ -1,6 +1,6 @@
 # Aero Ótica — contrato entre o front e o back-end
 
-Versão 1.5 — 09/12/2026 (decisões do Pedro: cartão pela página de pagamento do Asaas; estorno automático ao cancelar pedido pago, com notificação e etiqueta). Versão 1.4 — 08/12/2026 (data de nascimento obrigatória e seção 3.1: confirmação de e-mail). Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+Versão 1.6 — 09/12/2026 (FARLO-108: cartão recusado na página do Asaas não encerra o pedido; `estorno_falhou` na lista de notificações). Versão 1.5 — 09/12/2026 (decisões do Pedro: cartão pela página de pagamento do Asaas; estorno automático ao cancelar pedido pago, com notificação e etiqueta). Versão 1.4 — 08/12/2026 (data de nascimento obrigatória e seção 3.1: confirmação de e-mail). Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
 O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
 guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
 
@@ -88,7 +88,7 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 { "id": "n_1", "tipo": "pedido_pago", "titulo": "Pedido nº 100231 pago", "texto": "Maria Souza · R$ 189,00 · Pix",
   "pedidoId": "o_9f2", "criadaEm": "…", "lida": false }
 ```
-- `tipo`: `pedido_pago` (obrigatório, criado pelo webhook do Asaas) | `pedido_estornado` (obrigatório, quando um estorno é confirmado; ver §7) | `pagamento_estornado` (pagamento que chegou depois de expirar, §6.1) | `estoque_baixo` (opcional, quando o estoque chega a 1).
+- `tipo`: `pedido_pago` (obrigatório, criado pelo webhook do Asaas) | `pedido_estornado` (obrigatório, quando um estorno é confirmado; ver §7) | `estorno_falhou` (obrigatório, quando o Asaas recusa o estorno; ver §7) | `pagamento_estornado` (pagamento que chegou depois de expirar, §6.1) | `estoque_baixo` (opcional, quando o estoque chega a 1).
 
 ## 3. Autenticação — `/auth`
 
@@ -155,7 +155,7 @@ Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região,
      `externalReference` = id do pedido e `callback.successUrl` = `https://<site>/pedido.html?id=<id>&retorno=asaas`, com `autoRedirect: true`)
      e devolve `redirecionarPara` = `invoiceUrl` da cobrança.
   2. O front guarda o carrinho como está e faz `location.assign(redirecionarPara)`.
-  3. Quem confirma é o webhook (`PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` → `pago`; recusa → `pagamento_recusado`). A volta para o site
+  3. Quem confirma é o webhook (`PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` → `pago`; recusa → o pedido **continua** `aguardando_pagamento`, com `pagamento.status: "recusado"`, ver §6.1). A volta para o site
      **não** confirma nada sozinha: a `pedido.html` com `retorno=asaas` consulta `GET /pedidos/:id` a cada 5 s (até 2 min) e mostra
      "Confirmando pagamento…", depois "Pagamento aprovado" ou "Pagamento não aprovado" com "Tentar de novo" (cria nova cobrança no mesmo
      pedido enquanto ele estiver `aguardando_pagamento`).
@@ -171,13 +171,14 @@ Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região,
 
 O painel e a conta do comprador só mostram o `status` que o servidor gravar. Quem decide que um pedido expirou ou foi recusado é o servidor.
 
-**Cartão recusado (síncrono).**
-- A resposta do Asaas ao `POST /v3/payments` com cartão já diz se foi aprovado. Recusa (erro do Asaas ou status de cobrança recusada,
-  inclusive a análise de risco) → pedido em `pagamento_recusado`, `pagamento.status: "recusado"`, estoque devolvido, resposta
-  `402 pagamento_recusado` com `mensagem` legível (sem expor o motivo técnico do banco).
-- Se a recusa chegar depois, por webhook (`PAYMENT_CREDIT_CARD_CAPTURE_REFUSED`, `PAYMENT_REPROVED_BY_RISK_ANALYSIS`), vale o mesmo,
-  desde que o pedido ainda não esteja `pago`.
-- Uma nova tentativa no checkout cria **outro pedido**; o recusado fica no histórico como está.
+**Cartão recusado (v1.6).**
+- Com o cartão na página do Asaas, a recusa chega por webhook (`PAYMENT_CREDIT_CARD_CAPTURE_REFUSED`, `PAYMENT_REPROVED_BY_RISK_ANALYSIS`)
+  ou pela consulta da cobrança. Recusa → o pedido **continua** `aguardando_pagamento`, com `pagamento.status: "recusado"`, e o estoque
+  segue reservado. Assim o "Tentar de novo" da `pedido.html` cria uma nova cobrança no **mesmo pedido** (`POST /pedidos/:id/pagar`, que
+  volta `pagamento.status` para `pendente`); "Pagar com Pix" faz o mesmo com `metodo: "pix"`.
+- Sem nova tentativa, a rotina abaixo expira o pedido depois de `CARTAO_PRAZO_MIN` e devolve o estoque.
+- O status `pagamento_recusado` do pedido fica para casos antigos e para o servidor encerrar um pedido de vez, se precisar. O front
+  aceita os dois: com o pedido encerrado, "Tentar de novo" e "Pix" voltam ao checkout com o carrinho e criam outro pedido.
 
 **Pix expirado (o servidor precisa expirar sozinho).**
 - O vencimento da cobrança no Asaas é contado em **dias**, e o aviso de vencida (`PAYMENT_OVERDUE`) só chega no dia seguinte. Por isso o
