@@ -1,6 +1,6 @@
 # Aero Ótica — contrato entre o front e o back-end
 
-Versão 1.4 — 08/12/2026 (data de nascimento obrigatória e seção 3.1: confirmação de e-mail). Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+Versão 1.5 — 09/12/2026 (decisões do Pedro: cartão pela página de pagamento do Asaas; estorno automático ao cancelar pedido pago, com notificação e etiqueta). Versão 1.4 — 08/12/2026 (data de nascimento obrigatória e seção 3.1: confirmação de e-mail). Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
 O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
 guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
 
@@ -78,7 +78,7 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 ```
 - `status` do pedido: `aguardando_pagamento` → `pago` → `separado` → `enviado`. Saídas: `cancelado`, `pagamento_recusado`, `expirado`.
 - `entrega.tipo`: `local` (Goiânia e região, frete grátis) | `correio`. `rastreio` só em `correio`, formato `AA123456789BR`.
-- `pagamento.status`: `pendente` | `confirmado` | `recusado` | `estornado`.
+- `pagamento.status`: `pendente` | `confirmado` | `recusado` | `estorno_pendente` | `estornado` | `estorno_falhou` (§7).
 - **A DECIDIR — frete fora da região:** na demo ele aparece como "a calcular" e é combinado no WhatsApp. Com pagamento online o total
   precisa ser fechado. Opções: (a) cálculo nos Correios pelo servidor; (b) valor fixo por faixa de CEP; (c) pagar só os produtos e
   combinar o frete. Enquanto não decidir, `frete: null` = "a combinar" e o front mostra assim.
@@ -88,7 +88,7 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
 { "id": "n_1", "tipo": "pedido_pago", "titulo": "Pedido nº 100231 pago", "texto": "Maria Souza · R$ 189,00 · Pix",
   "pedidoId": "o_9f2", "criadaEm": "…", "lida": false }
 ```
-- `tipo`: `pedido_pago` (obrigatório, criado pelo webhook do Asaas) | `estoque_baixo` (opcional, quando o estoque chega a 1).
+- `tipo`: `pedido_pago` (obrigatório, criado pelo webhook do Asaas) | `pedido_estornado` (obrigatório, quando um estorno é confirmado; ver §7) | `pagamento_estornado` (pagamento que chegou depois de expirar, §6.1) | `estoque_baixo` (opcional, quando o estoque chega a 1).
 
 ## 3. Autenticação — `/auth`
 
@@ -146,13 +146,22 @@ Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região,
 |---|---|---|
 | `POST /pedidos` | `{ itens: [{ produtoId, quantidade }], entrega: { cep, rua, numero, complemento, bairro, cidade, uf }, cpf? }` | `201` `Pedido` em `aguardando_pagamento` · `409 estoque_insuficiente` (com `itens` em falta) |
 | `POST /pedidos/:id/pagamento` | Pix: `{ metodo: "pix" }` | `{ pedido, pix: { qrCodeImagem (base64 PNG), copiaECola, expiraEm } }` |
-| | Cartão: `{ metodo: "cartao", parcelas: 1..6, cartao: { nome, numero, validade: "MM/AA", cvv } }` | `{ pedido }` com `pago` · `402 pagamento_recusado` |
+| | Cartão: `{ metodo: "cartao", parcelas: 1..6 }` | `{ pedido, redirecionarPara: "https://www.asaas.com/i/…" }`: o front manda o comprador para a página de pagamento do Asaas |
 | `GET /pedidos/:id` | — | `Pedido` (o front consulta a cada 5 s na tela do Pix até sair de `aguardando_pagamento`) |
 
 - O servidor reserva o estoque ao criar o pedido e devolve se o pagamento expirar ou for recusado.
-- **Cartão:** os dados passam pelo servidor só para chegar ao Asaas (`POST /v3/payments` com `creditCard` e `creditCardHolderInfo`).
-  Nunca gravar número nem CVV, nem em log. **A DECIDIR com o back-end:** se preferir não tocar no cartão, o Asaas tem link de pagamento
-  hospedado; aí a resposta traz `{ redirecionarPara: url }` e o front redireciona.
+- **Cartão pela página de pagamento do Asaas (decisão do Pedro, 09/12/2026).** O site nunca recebe nem envia número de cartão.
+  1. O servidor cria a cobrança no Asaas (`POST /v3/payments` com `billingType: "CREDIT_CARD"`, `installmentCount` = `parcelas`,
+     `externalReference` = id do pedido e `callback.successUrl` = `https://<site>/pedido.html?id=<id>&retorno=asaas`, com `autoRedirect: true`)
+     e devolve `redirecionarPara` = `invoiceUrl` da cobrança.
+  2. O front guarda o carrinho como está e faz `location.assign(redirecionarPara)`.
+  3. Quem confirma é o webhook (`PAYMENT_CONFIRMED`/`PAYMENT_RECEIVED` → `pago`; recusa → `pagamento_recusado`). A volta para o site
+     **não** confirma nada sozinha: a `pedido.html` com `retorno=asaas` consulta `GET /pedidos/:id` a cada 5 s (até 2 min) e mostra
+     "Confirmando pagamento…", depois "Pagamento aprovado" ou "Pagamento não aprovado" com "Tentar de novo" (cria nova cobrança no mesmo
+     pedido enquanto ele estiver `aguardando_pagamento`).
+  4. Quem fecha a página do Asaas sem pagar deixa o pedido em `aguardando_pagamento`. A rotina da §6.1 expira o pedido depois de
+     `CARTAO_PRAZO_MIN` (proposta: 60 min), cancela a cobrança e devolve o estoque.
+- O CPF continua sendo pedido no checkout, porque o Asaas exige CPF do cliente para criar a cobrança.
 - Parcelas: até 6x sem juros na demo (**A DECIDIR** com a cliente).
 - **Webhook** `POST /webhooks/asaas` (só servidor): confirma o pagamento, muda o pedido para `pago`, baixa o estoque em definitivo e cria a
   `Notificacao` `pedido_pago`. Validar o token do webhook.
@@ -219,9 +228,17 @@ Pix pago logo depois de expirar; cartão de teste recusado; dois cliques em "Ger
 | `POST /admin/notificacoes/:id/lida` | — | `204` |
 | `POST /admin/notificacoes/lidas` | — | `204` (marca todas) |
 
-- **Cancelar pedido:** o servidor devolve ao estoque os itens do pedido e registra no `historico`. Pedido já pago:
-  **A DECIDIR com o Pedro** — (a) o servidor faz o estorno no Asaas na hora (`POST /v3/payments/:id/refund`) e grava
-  `pagamento.status: "estornado"`; ou (b) o estorno é feito à mão no Asaas, como diz hoje a confirmação do painel. Recomendação: (a).
+- **Cancelar pedido:** o servidor devolve ao estoque os itens do pedido e registra no `historico`.
+- **Pedido já pago → estorno automático (decisão do Pedro, 09/12/2026):**
+  1. No mesmo `PATCH … { status: "cancelado" }`, o servidor pede o estorno total no Asaas (`POST /v3/payments/:id/refund`) e grava
+     `pagamento.status: "estorno_pendente"`.
+  2. Quando o Asaas confirma (webhook `PAYMENT_REFUNDED`), grava `pagamento.status: "estornado"` e `pagamento.estornadoEm`, e cria a
+     `Notificacao` `pedido_estornado` ("Pedido nº 100231 estornado", "Maria Souza · R$ 189,00 · Cartão").
+  3. Se o Asaas recusar o estorno, o pedido fica `cancelado` com `pagamento.status: "estorno_falhou"` e uma notificação
+     `estorno_falhou` ("Estorno do pedido nº … não foi feito. Faça pelo app do Asaas.").
+  4. O painel mostra a etiqueta **Estornado** (ou "Estorno em andamento" / "Estorno falhou") no pedido, no Histórico e na busca, e tem
+     o filtro "Estornados" no Histórico. A conta do comprador mostra "Cancelado · valor estornado".
+  - `pagamento.status` passa a aceitar: `pendente` | `confirmado` | `recusado` | `estorno_pendente` | `estornado` | `estorno_falhou`.
 
 **Como o painel salva um produto** (tela Criar/Editar produto): as fotos ficam só na tela até "Salvar produto". Ao salvar, o front faz,
 em ordem: (1) produto novo: `POST /admin/produtos` com `ativo: false`; (2) `POST …/fotos` para cada foto nova, uma de cada vez; (3) `DELETE …/fotos/:indice`
