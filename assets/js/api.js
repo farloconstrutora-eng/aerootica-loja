@@ -274,9 +274,23 @@
   }
   function pixPendentes() {
     /* Confirma Pix fictícios cujo prazo de 8 s passou (vale mesmo se a página recarregou). */
-    var pend = ler("pix", {}), mudou = false;
-    for (var id in pend) if (Date.now() >= pend[id]) { confirmarPagamento(id); delete pend[id]; mudou = true; }
+    var pend = ler("pix", {}), mudou = false, id;
+    for (id in pend) if (Date.now() >= pend[id]) { confirmarPagamento(id); delete pend[id]; mudou = true; }
     if (mudou) gravar("pix", pend);
+    /* Cartão: o resultado escolhido na asaas-demo.html chega uns segundos depois, como o webhook do Asaas (contrato §6) */
+    var cc = ler("cartao", {}); mudou = false;
+    for (id in cc) if (Date.now() >= cc[id].em) {
+      if (cc[id].r === "aprovado") confirmarPagamento(id);
+      else recusarCartao(id);
+      delete cc[id]; mudou = true;
+    }
+    if (mudou) gravar("cartao", cc);
+  }
+  /* Cartão recusado na página do Asaas: o pedido continua aguardando pagamento, para dar para tentar de novo no mesmo pedido */
+  function recusarCartao(id) {
+    var lista = ler("pedidos", []), o = lista.filter(function (x) { return x.id === id; })[0];
+    if (!o || o.status !== "aguardando_pagamento") return;
+    o.pagamento.status = "recusado"; salvarLista("pedidos", lista, o);
   }
 
   function linhasClientes() {
@@ -409,23 +423,19 @@
         if (!o) throw falha(404, "nao_encontrado", "Pedido não encontrado.");
         if (o.status !== "aguardando_pagamento") throw falha(409, "transicao_invalida", "Este pedido não está aguardando pagamento.");
         if (d.metodo === "pix") {
-          o.pagamento.metodo = "pix"; o.pagamento.parcelas = 1; salvarLista("pedidos", lista, o);
+          o.pagamento.metodo = "pix"; o.pagamento.parcelas = 1; o.pagamento.status = "pendente"; salvarLista("pedidos", lista, o);
           var pend = ler("pix", {}); pend[o.id] = Date.now() + 8000; gravar("pix", pend);
+          var cob0 = ler("cartao", {}); if (cob0[o.id]) { delete cob0[o.id]; gravar("cartao", cob0); }
           return { pedido: o, pix: { qrCodeImagem: null, copiaECola: "00020126DEMO-AERO-OTICA-PIX-FICTICIO-" + o.numero + "5204000053039865802BR6304DEMO",
             expiraEm: new Date(Date.now() + 30 * 60000).toISOString() } };
         }
         if (d.metodo === "cartao") {
-          var cc = d.cartao || {}, n = digitos(cc.numero);
-          if (n.length < 13 || !cc.nome || !/^\d{2}\/\d{2}$/.test(cc.validade || "") || !/^\d{3,4}$/.test(cc.cvv || ""))
-            throw falha(422, "validacao", "Confira os dados do cartão.");
-          o.pagamento.metodo = "cartao"; o.pagamento.parcelas = Math.min(6, Math.max(1, +d.parcelas || 1));
-          if (/0002$/.test(n)) {
-            o.status = "pagamento_recusado"; o.pagamento.status = "recusado"; o.historico.push({ status: "pagamento_recusado", em: agora() });
-            salvarLista("pedidos", lista, o); devolveEstoque(o);
-            throw falha(402, "pagamento_recusado", "O cartão foi recusado. Confira os dados ou use outro cartão ou o Pix.");
-          }
-          salvarLista("pedidos", lista, o); confirmarPagamento(o.id);
-          return { pedido: acha("pedidos", o.id) };
+          /* contrato §6 (v1.5): o cartão é digitado na página do Asaas; aqui só nasce a cobrança e o link.
+             No demo o link é a asaas-demo.html, que simula aprovar, recusar ou voltar sem pagar. */
+          o.pagamento.metodo = "cartao"; o.pagamento.parcelas = Math.min(6, Math.max(1, +d.parcelas || 1)); o.pagamento.status = "pendente";
+          salvarLista("pedidos", lista, o);
+          var cob = ler("cartao", {}); delete cob[o.id]; gravar("cartao", cob);
+          return { pedido: o, redirecionarPara: "asaas-demo.html?pedido=" + encodeURIComponent(o.id) };
         }
         throw falha(422, "validacao", "Escolha Pix ou cartão.");
       }); },
@@ -614,12 +624,21 @@
   api.centavos = fmt;
   api.demo = modoDemo ? {
     reset: function () {
-      ["versao", "produtos", "usuarios", "pedidos", "notificacoes", "sessao", "pix", "reenvio"].forEach(function (k) {
+      ["versao", "produtos", "usuarios", "pedidos", "notificacoes", "sessao", "pix", "reenvio", "cartao"].forEach(function (k) {
         try { localStorage.removeItem(P + k); } catch (e) { /* sem armazenamento */ }
       });
       mem = {}; semear();
     },
-    confirmarPix: function (id) { var pend = ler("pix", {}); delete pend[id]; gravar("pix", pend); confirmarPagamento(id); }
+    confirmarPix: function (id) { var pend = ler("pix", {}); delete pend[id]; gravar("pix", pend); confirmarPagamento(id); },
+    /* asaas-demo.html: grava o que a pessoa escolheu na página de pagamento simulada.
+       "aprovado" e "recusado" chegam uns 3 s depois (como o webhook); "voltar" não grava nada (o pedido segue aguardando). */
+    resultadoCartao: function (id, r) { return resposta(function () {
+      var u = exigeLogin(), o = acha("pedidos", id, "Pedido não encontrado.");
+      if (o.cliente.id !== u.id) throw falha(404, "nao_encontrado", "Pedido não encontrado.");
+      var cc = ler("cartao", {});
+      if (r === "aprovado" || r === "recusado") cc[id] = { r: r, em: Date.now() + 3000 }; else delete cc[id];
+      gravar("cartao", cc); return null;
+    }); }
   } : null;
   window.AeroAPI = api;
 })();
