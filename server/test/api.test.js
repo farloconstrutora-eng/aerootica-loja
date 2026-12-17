@@ -1,0 +1,197 @@
+// Testes das regras que não podem quebrar: estoque, transições de pedido, estorno, expiração, permissões e webhook.
+// Rodam contra PGlite (Postgres em memória) com o app de verdade: `npm test`.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { abrirBanco } from "../db.js";
+import { migrar } from "../migrar.js";
+import { montarApp, lerConfig } from "../app.js";
+
+let db, app;
+const cfg = { ...lerConfig({}), asaasWebhookToken: "token-de-teste-webhook" };
+
+before(async () => {
+  process.env.ADMIN_EMAIL = "admin@teste.local";
+  process.env.ADMIN_SENHA = "senha-admin-123";
+  db = await abrirBanco({ url: "" });
+  await migrar(db, { log: () => {} });
+  app = await montarApp({ db, cfg, logger: false });
+});
+after(async () => { await app.close(); await db.fechar(); });
+
+function cookieDe(res) {
+  const c = res.headers["set-cookie"];
+  return (Array.isArray(c) ? c : [c]).filter(Boolean).map((x) => x.split(";")[0]).join("; ");
+}
+async function req(metodo, url, { corpo, cookie, headers } = {}) {
+  const r = await app.inject({ method: metodo, url, payload: corpo, headers: { ...(cookie ? { cookie } : {}), ...(headers || {}) } });
+  return { status: r.statusCode, json: r.body ? (() => { try { return JSON.parse(r.body); } catch { return r.body; } })() : null, res: r };
+}
+let n = 0;
+async function novoCliente() {
+  n++;
+  const r = await req("POST", "/api/auth/cadastro", { corpo: { nome: `Cliente Teste ${n}`, email: `c${n}@teste.local`, senha: "senha-cliente-1", telefone: "62999990000", nascimento: "1990-01-01", aceiteLgpd: true } });
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+  return cookieDe(r.res);
+}
+async function admin() {
+  const r = await req("POST", "/api/auth/login", { corpo: { email: "admin@teste.local", senha: "senha-admin-123" } });
+  assert.equal(r.status, 200);
+  return cookieDe(r.res);
+}
+const estoque = async (id) => (await db.query("select estoque from produtos where id = $1", [id])).rows[0].estoque;
+const ENT = { cep: "74000000", rua: "Rua Teste", numero: "1", bairro: "Centro", cidade: "Goiânia", uf: "go" };
+
+test("catálogo semeado: 185 peças, busca pelo número e paginação", async () => {
+  const todos = await req("GET", "/api/produtos");
+  assert.ok(todos.json.itens.length >= 180);
+  const pag = await req("GET", "/api/produtos?pagina=2&porPagina=12");
+  assert.equal(pag.json.itens.length, 12);
+  assert.equal(pag.json.pagina, 2);
+  const num = await req("GET", "/api/produtos?busca=n%C2%BA%2081");
+  assert.deepEqual(num.json.itens.map((p) => p.id), ["a081"]);
+  const marca = await req("GET", "/api/produtos?marca=vizzano");
+  assert.ok(marca.json.itens.length > 0 && marca.json.itens.every((p) => p.marca === "Vizzano"));
+});
+
+test("painel: 401 sem sessão e 403 com conta de cliente", async () => {
+  assert.equal((await req("GET", "/api/admin/pedidos")).status, 401);
+  const c = await novoCliente();
+  assert.equal((await req("GET", "/api/admin/pedidos", { cookie: c })).status, 403);
+  assert.equal((await req("GET", "/api/admin/pedidos", { cookie: await admin() })).status, 200);
+});
+
+test("cadastro: e-mail repetido e senha curta voltam 422 com campos", async () => {
+  await novoCliente();
+  const rep = await req("POST", "/api/auth/cadastro", { corpo: { nome: "Outra Pessoa", email: `c${n}@teste.local`, senha: "12345678", telefone: "62999990000", nascimento: "1990-01-01", aceiteLgpd: true } });
+  assert.equal(rep.status, 422);
+  assert.equal(rep.json.erro.codigo, "email_em_uso");
+  const curta = await req("POST", "/api/auth/cadastro", { corpo: { nome: "Outra Pessoa", email: "x@teste.local", senha: "123", telefone: "62999990000", nascimento: "1990-01-01", aceiteLgpd: true } });
+  assert.equal(curta.status, 422);
+  assert.ok(curta.json.erro.campos.senha);
+});
+
+test("pedido reserva estoque; sem estoque volta 409 com as peças em falta", async () => {
+  const c = await novoCliente();
+  const antes = await estoque("a002");
+  const r = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a002", quantidade: 1 }], entrega: ENT } });
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+  assert.equal(r.json.status, "aguardando_pagamento");
+  assert.equal(r.json.entrega.tipo, "local");
+  assert.equal(r.json.entrega.uf, "GO");
+  assert.equal(await estoque("a002"), antes - 1);
+  const falta = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a013", quantidade: 1 }], entrega: ENT } });
+  assert.equal(falta.status, 409);
+  assert.equal(falta.json.erro.codigo, "estoque_insuficiente");
+  assert.deepEqual(falta.json.erro.itens, [{ produtoId: "a013", disponivel: 0 }]);
+});
+
+test("Pix simulado confirma, cria notificação; painel avança e cancela com estorno e estoque de volta", async () => {
+  const c = await novoCliente();
+  const adm = await admin();
+  const antes = await estoque("a003");
+  const o = (await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a003", quantidade: 1 }], entrega: ENT } })).json;
+  const pg = await req("POST", `/api/pedidos/${o.id}/pagamento`, { cookie: c, corpo: { metodo: "pix" } });
+  assert.equal(pg.status, 200, JSON.stringify(pg.json));
+  assert.match(pg.json.pix.qrCodeImagem, /^data:image\/png;base64,/);
+  assert.ok(pg.json.pix.copiaECola.length > 10);
+  // adianta a simulação (o Pix confirma 8 s depois)
+  await db.query("update simulacoes set executar_em = now() - interval '1 second' where pedido_id = $1", [o.id]);
+  const pago = await req("GET", `/api/pedidos/${o.id}`, { cookie: c });
+  assert.equal(pago.json.status, "pago");
+  assert.equal(pago.json.pagamento.status, "confirmado");
+  const nots = await req("GET", "/api/admin/notificacoes/resumo", { cookie: adm });
+  assert.ok(nots.json.naoLidas >= 1);
+
+  // não pula etapa
+  const pulo = await req("PATCH", `/api/admin/pedidos/${o.id}`, { cookie: adm, corpo: { status: "enviado" } });
+  assert.equal(pulo.status, 409);
+  assert.equal((await req("PATCH", `/api/admin/pedidos/${o.id}`, { cookie: adm, corpo: { status: "separado" } })).json.status, "separado");
+
+  const canc = await req("PATCH", `/api/admin/pedidos/${o.id}`, { cookie: adm, corpo: { status: "cancelado" } });
+  assert.equal(canc.json.status, "cancelado");
+  assert.equal(canc.json.pagamento.status, "estorno_pendente");
+  assert.equal(await estoque("a003"), antes);
+  await db.query("update simulacoes set executar_em = now() - interval '1 second' where pedido_id = $1", [o.id]);
+  const est = await req("GET", `/api/admin/pedidos/${o.id}`, { cookie: adm });
+  assert.equal(est.json.pagamento.status, "estornado");
+  // cancelar de novo não devolve estoque em dobro
+  assert.equal((await req("PATCH", `/api/admin/pedidos/${o.id}`, { cookie: adm, corpo: { status: "cancelado" } })).status, 200);
+  assert.equal(await estoque("a003"), antes);
+});
+
+test("pedido vencido expira, devolve o estoque uma vez só (rotina idempotente)", async () => {
+  const c = await novoCliente();
+  const antes = await estoque("a004");
+  const o = (await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a004", quantidade: 1 }], entrega: ENT } })).json;
+  assert.equal(await estoque("a004"), antes - 1);
+  await db.query("update pedidos set pagamento_expira_em = now() - interval '1 minute' where id = $1", [o.id]);
+  await Promise.all([app.pedidos.expirarVencidos(), app.pedidos.expirarVencidos()]);
+  await app.pedidos.expirarVencidos();
+  assert.equal(await estoque("a004"), antes);
+  assert.equal((await req("GET", `/api/pedidos/${o.id}`, { cookie: c })).json.status, "expirado");
+});
+
+test("cartão simulado: recusa mantém o pedido aguardando; outra pessoa não vê o pedido", async () => {
+  const c = await novoCliente();
+  const outro = await novoCliente();
+  const o = (await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a005", quantidade: 1 }], entrega: { ...ENT, cep: "01001000", cidade: "São Paulo", uf: "SP" } } })).json;
+  assert.equal(o.entrega.tipo, "correio");
+  assert.equal(o.frete, null);
+  const pg = await req("POST", `/api/pedidos/${o.id}/pagamento`, { cookie: c, corpo: { metodo: "cartao", parcelas: 3 } });
+  assert.match(pg.json.redirecionarPara, /^\/api\/simulador\/cartao\//);
+  assert.equal(pg.json.pedido.pagamento.parcelas, 3);
+  const form = await app.inject({ method: "POST", url: pg.json.redirecionarPara, payload: "r=recusado", headers: { cookie: c, "content-type": "application/x-www-form-urlencoded" } });
+  assert.equal(form.statusCode, 303);
+  await db.query("update simulacoes set executar_em = now() - interval '1 second' where pedido_id = $1", [o.id]);
+  const depois = await req("GET", `/api/pedidos/${o.id}`, { cookie: c });
+  assert.equal(depois.json.status, "aguardando_pagamento");
+  assert.equal(depois.json.pagamento.status, "recusado");
+  assert.equal((await req("GET", `/api/pedidos/${o.id}`, { cookie: outro })).status, 404);
+  assert.equal((await req("GET", `/api/conta/pedidos/${o.id}`, { cookie: outro })).status, 404);
+});
+
+test("webhook do Asaas: token obrigatório, confere valor e não processa evento repetido", async () => {
+  const c = await novoCliente();
+  const o = (await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a006", quantidade: 1 }], entrega: ENT } })).json;
+  await db.query("update pedidos set asaas_cobranca_id = 'pay_teste' where id = $1", [o.id]);
+  const ev = (id, valor) => ({ id, event: "PAYMENT_RECEIVED", payment: { id: "pay_teste", externalReference: o.id, value: valor, status: "RECEIVED" } });
+  assert.equal((await req("POST", "/api/webhooks/asaas", { corpo: ev("evt_1", o.total / 100) })).status, 401);
+  const H = { "asaas-access-token": "token-de-teste-webhook" };
+  await req("POST", "/api/webhooks/asaas", { corpo: ev("evt_errado", 1), headers: H });
+  assert.equal((await req("GET", `/api/pedidos/${o.id}`, { cookie: c })).json.status, "aguardando_pagamento");
+  assert.equal((await req("POST", "/api/webhooks/asaas", { corpo: ev("evt_ok", o.total / 100), headers: H })).status, 200);
+  assert.equal((await req("GET", `/api/pedidos/${o.id}`, { cookie: c })).json.status, "pago");
+  const rep = await req("POST", "/api/webhooks/asaas", { corpo: ev("evt_ok", o.total / 100), headers: H });
+  assert.equal(rep.json.repetido, true);
+  const n = (await db.query("select count(*)::int as n from notificacoes where pedido_id = $1", [o.id])).rows[0].n;
+  assert.equal(n, 1);
+});
+
+test("painel: produto novo nasce escondido, não ativa sem foto, estoque ajusta com registro", async () => {
+  const adm = await admin();
+  const p = await req("POST", "/api/admin/produtos", { cookie: adm, corpo: { nome: "Produto Exemplo 1", categoria: "sol", linha: "propria", preco: 9990, ativo: false, estoque: 2 } });
+  assert.equal(p.status, 201, JSON.stringify(p.json));
+  assert.equal(p.json.ativo, false);
+  const ativar = await req("PATCH", `/api/admin/produtos/${p.json.id}`, { cookie: adm, corpo: { ativo: true } });
+  assert.equal(ativar.status, 422);
+  assert.ok(ativar.json.erro.campos.fotos);
+  const promo = await req("PATCH", `/api/admin/produtos/${p.json.id}`, { cookie: adm, corpo: { precoPromocional: 12000 } });
+  assert.equal(promo.status, 422);
+  const aj = await req("POST", `/api/admin/produtos/${p.json.id}/estoque`, { cookie: adm, corpo: { ajuste: -5, motivo: "venda na loja" } });
+  assert.equal(aj.json.estoque, 0);
+  const mov = await db.query("select sum(ajuste)::int as s from movimentos_estoque where produto_id = $1", [p.json.id]);
+  assert.equal(mov.rows[0].s, 0);
+  // sem pedido: apaga de vez
+  assert.equal((await req("DELETE", `/api/admin/produtos/${p.json.id}`, { cookie: adm })).status, 204);
+  assert.equal((await db.query("select 1 from produtos where id = $1", [p.json.id])).rows.length, 0);
+});
+
+test("site: páginas de entrega/ ligadas à API; código do servidor não sai", async () => {
+  const pag = await app.inject({ url: "/entrega/modelo-800/painel.html" });
+  assert.equal(pag.statusCode, 200);
+  assert.match(pag.body, /window\.AERO_API_BASE="\/api"/);
+  for (const u of ["/server/app.js", "/package.json", "/db/migrations/0001_inicial.sql", "/.env", "/node_modules/pg/package.json"]) {
+    assert.equal((await app.inject({ url: u })).statusCode, 404, u);
+  }
+  assert.equal((await app.inject({ url: "/entrega/" })).statusCode, 302);
+});

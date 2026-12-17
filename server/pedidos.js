@@ -1,0 +1,338 @@
+// Regras de pedido, estoque e pagamento (contrato §6, §6.1 e §7). Toda mudança de status passa por aqui.
+// Estoque: reservado ao criar o pedido; volta quando o pedido expira ou é cancelado. Cada mudança vira um movimento_estoque.
+import { COLS_PEDIDO, COLS_USUARIO, pedido as mapPedido } from "./modelos.js";
+import { falha, naoEncontrado, validacao, idNovo, digitos, reais, precoVigente, fretePara, diasUteisAPartirDeHoje, validarCpf } from "./util.js";
+
+const RESERVADO = ["aguardando_pagamento", "pago", "separado"];
+const ORDEM = ["pago", "separado", "enviado"];
+const agora = () => new Date().toISOString();
+
+async function travarPedido(q, id) {
+  const { rows } = await q.query(`select ${COLS_PEDIDO}, asaas_cobranca_id, asaas_parcelamento_id from pedidos where id = $1 for update`, [id]);
+  return rows[0] || null;
+}
+
+async function gravarPedido(q, o, extra = {}) {
+  const sets = ["status = $2", "pagamento = $3", "historico = $4", "entrega = $5"];
+  const vals = [o.id, o.status, JSON.stringify(o.pagamento), JSON.stringify(o.historico), JSON.stringify(o.entrega)];
+  for (const [k, v] of Object.entries(extra)) {
+    vals.push(v);
+    sets.push(`${k} = $${vals.length}`);
+  }
+  await q.query(`update pedidos set ${sets.join(", ")} where id = $1`, vals);
+}
+
+async function devolverEstoque(q, o, motivo) {
+  for (const i of o.itens) {
+    await q.query("update produtos set estoque = estoque + $2, atualizado_em = now() where id = $1", [i.produtoId, i.quantidade]);
+    await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, i.quantidade, motivo, o.id]);
+  }
+}
+
+/* Reserva todos os itens ou nenhum. Devolve a lista do que falta (vazia = reservou). */
+async function reservarEstoque(q, o, motivo) {
+  const falta = [];
+  for (const i of o.itens) {
+    const r = await q.query("update produtos set estoque = estoque - $2, atualizado_em = now() where id = $1 and estoque >= $2 returning estoque", [i.produtoId, i.quantidade]);
+    if (!r.rows.length) {
+      const d = await q.query("select estoque from produtos where id = $1", [i.produtoId]);
+      falta.push({ produtoId: i.produtoId, disponivel: d.rows[0]?.estoque ?? 0 });
+    }
+  }
+  if (falta.length) return falta;
+  for (const i of o.itens) {
+    await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, -i.quantidade, motivo, o.id]);
+  }
+  return [];
+}
+
+const metodoTxt = (o) => (o.pagamento.metodo === "pix" ? "Pix" : "Cartão");
+async function notificar(q, tipo, o, titulo, texto) {
+  await q.query("insert into notificacoes (id, tipo, titulo, texto, pedido_id) values ($1, $2, $3, $4, $5)", [idNovo("n_"), tipo, titulo, texto, o.id]);
+}
+const quem = (o) => `${o.cliente.nome} · ${reais(o.total)}${o.frete === null ? " + frete" : ""} · ${metodoTxt(o)}`;
+
+export function criarServicoPedidos(db, pagador, cfg) {
+  /* ---------- Comprador ---------- */
+  async function criar(usuario, d) {
+    if (!Array.isArray(d.itens) || !d.itens.length) throw validacao({ itens: "O carrinho está vazio." }, "O carrinho está vazio.");
+    if (d.itens.length > 50) throw validacao({ itens: "Itens demais no carrinho." });
+    const e = d.entrega || {};
+    const c = {};
+    for (const k of ["cep", "rua", "numero", "bairro", "cidade", "uf"]) if (!String(e[k] ?? "").trim()) c[`entrega.${k}`] = "Campo obrigatório.";
+    if (e.uf && !/^[A-Za-z]{2}$/.test(String(e.uf).trim())) c["entrega.uf"] = "Use a sigla do estado (ex.: GO).";
+    if (d.cpf && !validarCpf(d.cpf)) c.cpf = "CPF inválido.";
+    if (Object.keys(c).length) throw validacao(c, "Confira o endereço.");
+    const fr = fretePara(e.cep);
+
+    // junta itens repetidos do mesmo produto
+    const qtd = new Map();
+    for (const i of d.itens) {
+      const id = String(i.produtoId || "");
+      const n = Math.max(1, Math.min(20, Math.floor(Number(i.quantidade) || 1)));
+      qtd.set(id, (qtd.get(id) || 0) + n);
+    }
+
+    return db.tx(async (q) => {
+      if (cfg.emailAtivo && !usuario.email_confirmado) {
+        const ja = await q.query("select 1 from pedidos where usuario_id = $1 and status = any($2) limit 1", [usuario.id, ORDEM]);
+        if (ja.rows.length) throw falha(403, "email_nao_confirmado", "Confirme seu e-mail para continuar.");
+      }
+      const ids = [...qtd.keys()];
+      const { rows: prods } = await q.query("select id, nome, preco, preco_promocional, promocao_ate::text as promocao_ate, ativo, estoque from produtos where id = any($1)", [ids]);
+      const porId = new Map(prods.map((p) => [p.id, p]));
+      const itens = [];
+      const falta = [];
+      for (const [id, n] of qtd) {
+        const p = porId.get(id);
+        if (!p || !p.ativo || p.estoque < n) falta.push({ produtoId: id, disponivel: p && p.ativo ? p.estoque : 0 });
+        else itens.push({ produtoId: p.id, nome: p.nome, quantidade: n, precoUnit: precoVigente(p) });
+      }
+      if (falta.length) throw falha(409, "estoque_insuficiente", "Alguns itens não têm estoque suficiente.", null, { itens: falta });
+
+      if (d.cpf) await q.query("update usuarios set cpf = $2 where id = $1", [usuario.id, digitos(d.cpf)]);
+      const subtotal = itens.reduce((s, i) => s + i.quantidade * i.precoUnit, 0);
+      const id = idNovo("o_");
+      const o = {
+        id, status: "aguardando_pagamento",
+        cliente: { id: usuario.id, nome: usuario.nome, email: usuario.email, telefone: usuario.telefone || "", nascimento: usuario.nascimento || null },
+        entrega: {
+          cep: digitos(e.cep), rua: String(e.rua).trim(), numero: String(e.numero).trim(), complemento: String(e.complemento || "").trim(),
+          bairro: String(e.bairro).trim(), cidade: String(e.cidade).trim(), uf: String(e.uf).trim().toUpperCase(),
+          tipo: fr.tipo, prazo: diasUteisAPartirDeHoje(fr.prazoDias), rastreio: null,
+        },
+        itens, subtotal, frete: fr.valor, total: subtotal + (fr.valor || 0),
+        pagamento: { metodo: null, parcelas: 1, status: "pendente", pagoEm: null },
+        historico: [{ status: "aguardando_pagamento", em: agora() }],
+      };
+      // pedido sem pagamento iniciado também expira (devolve a reserva), no mesmo prazo do cartão
+      await q.query(
+        `insert into pedidos (id, usuario_id, status, cliente, entrega, itens, subtotal, frete, total, pagamento, historico, pagamento_expira_em)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now() + make_interval(mins => $12))`,
+        [id, usuario.id, o.status, JSON.stringify(o.cliente), JSON.stringify(o.entrega), JSON.stringify(itens), subtotal, o.frete, o.total,
+          JSON.stringify(o.pagamento), JSON.stringify(o.historico), cfg.cartaoPrazoMin],
+      );
+      const falta2 = await reservarEstoque(q, o, "reserva do pedido");
+      if (falta2.length) throw falha(409, "estoque_insuficiente", "Alguns itens não têm estoque suficiente.", null, { itens: falta2 });
+      const { rows } = await q.query(`select ${COLS_PEDIDO} from pedidos where id = $1`, [id]);
+      return mapPedido(rows[0]);
+    });
+  }
+
+  async function pagar(usuario, id, d) {
+    const metodo = d?.metodo;
+    if (metodo !== "pix" && metodo !== "cartao") throw validacao({ metodo: "Escolha Pix ou cartão." }, "Escolha Pix ou cartão.");
+    const parcelas = metodo === "cartao" ? Math.min(cfg.parcelasMax, Math.max(1, Math.floor(Number(d.parcelas) || 1))) : 1;
+
+    const { rows } = await db.query(`select ${COLS_PEDIDO}, asaas_cobranca_id, asaas_parcelamento_id from pedidos where id = $1 and usuario_id = $2`, [id, usuario.id]);
+    const atual = rows[0];
+    if (!atual) throw naoEncontrado("Pedido não encontrado.");
+    if (atual.status !== "aguardando_pagamento") throw falha(409, "transicao_invalida", "Este pedido não está aguardando pagamento.");
+    const o = mapPedido(atual);
+
+    const { rows: us } = await db.query(`select ${COLS_USUARIO}, asaas_cliente_id from usuarios where id = $1`, [usuario.id]);
+    const u = us[0];
+
+    // cobrança anterior (Pix antigo, cartão abandonado) sai antes de criar a nova
+    if (atual.asaas_cobranca_id || atual.asaas_parcelamento_id) {
+      await pagador.cancelarCobranca({ cobrancaId: atual.asaas_cobranca_id, parcelamentoId: atual.asaas_parcelamento_id, pedidoId: id });
+    }
+
+    let resposta;
+    let cobranca;
+    let prazoMin;
+    if (metodo === "pix") {
+      cobranca = await pagador.cobrarPix({ pedido: o, usuario: u });
+      resposta = { pix: cobranca.pix };
+      prazoMin = cfg.pixPrazoMin;
+    } else {
+      cobranca = await pagador.cobrarCartao({ pedido: o, usuario: u, parcelas });
+      resposta = { redirecionarPara: cobranca.url };
+      prazoMin = cfg.cartaoPrazoMin;
+    }
+
+    const final = await db.tx(async (q) => {
+      const r = await travarPedido(q, id);
+      if (!r || r.status !== "aguardando_pagamento") throw falha(409, "transicao_invalida", "Este pedido não está aguardando pagamento.");
+      const p = mapPedido(r);
+      p.pagamento = { ...p.pagamento, metodo, parcelas, status: "pendente", pagoEm: null };
+      await gravarPedido(q, p, {
+        asaas_cobranca_id: cobranca.cobrancaId,
+        asaas_parcelamento_id: cobranca.parcelamentoId || null,
+        pagamento_expira_em: metodo === "pix" ? cobranca.pix.expiraEm : new Date(Date.now() + prazoMin * 60000).toISOString(),
+      });
+      return p;
+    });
+    return { pedido: final, ...resposta };
+  }
+
+  /* ---------- Confirmações (webhook do Asaas ou simulação) ---------- */
+  async function confirmarPagamento(id, { valorCentavos = null } = {}) {
+    const acoes = [];
+    const r = await db.tx(async (q) => {
+      const linha = await travarPedido(q, id);
+      if (!linha) return "pedido_nao_encontrado";
+      const o = mapPedido(linha);
+      if (valorCentavos != null && !linha.asaas_parcelamento_id && valorCentavos !== o.total) return `valor_diferente(${valorCentavos}≠${o.total})`;
+      if (o.status === "aguardando_pagamento") {
+        o.status = "pago";
+        o.pagamento = { ...o.pagamento, status: "confirmado", pagoEm: agora() };
+        o.historico.push({ status: "pago", em: agora() });
+        await gravarPedido(q, o, { pagamento_expira_em: null });
+        await notificar(q, "pedido_pago", o, `Pedido nº ${o.numero} pago`, quem(o));
+        return "pago";
+      }
+      if (o.status === "expirado" && o.pagamento.status !== "estornado") {
+        // pagou segundos antes de expirar (§6.1): tenta reservar de novo; sem estoque, estorna
+        const falta = await reservarEstoque(q, o, "reserva de pedido pago depois de expirar");
+        if (!falta.length) {
+          o.status = "pago";
+          o.pagamento = { ...o.pagamento, status: "confirmado", pagoEm: agora() };
+          o.historico.push({ status: "pago", em: agora() });
+          await gravarPedido(q, o);
+          await notificar(q, "pedido_pago", o, `Pedido nº ${o.numero} pago`, quem(o));
+          return "pago_depois_de_expirar";
+        }
+        o.pagamento = { ...o.pagamento, status: "estornado", pagoEm: agora(), estornadoEm: agora() };
+        await gravarPedido(q, o);
+        await notificar(q, "pagamento_estornado", o, `Pagamento do pedido nº ${o.numero} devolvido`,
+          `${quem(o)}. O pagamento chegou depois do prazo e a peça já não tinha estoque. Avise o cliente.`);
+        acoes.push({ estornar: { cobrancaId: linha.asaas_cobranca_id, parcelamentoId: linha.asaas_parcelamento_id, pedidoId: id } });
+        return "estornado_sem_estoque";
+      }
+      return `ignorado(${o.status})`;
+    });
+    for (const a of acoes) {
+      try { await pagador.estornar(a.estornar); } catch (e) { console.error("[pagamento] estorno de pagamento tardio falhou", id, e.extra || e.message); }
+    }
+    return r;
+  }
+
+  /* Cartão recusado: o pedido continua aguardando (dá para tentar de novo no mesmo pedido, §6.1 v1.6) */
+  async function recusarPagamento(id) {
+    return db.tx(async (q) => {
+      const linha = await travarPedido(q, id);
+      if (!linha || linha.status !== "aguardando_pagamento") return "ignorado";
+      const o = mapPedido(linha);
+      o.pagamento = { ...o.pagamento, status: "recusado" };
+      await gravarPedido(q, o);
+      return "recusado";
+    });
+  }
+
+  async function concluirEstorno(id) {
+    return db.tx(async (q) => {
+      const linha = await travarPedido(q, id);
+      if (!linha) return "pedido_nao_encontrado";
+      const o = mapPedido(linha);
+      if (o.pagamento.status !== "estorno_pendente") return "ignorado";
+      o.pagamento = { ...o.pagamento, status: "estornado", estornadoEm: agora() };
+      await gravarPedido(q, o);
+      await notificar(q, "pedido_estornado", o, `Pedido nº ${o.numero} estornado`, quem(o));
+      return "estornado";
+    });
+  }
+
+  async function falhaEstorno(id) {
+    return db.tx(async (q) => {
+      const linha = await travarPedido(q, id);
+      if (!linha) return "pedido_nao_encontrado";
+      const o = mapPedido(linha);
+      if (o.pagamento.status !== "estorno_pendente") return "ignorado";
+      o.pagamento = { ...o.pagamento, status: "estorno_falhou" };
+      await gravarPedido(q, o);
+      await notificar(q, "estorno_falhou", o, `Estorno do pedido nº ${o.numero} não foi feito`, `${quem(o)}. Faça o estorno pelo app do Asaas.`);
+      return "estorno_falhou";
+    });
+  }
+
+  /* ---------- Painel ---------- */
+  async function atualizarPeloPainel(adminId, id, d) {
+    let estornar = null;
+    let cancelarCobranca = null;
+    const o = await db.tx(async (q) => {
+      const linha = await travarPedido(q, id);
+      if (!linha) throw naoEncontrado("Pedido não encontrado.");
+      const o = mapPedido(linha);
+      if (d.rastreio !== undefined) {
+        const r = String(d.rastreio || "").toUpperCase().replace(/\s/g, "");
+        if (r && !/^[A-Z]{2}\d{9}[A-Z]{2}$/.test(r)) throw validacao({ rastreio: "Formato: AA123456789BR." }, "Código de rastreio inválido.");
+        o.entrega = { ...o.entrega, rastreio: r || null };
+      }
+      if (d.status && d.status !== o.status) {
+        const de = ORDEM.indexOf(o.status);
+        const para = ORDEM.indexOf(d.status);
+        const avancar = para >= 0 && de >= 0 && para === de + 1;
+        const cancelar = d.status === "cancelado" && !["enviado", "cancelado"].includes(o.status);
+        if (!avancar && !cancelar) throw falha(409, "transicao_invalida", `Não dá para mudar de "${o.status}" para "${d.status}".`);
+        if (cancelar) {
+          if (RESERVADO.includes(o.status)) await devolverEstoque(q, o, "pedido cancelado");
+          if (o.pagamento.status === "confirmado") {
+            o.pagamento = { ...o.pagamento, status: "estorno_pendente" };
+            estornar = { cobrancaId: linha.asaas_cobranca_id, parcelamentoId: linha.asaas_parcelamento_id, pedidoId: id };
+          } else if (o.status === "aguardando_pagamento" && (linha.asaas_cobranca_id || linha.asaas_parcelamento_id)) {
+            cancelarCobranca = { cobrancaId: linha.asaas_cobranca_id, parcelamentoId: linha.asaas_parcelamento_id, pedidoId: id };
+          }
+        }
+        o.status = d.status;
+        o.historico.push({ status: d.status, em: agora() });
+      }
+      await gravarPedido(q, o, { pagamento_expira_em: null });
+      return o;
+    });
+    if (cancelarCobranca) await pagador.cancelarCobranca(cancelarCobranca);
+    if (estornar) {
+      try {
+        await pagador.estornar(estornar);
+      } catch (e) {
+        console.error("[pagamento] estorno recusado", id, e.extra || e.message);
+        await falhaEstorno(id);
+      }
+      const { rows } = await db.query(`select ${COLS_PEDIDO} from pedidos where id = $1`, [id]);
+      return mapPedido(rows[0]);
+    }
+    return o;
+  }
+
+  /* ---------- Rotina: expira pedidos vencidos (§6.1). Idempotente: só expira se ainda estiver aguardando. ---------- */
+  async function expirarVencidos() {
+    const { rows } = await db.query(
+      `select id, asaas_cobranca_id, asaas_parcelamento_id from pedidos
+       where status = 'aguardando_pagamento' and pagamento_expira_em < now() order by pagamento_expira_em limit 50`,
+    );
+    let n = 0;
+    for (const r of rows) {
+      if (r.asaas_cobranca_id || r.asaas_parcelamento_id) {
+        await pagador.cancelarCobranca({ cobrancaId: r.asaas_cobranca_id, parcelamentoId: r.asaas_parcelamento_id, pedidoId: r.id });
+      }
+      const feito = await db.tx(async (q) => {
+        const linha = await travarPedido(q, r.id);
+        if (!linha || linha.status !== "aguardando_pagamento") return false;
+        const o = mapPedido(linha);
+        o.status = "expirado";
+        o.pagamento = { ...o.pagamento, status: o.pagamento.status === "recusado" ? "recusado" : "expirado" };
+        o.historico.push({ status: "expirado", em: agora() });
+        await devolverEstoque(q, o, "pedido expirado");
+        await gravarPedido(q, o, { pagamento_expira_em: null });
+        await q.query("delete from simulacoes where pedido_id = $1", [o.id]);
+        return true;
+      });
+      if (feito) n++;
+    }
+    return n;
+  }
+
+  /* Modo simulado: aplica os resultados agendados que já venceram */
+  async function processarSimulacoes() {
+    if (pagador.modo !== "simulado") return 0;
+    const { rows } = await db.query("delete from simulacoes where executar_em <= now() returning pedido_id, acao");
+    for (const s of rows) {
+      if (s.acao === "confirmar") await confirmarPagamento(s.pedido_id);
+      else if (s.acao === "recusar") await recusarPagamento(s.pedido_id);
+      else if (s.acao === "estornar") await concluirEstorno(s.pedido_id);
+    }
+    return rows.length;
+  }
+
+  return { criar, pagar, confirmarPagamento, recusarPagamento, concluirEstorno, falhaEstorno, atualizarPeloPainel, expirarVencidos, processarSimulacoes };
+}

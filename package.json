@@ -1,0 +1,29 @@
+{
+  "name": "aerootica",
+  "private": true,
+  "description": "Aero Ótica: loja e painel (front estático em entrega/) + servidor com Postgres (server/). Feito pela FARLO.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "migrar": "node server/migrar.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test server/test/*.test.js",
+    "check": "node --check server/index.js && node --test server/test/*.test.js"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

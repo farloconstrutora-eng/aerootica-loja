@@ -1,0 +1,66 @@
+// Semente do banco: catálogo real (185 armações de entrega/data/produtos.js) com estoque de exemplo, e a conta admin.
+// Roda junto com as migrações; só insere o que ainda não existe (seguro rodar várias vezes).
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import vm from "node:vm";
+import { hashSenha } from "./util.js";
+
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+export async function lerCatalogo() {
+  const js = await readFile(path.join(RAIZ, "entrega", "data", "produtos.js"), "utf8");
+  const ctx = { window: {} };
+  vm.runInNewContext(js, ctx, { timeout: 2000 });
+  return ctx.window.AERO_PRODUTOS || [];
+}
+
+/* PROVISÓRIO [EXEMPLO]: estoque inicial 1 a 3 por peça, com algumas esgotadas (nº múltiplo de 13 e a a012),
+   igual à demo. O estoque real a Dani acerta pelo painel. */
+export function estoqueExemplo(id) {
+  const n = Number(String(id).replace(/\D/g, "")) || 0;
+  if (id === "a012" || (n && n % 13 === 0)) return 0;
+  return 1 + ((n * 7) % 3);
+}
+
+export async function semear(db, { log = console.log } = {}) {
+  const { rows } = await db.query("select count(*)::int as n from produtos");
+  if (rows[0].n === 0) {
+    const catalogo = await lerCatalogo();
+    await db.tx(async (q) => {
+      for (const p of catalogo) {
+        const fotos = (p.fotos || []).filter((f) => f && f.url).map((f) => ({ url: f.url, alt: f.alt || p.nome }));
+        const estoque = estoqueExemplo(p.id);
+        await q.query(
+          `insert into produtos (id, ordem, nome, categoria, linha, marca, preco, descricao, fotos, estoque, ativo)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [p.id, Number(String(p.id).replace(/\D/g, "")) || null, p.nome, p.categoria, p.linha, p.marca || null,
+            Math.round(p.preco * 100), p.desc || "", JSON.stringify(fotos), estoque, fotos.length > 0],
+        );
+        if (estoque > 0) {
+          await q.query(`insert into movimentos_estoque (produto_id, ajuste, motivo) values ($1, $2, 'estoque inicial (exemplo)')`, [p.id, estoque]);
+        }
+      }
+      // a sequência segue depois do maior nº do catálogo, para produtos novos irem para o fim da vitrine
+      await q.query(`select setval('produtos_ordem_seq', greatest((select coalesce(max(ordem), 0) from produtos), 1))`);
+    });
+    log(`[semente] catálogo: ${catalogo.length} produtos`);
+  }
+
+  const email = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const senha = process.env.ADMIN_SENHA || "";
+  if (email && senha) {
+    const existe = await db.query("select id, papel from usuarios where email = $1", [email]);
+    if (!existe.rows.length) {
+      await db.query(
+        `insert into usuarios (id, nome, email, senha_hash, papel, email_confirmado, aceite_lgpd_em)
+         values ($1, $2, $3, $4, 'admin', true, now())`,
+        ["u_admin_" + Date.now().toString(36), process.env.ADMIN_NOME || "Administração", email, await hashSenha(senha)],
+      );
+      log(`[semente] conta admin criada para ${email}`);
+    } else if (existe.rows[0].papel !== "admin") {
+      await db.query("update usuarios set papel = 'admin' where email = $1", [email]);
+      log(`[semente] ${email} virou admin`);
+    }
+  }
+}

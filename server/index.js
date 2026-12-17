@@ -1,0 +1,43 @@
+// Aero Ótica: sobe o servidor (Railway: `npm start`). Aplica migrações, liga as rotinas e escuta em PORT.
+import { abrirBanco } from "./db.js";
+import { migrar } from "./migrar.js";
+import { montarApp, lerConfig } from "./app.js";
+
+const cfg = lerConfig();
+const db = await abrirBanco();
+if (db.tipo !== "pg") console.warn("[aviso] sem DATABASE_URL: usando banco em memória (PGlite). Os dados somem ao reiniciar.");
+await migrar(db);
+
+const app = await montarApp({ db, cfg });
+await app.pagador.garantirWebhook();
+app.log.info({ pagamento: app.pagador.modo, asaas: cfg.asaasChave ? cfg.asaasUrl : null, emailAtivo: cfg.emailAtivo, urlPublica: cfg.urlPublica }, "configuração");
+
+/* Rotinas (§6.1): expira Pix e cartão vencidos a cada minuto; no modo simulado aplica os resultados agendados a cada 3 s. */
+let rodando = false;
+async function rotina(nome, fn) {
+  if (rodando) return;
+  rodando = true;
+  try {
+    const n = await fn();
+    if (n) app.log.info({ rotina: nome, n }, "rotina");
+  } catch (e) {
+    app.log.error(e, `rotina ${nome} falhou`);
+  } finally {
+    rodando = false;
+  }
+}
+const t1 = setInterval(() => rotina("expirar", app.pedidos.expirarVencidos), 60_000);
+const t2 = app.pagador.modo === "simulado" ? setInterval(() => rotina("simulacoes", app.pedidos.processarSimulacoes), 3_000) : null;
+
+await app.listen({ port: Number(process.env.PORT) || 3000, host: "0.0.0.0" });
+
+async function desligar(sinal) {
+  app.log.info(`${sinal}: desligando`);
+  clearInterval(t1);
+  if (t2) clearInterval(t2);
+  await app.close();
+  await db.fechar();
+  process.exit(0);
+}
+process.on("SIGTERM", () => desligar("SIGTERM"));
+process.on("SIGINT", () => desligar("SIGINT"));
