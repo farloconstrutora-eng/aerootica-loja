@@ -121,12 +121,21 @@
             <h2 id="vit-title" class="title">A vitrine</h2>
             <p class="lead">Peças da casa e de grife, para olhar com calma.</p>
           </div>
-          <p class="demo-note">Fotos, nomes e preços de exemplo, até chegarem os produtos da loja.</p>
+          <!-- A CONFIRMAR com a Nami: aviso da vitrine. Fotos e preços são da loja; nomes e descrições, provisórios (FARLO-151) -->
+          <p class="demo-note">Fotos e preços da loja. Nomes provisórios, até a loja conferir.</p>
         </div>
         <div class="shop">
           <div class="filters" data-filters>
+            <div class="vit-busca" role="search">
+              <label for="vit-q">Buscar</label>
+              <div class="vit-busca__box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                <input id="vit-q" type="search" placeholder="Cor, formato ou nº" autocomplete="off" enterkeyhint="search" aria-describedby="vit-q-h" data-busca>
+              </div>
+              <p class="sr-only" id="vit-q-h">A vitrine se atualiza enquanto você digita.</p>
+            </div>
             <fieldset class="filter">
-              <legend>Categoria</legend>
+              <legend>Tipo</legend>
               <div class="filter__opts">
                 <button class="chip" type="button" aria-pressed="true" data-f="categoria" data-v="">Todos</button>
                 <button class="chip" type="button" aria-pressed="false" data-f="categoria" data-v="armacoes">Armações</button>
@@ -134,21 +143,12 @@
               </div>
             </fieldset>
             <fieldset class="filter">
-              <legend>Linha</legend>
+              <legend>Marca</legend>
               <div class="filter__opts">
-                <button class="chip" type="button" aria-pressed="true" data-f="linha" data-v="">Todos</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="linha" data-v="propria">Marca própria</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="linha" data-v="grife">Grife</button>
-              </div>
-            </fieldset>
-            <fieldset class="filter">
-              <legend>Faixa de preço</legend>
-              <!-- PROVISÓRIO [EXEMPLO]: faixas ajustadas aos preços de exemplo -->
-              <div class="filter__opts">
-                <button class="chip" type="button" aria-pressed="true" data-f="preco" data-v="">Todos</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="preco" data-v="0-200">Até R$ 200</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="preco" data-v="200-500">R$ 200 a R$ 500</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="preco" data-v="500-99999">Acima de R$ 500</button>
+                <button class="chip" type="button" aria-pressed="true" data-f="marca" data-v="">Todas</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Aero">Aero</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Vizzano">Vizzano</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Morena Rosa">Morena Rosa</button>
               </div>
             </fieldset>
             <div class="filter__foot">
@@ -159,6 +159,10 @@
           <div>
           <noscript><div class="noscript-box"><p>A vitrine precisa do JavaScript ligado. Você também pode ver os modelos pelo WhatsApp: <a href="https://wa.me/5562998472767?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20Aero%20%C3%93tica%20e%20gostaria%20de%20atendimento.">fale com a loja</a>.</p></div></noscript>
             <ul class="grid" data-grid></ul>
+            <div class="vit-mais" data-mais-wrap hidden>
+              <p class="vit-mais__n" data-mais-n aria-live="polite"></p>
+              <button class="btn btn--ghost" type="button" data-mais>Carregar mais peças</button>
+            </div>
             <div class="empty" data-empty hidden>
               <p>Nenhuma peça com esses filtros. Tente outra combinação.</p>
               <button class="btn btn--ghost btn--sm" type="button" data-clear>Limpar filtros</button>

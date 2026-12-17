@@ -161,14 +161,21 @@
   }
 
   function semear() {
-    if (ler("versao", 0) === 5) return;
+    if (ler("versao", 0) === 7) return;
     var base = (window.AERO_PRODUTOS || []);
-    /* PROVISÓRIO [EXEMPLO]: estoque inicial da demo (p03, p08 e p14 esgotados; alguns com 1 ou 2) */
-    var est = window.AERO_ESTOQUE_INICIAL || { p01: 6, p02: 4, p03: 0, p04: 8, p05: 2, p06: 5, p07: 1, p08: 0, p09: 3, p10: 2,
-      p11: 7, p12: 1, p13: 4, p14: 0, p15: 5, p16: 3, p17: 6, p18: 2, p19: 1, p20: 4 };
+    /* PROVISÓRIO [EXEMPLO] (FARLO-152): estoque inicial da demo = 1 a 3 por peça, com algumas esgotadas (o nº múltiplo de 13,
+       que inclui a a013 da Vizzano, mais a a012 da Morena Rosa). O estoque real vem da cliente. */
+    var ESGOTADAS = { a012: 1 };
+    function estoqueDemo(id) {
+      var n = +String(id).replace(/\D/g, "") || 0;
+      if (ESGOTADAS[id] || (n && n % 13 === 0)) return 0;
+      return 1 + (n * 7) % 3;
+    }
+    var est = window.AERO_ESTOQUE_INICIAL || {};
     var produtos = base.map(function (p) {
-      return { id: p.id, nome: p.nome, categoria: p.categoria, linha: p.linha, marca: null, preco: Math.round(p.preco * 100),
-        descricao: p.desc || "", fotos: [], precoPromocional: null, promocaoAte: null, estoque: est[p.id] != null ? est[p.id] : 5, ativo: true, criadoEm: diasAtras(30), atualizadoEm: diasAtras(30) };
+      return { id: p.id, nome: p.nome, categoria: p.categoria, linha: p.linha, marca: p.marca || null, preco: Math.round(p.preco * 100),
+        descricao: p.desc || "", fotos: (p.fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { url: f.url, alt: f.alt || p.nome }; }),
+        precoPromocional: null, promocaoAte: null, estoque: est[p.id] != null ? est[p.id] : estoqueDemo(p.id), ativo: true, criadoEm: diasAtras(30), atualizadoEm: diasAtras(30) };
     });
     var end = { cep: "74000000", rua: "Rua Exemplo", numero: "100", complemento: "", bairro: "Setor Exemplo", cidade: "Goiânia", uf: "GO" };
     var usuarios = [
@@ -198,18 +205,18 @@
     /* PROVISÓRIO [EXEMPLO] (FARLO-71): pedidos que mostram todos os estados e cores do painel:
        2 atrasados, 1 que vence hoje, pagos, separados e enviados, 1 pagamento recusado e 1 Pix expirado */
     var pedidos = produtos.length ? [
-      ped(100112, usuarios[1], 0, "pago", [it("p01", 1)], "local", null, 2),
-      ped(100111, usuarios[2], 0, "pago", [it("p06", 1)], "correio", null, 6),
-      ped(100110, usuarios[1], 1, "pago", [it("p04", 1)], "local", null, 0),
-      ped(100109, usuarios[2], 2, "separado", [it("p13", 1)], "correio", null, 4),
-      ped(100108, usuarios[1], 4, "pago", [it("p15", 1), it("p16", 1)], "local", null, -2),
-      ped(100107, usuarios[2], 8, "separado", [it("p05", 1), it("p09", 1)], "correio", null, -1),
-      ped(100106, usuarios[2], 1, "pagamento_recusado", [it("p17", 1)], "correio"),
-      ped(100105, usuarios[1], 2, "expirado", [it("p20", 1)], "local"),
-      ped(100104, usuarios[1], 5, "enviado", [it("p11", 1)], "local", null, -3),
-      ped(100103, usuarios[2], 9, "enviado", [it("p02", 2)], "correio", "AA123456789BR", -2),
-      jaPago(ped(100102, usuarios[1], 6, "cancelado", [it("p10", 1)], "local"), "estornado"),
-      jaPago(ped(100101, usuarios[2], 7, "cancelado", [it("p18", 1)], "correio"), "estorno_falhou")
+      ped(100112, usuarios[1], 0, "pago", [it("a002", 1)], "local", null, 2),
+      ped(100111, usuarios[2], 0, "pago", [it("a001", 1)], "correio", null, 6),
+      ped(100110, usuarios[1], 1, "pago", [it("a017", 1)], "local", null, 0),
+      ped(100109, usuarios[2], 2, "separado", [it("a031", 1)], "correio", null, 4),
+      ped(100108, usuarios[1], 4, "pago", [it("a045", 1), it("a003", 1)], "local", null, -2),
+      ped(100107, usuarios[2], 8, "separado", [it("a058", 1), it("a011", 1)], "correio", null, -1),
+      ped(100106, usuarios[2], 1, "pagamento_recusado", [it("a072", 1)], "correio"),
+      ped(100105, usuarios[1], 2, "expirado", [it("a086", 1)], "local"),
+      ped(100104, usuarios[1], 5, "enviado", [it("a095", 1)], "local", null, -3),
+      ped(100103, usuarios[2], 9, "enviado", [it("a120", 2)], "correio", "AA123456789BR", -2),
+      jaPago(ped(100102, usuarios[1], 6, "cancelado", [it("a150", 1)], "local"), "estornado"),
+      jaPago(ped(100101, usuarios[2], 7, "cancelado", [it("a007", 1)], "correio"), "estorno_falhou")
     ] : [];
     /* PROVISÓRIO [EXEMPLO] (FARLO-108): um pedido cancelado já estornado e outro com estorno que falhou, para ver as etiquetas */
     function jaPago(o, est) {
@@ -227,7 +234,7 @@
       if (o.pagamento.status === "estorno_falhou") notificacoes.unshift(notifEstorno(o, "estorno_falhou"));
     });
     gravar("produtos", produtos); gravar("usuarios", usuarios); gravar("pedidos", pedidos);
-    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 5);
+    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 7);
   }
   function fmt(c) { return "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function notif(o) {
@@ -403,11 +410,22 @@
       }); }
     },
     loja: {
+      /* contrato §5 (FARLO-152): filtros categoria, linha, marca e busca (nome, marca ou nº da peça).
+         Com "pagina", responde paginado { itens, total, pagina, porPagina }; sem ela, a lista inteira { itens } (carrinho e checkout). */
       produtos: function (f) { return resposta(function () {
         f = f || {};
-        return { itens: ler("produtos", []).filter(function (p) {
-          return p.ativo && (!f.categoria || p.categoria === f.categoria) && (!f.linha || p.linha === f.linha);
-        }) };
+        var b = sem(String(f.busca || "").trim()), num = digitos(f.busca);
+        var l = ler("produtos", []).filter(function (p) {
+          if (!p.ativo) return false;
+          if (f.categoria && p.categoria !== f.categoria) return false;
+          if (f.linha && p.linha !== f.linha) return false;
+          if (f.marca && sem(p.marca) !== sem(f.marca)) return false;
+          /* "81", "081" ou "nº 81" acha a peça a081 (o nº do catálogo da cliente) */
+          var peloNum = num && /^(n[º°o]?\.?\s*)?\d+$/.test(b) && +num === +digitos(p.id);
+          if (b && !peloNum && sem(p.nome + " " + (p.marca || "")).indexOf(b) < 0) return false;
+          return true;
+        });
+        return f.pagina ? pagina(l, f) : { itens: l };
       }); },
       produto: function (id) { return resposta(function () {
         var p = acha("produtos", id, "Produto não encontrado.");

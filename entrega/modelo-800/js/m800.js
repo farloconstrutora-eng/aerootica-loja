@@ -27,6 +27,8 @@
   function prod(id) {
     var l = catalogo || [];
     for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    var vi = (V && V.itens) || [];
+    for (i = 0; i < vi.length; i++) if (vi[i].id === id) return vi[i];
     return pdpP && pdpP.id === id ? pdpP : null;
   }
   function msgErro(e) { return A.esc((e && e.mensagem) || "Sem conexão com o servidor. Confira a internet e tente de novo."); }
@@ -194,7 +196,7 @@
   }
 
   /* ---------- cartão de produto ---------- */
-  function card(p) { return A.card(p, { estoque: est(p.id), wa: waAviso(p) }); }
+  function card(p) { return A.card(p, { estoque: prod(p.id) ? est(p.id) : p.estoque, wa: waAviso(p) }); }
 
   /* Cartões vazios do tamanho dos de verdade, enquanto a vitrine carrega (sem salto de layout) */
   function esqueleto(n) {
@@ -203,41 +205,92 @@
     return h;
   }
 
-  /* ---------- vitrine com filtros ---------- */
-  var F = { categoria: "", linha: "", preco: "" };
+  /* ---------- vitrine com filtros, busca e "Carregar mais" (FARLO-152) ----------
+     185 peças: a vitrine pede ao AeroAPI.loja.produtos só a página que vai mostrar ({ categoria, linha, marca, busca,
+     pagina, porPagina } → { itens, total }). "Carregar mais" acrescenta a próxima página embaixo.
+     O catálogo inteiro (carregar(), acima) continua servindo o carrinho e o checkout. */
+  var POR_PAGINA = 12;
+  var V = { categoria: "", linha: "", marca: "", busca: "", pagina: 0, total: 0, itens: [], estado: "carregando", erro: null, req: 0 };
+  var LINHA_TXT = { propria: "da marca própria", grife: "de grife" };
+  function filtroVazio() { return !V.categoria && !V.linha && !V.marca && !V.busca; }
+  /* mais = true: próxima página, embaixo das que já estão na tela */
+  function buscarVitrine(mais) {
+    if (!document.querySelector("[data-grid]") || !document.querySelector("[data-filters]")) return;
+    var req = ++V.req, pg = mais ? V.pagina + 1 : 1;
+    V.estado = mais ? "mais" : V.itens.length ? "filtrando" : "carregando";
+    renderShop();
+    API.loja.produtos({ categoria: V.categoria, linha: V.linha, marca: V.marca, busca: V.busca, pagina: pg, porPagina: POR_PAGINA }).then(function (r) {
+      if (req !== V.req) return;
+      var l = (r && r.itens) || [], antes = mais ? V.itens.length : 0;
+      V.itens = mais ? V.itens.concat(l) : l;
+      V.pagina = pg; V.total = r && r.total != null ? r.total : V.itens.length; V.estado = "ok"; V.erro = null;
+      renderShop();
+      /* teclado: depois de "Carregar mais", o foco vai para a primeira peça nova */
+      if (mais && l.length) {
+        var novo = document.querySelectorAll("[data-grid] > .card")[antes], link = novo && novo.querySelector(".card__name a");
+        if (link) link.focus({ preventScroll: false });
+      }
+    }, function (e) {
+      if (req !== V.req) return;
+      V.estado = mais ? "ok" : "erro"; V.erro = e;
+      renderShop();
+      if (mais) toast(msgErro(e));
+    });
+  }
   function renderShop() {
     var grid = document.querySelector("[data-grid]");
     if (!grid || !document.querySelector("[data-filters]")) return;
     var vazio = document.querySelector("[data-empty]"), cont = document.querySelector("[data-count]");
     var estado = document.querySelector("[data-shop-state]");
+    var maisBox = document.querySelector("[data-mais-wrap]"), maisBt = document.querySelector("[data-mais]");
     if (!estado) { estado = document.createElement("div"); estado.setAttribute("data-shop-state", ""); grid.parentNode.insertBefore(estado, grid.nextSibling); }
-    if (!catalogo) {
-      vazio.hidden = true;
-      if (catErro) { grid.innerHTML = ""; grid.removeAttribute("aria-busy"); estado.innerHTML = caixaErro(catErro); cont.textContent = ""; }
-      else { grid.innerHTML = esqueleto(8); grid.setAttribute("aria-busy", "true"); estado.innerHTML = ""; cont.textContent = "Carregando…"; }
+    document.querySelectorAll("[data-f]").forEach(function (b) {
+      var k = b.getAttribute("data-f"), v = b.getAttribute("data-v");
+      /* veio do atalho "Grife" ou "Marca própria" (linha): nenhuma marca marcada */
+      b.setAttribute("aria-pressed", (k === "marca" && V.linha ? false : V[k] === v) ? "true" : "false");
+    });
+    if (V.estado === "carregando" || V.estado === "erro") {
+      vazio.hidden = true; maisBox.hidden = true;
+      if (V.estado === "erro") { grid.innerHTML = ""; grid.removeAttribute("aria-busy"); estado.innerHTML = caixaErro(V.erro); cont.textContent = ""; }
+      else { grid.innerHTML = esqueleto(POR_PAGINA); grid.setAttribute("aria-busy", "true"); estado.innerHTML = ""; cont.textContent = "Carregando…"; }
       return;
     }
+    if (V.estado === "filtrando") { grid.setAttribute("aria-busy", "true"); cont.textContent = "Carregando…"; maisBox.hidden = true; return; }
+    if (V.estado === "mais") { maisBt.disabled = true; maisBt.textContent = "Carregando…"; return; }
     grid.removeAttribute("aria-busy");
-    if (!catalogo.length) {
-      grid.innerHTML = ""; vazio.hidden = true; cont.textContent = "";
+    estado.innerHTML = "";
+    if (!V.total && filtroVazio()) {
+      grid.innerHTML = ""; vazio.hidden = true; cont.textContent = ""; maisBox.hidden = true;
       /* A CONFIRMAR com a Nami: texto da vitrine vazia */
       estado.innerHTML = '<div class="empty"><p>Nenhuma peça na vitrine agora. Fale com a gente pelo WhatsApp.</p><a class="btn btn--ghost btn--sm" href="' + A.wa("Olá! Vim pelo site da Aero Ótica e gostaria de ver os modelos.") + '" target="_blank" rel="noopener">' + A.icons.wa + "Falar no WhatsApp</a></div>";
       return;
     }
-    estado.innerHTML = "";
-    var l = catalogo.filter(function (p) {
-      if (F.categoria && p.categoria !== F.categoria) return false;
-      if (F.linha && p.linha !== F.linha) return false;
-      /* faixas do filtro em reais (data-v="0-200"); o preço vem em centavos */
-      if (F.preco) { var r = F.preco.split("-"); var pa = A.precoAtual(p); if (pa < +r[0] * 100 || pa > +r[1] * 100) return false; }
-      return true;
-    });
-    grid.innerHTML = l.map(card).join("");
-    vazio.hidden = l.length > 0;
-    cont.textContent = l.length + (l.length === 1 ? " peça" : " peças");
-    document.querySelectorAll("[data-f]").forEach(function (b) {
-      b.setAttribute("aria-pressed", F[b.getAttribute("data-f")] === b.getAttribute("data-v") ? "true" : "false");
-    });
+    grid.innerHTML = V.itens.map(card).join("");
+    vazio.hidden = V.itens.length > 0;
+    cont.textContent = V.total + (V.total === 1 ? " peça" : " peças") + (V.linha ? " " + LINHA_TXT[V.linha] : "");
+    var falta = V.total - V.itens.length;
+    maisBox.hidden = falta <= 0;
+    maisBt.disabled = false;
+    maisBt.textContent = "Carregar mais " + Math.min(falta, POR_PAGINA) + (Math.min(falta, POR_PAGINA) === 1 ? " peça" : " peças");
+    document.querySelector("[data-mais-n]").textContent = "Mostrando " + V.itens.length + " de " + V.total + " peças";
+  }
+  function filtrar(k, v) {
+    if (k === "linha") { V.categoria = ""; V.marca = ""; V.busca = ""; V.linha = v; var q = document.querySelector("[data-busca]"); if (q) q.value = ""; }
+    else { V[k] = v; if (k === "marca") V.linha = ""; }
+    buscarVitrine(false);
+  }
+  function limparFiltros() {
+    V.categoria = ""; V.linha = ""; V.marca = ""; V.busca = "";
+    var q = document.querySelector("[data-busca]"); if (q) q.value = "";
+    buscarVitrine(false);
+  }
+  function buscaEventos() {
+    var q = document.querySelector("[data-busca]"), t = 0;
+    if (!q) return;
+    function vai() { clearTimeout(t); var v = q.value.trim(); if (v === V.busca) return; V.busca = v; buscarVitrine(false); }
+    q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(vai, 280); });
+    q.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); vai(); } });
+    q.addEventListener("search", vai);
   }
 
   /* ---------- página de produto (AeroAPI.loja.produto) ---------- */
@@ -305,7 +358,10 @@
           '<li>Dúvidas sobre trocas? Veja a página de <a href="trocas.html">entregas e trocas</a>.</li>' +
         "</ul>" +
       "</div>";
-    var more = (catalogo || []).filter(function (x) { return x.id !== p.id && x.categoria === p.categoria; }).slice(0, 4);
+    /* "Veja também": as próximas peças da mesma marca e tipo no catálogo (dá a volta no fim da lista) */
+    var irmas = (catalogo || []).filter(function (x) { return x.categoria === p.categoria && x.marca === p.marca; });
+    var at = irmas.map(function (x) { return x.id; }).indexOf(p.id);
+    var more = irmas.slice(at + 1).concat(irmas.slice(0, Math.max(0, at))).filter(function (x) { return x.id !== p.id; }).slice(0, 4);
     document.querySelector("[data-more]").innerHTML = more.map(card).join("");
     document.querySelector("[data-more-wrap]").hidden = !more.length;
   }
@@ -1099,10 +1155,13 @@
     topo();
     checkout();
     pdpEventos();
+    buscaEventos();
     iniciarCatalogo();
+    buscarVitrine(false);
     if (document.querySelector("[data-pdp]")) carregarPdp();
     document.addEventListener("click", function (e) {
-      if (e.target.closest("[data-cat-retry]")) { iniciarCatalogo(); return; }
+      if (e.target.closest("[data-cat-retry]")) { iniciarCatalogo(); if (V.estado === "erro") buscarVitrine(false); return; }
+      if (e.target.closest("[data-mais]")) { if (V.estado === "ok") buscarVitrine(true); return; }
       if (e.target.closest("[data-cart-open]")) { openCart(); return; }
       var a = e.target.closest("[data-add]");
       if (a) { cliqueAdd(a, a.getAttribute("data-add"), 1); return; }
@@ -1111,14 +1170,12 @@
       var r = e.target.closest("[data-remove]");
       if (r) { remove(r.getAttribute("data-remove")); var c = document.querySelector("#cart .icon-btn"); if (c) c.focus(); return; }
       var fb = e.target.closest("[data-f]");
-      if (fb) { F[fb.getAttribute("data-f")] = fb.getAttribute("data-v"); renderShop(); return; }
-      if (e.target.closest("[data-clear]")) { F = { categoria: "", linha: "", preco: "" }; renderShop(); return; }
+      if (fb) { filtrar(fb.getAttribute("data-f"), fb.getAttribute("data-v")); return; }
+      if (e.target.closest("[data-clear]")) { limparFiltros(); return; }
       var c2 = e.target.closest("[data-filter-categoria], [data-filter-linha]");
       if (c2) {
-        F = { categoria: "", linha: "", preco: "" };
-        if (c2.hasAttribute("data-filter-categoria")) F.categoria = c2.getAttribute("data-filter-categoria");
-        else F.linha = c2.getAttribute("data-filter-linha");
-        renderShop();
+        if (c2.hasAttribute("data-filter-categoria")) { V.linha = ""; V.marca = ""; V.busca = ""; var q0 = document.querySelector("[data-busca]"); if (q0) q0.value = ""; filtrar("categoria", c2.getAttribute("data-filter-categoria")); }
+        else filtrar("linha", c2.getAttribute("data-filter-linha"));
       }
     });
     window.addEventListener("storage", function (e) {
