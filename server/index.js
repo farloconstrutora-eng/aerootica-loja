@@ -2,11 +2,14 @@
 import { abrirBanco } from "./db.js";
 import { migrar } from "./migrar.js";
 import { montarApp, lerConfig } from "./app.js";
+import { segredo } from "./semente.js";
 
 const cfg = lerConfig();
 const db = await abrirBanco();
 if (db.tipo !== "pg") console.warn("[aviso] sem DATABASE_URL: usando banco em memória (PGlite). Os dados somem ao reiniciar.");
 await migrar(db);
+// token do webhook do Asaas: variável, se existir; senão um gerado e guardado no banco
+if (!cfg.asaasWebhookToken) cfg.asaasWebhookToken = await segredo(db, "asaas_webhook_token");
 
 const app = await montarApp({ db, cfg });
 await app.pagador.garantirWebhook();

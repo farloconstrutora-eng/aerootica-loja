@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { abrirBanco } from "../db.js";
 import { migrar } from "../migrar.js";
 import { montarApp, lerConfig } from "../app.js";
+import { garantirAdmin, segredo } from "../semente.js";
 
 let db, app;
 const cfg = { ...lerConfig({}), asaasWebhookToken: "token-de-teste-webhook" };
@@ -194,4 +195,24 @@ test("site: páginas de entrega/ ligadas à API; código do servidor não sai", 
     assert.equal((await app.inject({ url: u })).statusCode, 404, u);
   }
   assert.equal((await app.inject({ url: "/entrega/" })).statusCode, 302);
+});
+
+test("admin sem ADMIN_SENHA: nasce sem senha e cria a senha pelo link de primeiro acesso", async () => {
+  const antes = { e: process.env.ADMIN_EMAIL, s: process.env.ADMIN_SENHA };
+  process.env.ADMIN_EMAIL = "dona@teste.local";
+  delete process.env.ADMIN_SENHA;
+  const linhas = [];
+  await garantirAdmin(db, { log: (l) => linhas.push(l), urlPublica: "https://loja.exemplo" });
+  process.env.ADMIN_EMAIL = antes.e; process.env.ADMIN_SENHA = antes.s;
+  const link = linhas.find((l) => l.includes("PRIMEIRO ACESSO"));
+  assert.ok(link, linhas.join("\n"));
+  const token = /token=([\w-]+)/.exec(link)[1];
+  assert.equal((await req("POST", "/api/auth/login", { corpo: { email: "dona@teste.local", senha: "pendente" } })).status, 401);
+  assert.equal((await req("POST", "/api/auth/senha/redefinir", { corpo: { token, senha: "senha-da-dona-1" } })).status, 204);
+  assert.equal((await req("POST", "/api/auth/senha/redefinir", { corpo: { token, senha: "outra-senha-22" } })).status, 400);
+  const login = await req("POST", "/api/auth/login", { corpo: { email: "dona@teste.local", senha: "senha-da-dona-1" } });
+  assert.equal(login.status, 200);
+  assert.equal(login.json.papel, "admin");
+  // segredo gerado uma vez e reaproveitado
+  assert.equal(await segredo(db, "teste"), await segredo(db, "teste"));
 });

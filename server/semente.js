@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
-import { hashSenha } from "./util.js";
+import crypto from "node:crypto";
+import { hashSenha, tokenAleatorio, hashToken } from "./util.js";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -47,20 +48,47 @@ export async function semear(db, { log = console.log } = {}) {
     log(`[semente] catálogo: ${catalogo.length} produtos`);
   }
 
+  await garantirAdmin(db, { log });
+}
+
+/* Conta admin a partir de ADMIN_EMAIL. Com ADMIN_SENHA (uso local e testes), a senha vem dela.
+   Sem ADMIN_SENHA (produção), a conta nasce sem senha e o log mostra um link de primeiro acesso, de uso único,
+   para a própria pessoa criar a senha. Enquanto a senha não for criada, cada novo boot gera um link novo. */
+export async function garantirAdmin(db, { log = console.log, urlPublica = urlDoAmbiente() } = {}) {
   const email = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  if (!email) return;
   const senha = process.env.ADMIN_SENHA || "";
-  if (email && senha) {
-    const existe = await db.query("select id, papel from usuarios where email = $1", [email]);
-    if (!existe.rows.length) {
-      await db.query(
-        `insert into usuarios (id, nome, email, senha_hash, papel, email_confirmado, aceite_lgpd_em)
-         values ($1, $2, $3, $4, 'admin', true, now())`,
-        ["u_admin_" + Date.now().toString(36), process.env.ADMIN_NOME || "Administração", email, await hashSenha(senha)],
-      );
-      log(`[semente] conta admin criada para ${email}`);
-    } else if (existe.rows[0].papel !== "admin") {
-      await db.query("update usuarios set papel = 'admin' where email = $1", [email]);
-      log(`[semente] ${email} virou admin`);
-    }
+  const existe = await db.query("select id, papel, senha_hash from usuarios where email = $1", [email]);
+  let id = existe.rows[0]?.id;
+  if (!id) {
+    id = "u_admin_" + Date.now().toString(36);
+    await db.query(
+      `insert into usuarios (id, nome, email, senha_hash, papel, email_confirmado, aceite_lgpd_em)
+       values ($1, $2, $3, $4, 'admin', true, now())`,
+      [id, process.env.ADMIN_NOME || "Administração", email, senha ? await hashSenha(senha) : "pendente"],
+    );
+    log(`[admin] conta do painel criada para ${email}`);
+  } else if (existe.rows[0].papel !== "admin") {
+    await db.query("update usuarios set papel = 'admin' where id = $1", [id]);
+    log(`[admin] ${email} virou admin`);
   }
+  const { rows } = await db.query("select senha_hash from usuarios where id = $1", [id]);
+  if (rows[0].senha_hash === "pendente") {
+    const token = tokenAleatorio();
+    await db.query("insert into tokens (hash, usuario_id, tipo, expira_em) values ($1, $2, 'redefinir_senha', now() + interval '48 hours')", [hashToken(token), id]);
+    log(`[admin] PRIMEIRO ACESSO de ${email}: abra este link para criar a senha do painel (vale 48 h, uso único): ${urlPublica}/entrega/modelo-800/redefinir-senha.html?token=${token}`);
+  }
+}
+
+function urlDoAmbiente() {
+  return (process.env.URL_PUBLICA || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000")).replace(/\/$/, "");
+}
+
+/* Segredo guardado no banco; criado na primeira vez. */
+export async function segredo(db, chave) {
+  const atual = await db.query("select valor from configuracoes where chave = $1", [chave]);
+  if (atual.rows[0]) return atual.rows[0].valor;
+  const valor = crypto.randomBytes(30).toString("hex");
+  await db.query("insert into configuracoes (chave, valor) values ($1, $2) on conflict (chave) do nothing", [chave, valor]);
+  return (await db.query("select valor from configuracoes where chave = $1", [chave])).rows[0].valor;
 }
