@@ -35,13 +35,13 @@
     var o = A.promo(p);
     return o ? '<s class="prow__old"><span class="sr-only">De </span>' + money(o.de) + '</s> <span class="prow__promo"><span class="sr-only">por </span>' + money(o.por) + "</span>" : money(p.preco);
   }
-  /* espaço de imagem do painel (Nami §5): "Sem foto ainda · 4:5" */
+  /* espaço de imagem do painel (Nami §5): "Sem foto ainda", na proporção das fotos da loja (paisagem, FARLO-152) */
   function semFoto() {
-    return '<span class="ph-img" style="--ph-ratio: 4 / 5" role="img" aria-label="Espaço para imagem: este produto ainda não tem foto, 4:5"><span class="ph-img__txt">Espaço para imagem<br><small>Sem foto ainda · 4:5</small></span></span>';
+    return '<span class="ph-img" style="--ph-ratio: 1100 / 512" role="img" aria-label="Espaço para imagem: este produto ainda não tem foto, paisagem"><span class="ph-img__txt">Espaço para imagem<br><small>Sem foto ainda · paisagem</small></span></span>';
   }
   function miniatura(p) {
     var f = p.fotos && p.fotos[0];
-    return f && f.url ? '<img src="' + esc(f.url) + '" width="56" height="70" alt="" loading="lazy" decoding="async">' : semFoto();
+    return f && f.url ? '<img src="' + esc(f.url) + '" width="80" height="37" alt="" loading="lazy" decoding="async">' : semFoto();
   }
 
   /* ---------- lista ---------- */
@@ -257,7 +257,7 @@
     return '<ul class="pfotos pfotos--ed">' + l.map(function (f, i) {
       var n = i + 1;
       return '<li class="pfoto' + (i ? "" : " pfoto--capa") + '">' +
-        '<span class="pfoto__img"><img src="' + esc(f.url) + '" width="120" height="150" alt="Foto ' + n + (i ? "" : ", capa") + '">' +
+        '<span class="pfoto__img"><img src="' + esc(f.url) + '" width="1100" height="512" alt="Foto ' + n + (i ? "" : ", capa") + '">' +
           (i ? "" : '<span class="pfoto__capa" aria-hidden="true">Capa</span>') + "</span>" +
         '<span class="pfoto__b">' +
           '<button class="icon-btn pfoto__mv" type="button" data-pf-mv="-1" data-i="' + i + '" aria-label="Mover foto ' + n + ' para a esquerda"' + (i ? "" : " disabled") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>' +

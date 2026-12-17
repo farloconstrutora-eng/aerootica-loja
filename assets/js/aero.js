@@ -48,11 +48,15 @@
     var f = p && p.fotos && p.fotos[idx || 0];
     return f && f.url ? f : null;
   };
-  /* <img> da foto do produto (idx = 0 principal) ou o espaço de imagem 4:5 quando o produto não tem foto */
+  /* Foto de produto (FARLO-152): as da cliente são paisagem, 1100×512. A caixa de toda foto de produto (vitrine, página
+     do produto, carrinho, resumo e painel) tem essa proporção, e a foto fica inteira dentro dela (object-fit: contain,
+     no aero.css), sem cortar a armação. Foto de outro formato enviada pelo painel aparece inteira, com fundo neutro em volta. */
+  A.FOTO_W = 1100; A.FOTO_H = 512;
+  /* <img> da foto do produto (idx = 0 principal) ou o espaço de imagem paisagem quando o produto não tem foto */
   A.img = function (p, idx, sizes, extra) {
     var f = A.foto(p, idx);
-    if (!f) return A.ph("Foto do produto", "4:5");
-    return '<img src="' + A.esc(f.url) + '" width="800" height="1000" alt="' + A.esc(f.alt || p.nome) +
+    if (!f) return A.ph("Foto do produto", "1100:512");
+    return '<img src="' + A.esc(f.url) + '" width="' + A.FOTO_W + '" height="' + A.FOTO_H + '" alt="' + A.esc(f.alt || p.nome) +
       (idx ? ", detalhe" : "") + '" ' + (extra || 'loading="lazy" decoding="async"') + ">";
   };
 
@@ -72,7 +76,8 @@
     if (p.promocaoAte && String(p.promocaoAte).slice(0, 10) < A.hoje()) return null;
     return { de: de, por: por, off: Math.max(1, Math.round((1 - por / de) * 100)) };
   };
-  function meta(p) { return [A.cat(p), A.linha(p)].filter(Boolean).join(" · ") || "&nbsp;"; }
+  /* "Armações · Vizzano"; sem marca, a linha ("Marca própria") */
+  function meta(p) { return [A.cat(p), p.marca ? A.esc(p.marca) : A.linha(p)].filter(Boolean).join(" · ") || "&nbsp;"; }
   A.precoAtual = function (p) { var o = A.promo(p); return o ? o.por : p.preco; };
   /* Bloco de preço. onde: "card" (vitrine), "pdp" (página do produto) ou "cart" (carrinho e resumo).
      Com promoção: preço normal riscado em cima, preço promocional grande com centavos sobrescritos e o selo "36% OFF". */
@@ -225,7 +230,7 @@
   A.zoom = function (p, idx) {
     var m = document.getElementById("photo-modal"), f = A.foto(p, idx);
     if (!m || !f) return;
-    m.querySelector(".modal__img").innerHTML = '<img src="' + A.esc(f.url) + '" width="800" height="1000" alt="' + A.esc(f.alt || p.nome) + '">';
+    m.querySelector(".modal__img").innerHTML = '<img src="' + A.esc(f.url) + '" width="' + A.FOTO_W + '" height="' + A.FOTO_H + '" alt="' + A.esc(f.alt || p.nome) + '">';
     m.querySelector(".modal__panel").setAttribute("aria-label", p.nome + ", foto ampliada");
     A.openModal(m);
   };
