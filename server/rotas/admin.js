@@ -33,8 +33,10 @@ async function produtoDoBanco(db, id, q = db) {
 
 export async function rotasAdmin(api) {
   const { db, pedidos } = api;
+  // Confere pelo padrão da rota (routeOptions.url), não pelo req.url: o roteador decodifica %xx,
+  // então "/api/%61dmin/..." cai na rota do painel com um req.url que não começa com "/api/admin/".
   api.addHook("onRequest", async (req) => {
-    if (req.url.startsWith("/api/admin/")) await exigeAdmin(req);
+    if (String(req.routeOptions?.url || "").startsWith("/api/admin/")) await exigeAdmin(req);
   });
 
   /* ---------- Pedidos ---------- */

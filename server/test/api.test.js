@@ -61,6 +61,12 @@ test("painel: 401 sem sessão e 403 com conta de cliente", async () => {
   assert.equal((await req("GET", "/api/admin/pedidos", { cookie: await admin() })).status, 200);
 });
 
+test("painel: URL com letra codificada (%61 = a) não pula a checagem de admin", async () => {
+  assert.equal((await req("GET", "/api/%61dmin/pedidos")).status, 401);
+  assert.equal((await req("GET", "/api/%61dmin/clientes")).status, 401);
+  assert.equal((await req("PATCH", "/api/%61dmin/produtos/a001", { corpo: { preco: 100 } })).status, 401);
+});
+
 test("cadastro: e-mail repetido e senha curta voltam 422 com campos", async () => {
   await novoCliente();
   const rep = await req("POST", "/api/auth/cadastro", { corpo: { nome: "Outra Pessoa", email: `c${n}@teste.local`, senha: "12345678", telefone: "62999990000", nascimento: "1990-01-01", aceiteLgpd: true } });
