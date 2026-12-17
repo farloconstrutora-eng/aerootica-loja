@@ -1,6 +1,6 @@
 # Aero Ótica — contrato entre o front e o back-end
 
-Versão 1.6 — 09/12/2026 (FARLO-108: cartão recusado na página do Asaas não encerra o pedido; `estorno_falhou` na lista de notificações). Versão 1.5 — 09/12/2026 (decisões do Pedro: cartão pela página de pagamento do Asaas; estorno automático ao cancelar pedido pago, com notificação e etiqueta). Versão 1.4 — 08/12/2026 (data de nascimento obrigatória e seção 3.1: confirmação de e-mail). Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
+Versão 1.7 — 16/12/2026 (FARLO-152: catálogo real com 185 peças; `GET /produtos` ganha `marca`, `busca` e paginação opcional). Versão 1.6 — 09/12/2026 (FARLO-108: cartão recusado na página do Asaas não encerra o pedido; `estorno_falhou` na lista de notificações). Versão 1.5 — 09/12/2026 (decisões do Pedro: cartão pela página de pagamento do Asaas; estorno automático ao cancelar pedido pago, com notificação e etiqueta). Versão 1.4 — 08/12/2026 (data de nascimento obrigatória e seção 3.1: confirmação de e-mail). Versão 1.3 — 06/12/2026 (FARLO-78: campo opcional `giro` no Produto, para o giro de 360°). Versão 1.2 — 06/12/2026 (seção 6.1: como o servidor detecta Pix expirado e cartão recusado). Versão 1.1 — 06/12/2026 (FARLO-70: preço promocional, foto obrigatória e ordem das fotos). Versão 1 — 04/12/2026 (Pedro Júnior, equipe de sites). Base para a equipe do Alexandre Júnior montar o servidor no Railway.
 O front fala com o servidor só por `assets/js/api.js`. Enquanto o servidor não existe, o `api.js` responde com dados fictícios
 guardados no navegador (modo demo). Quando o servidor estiver no ar, basta apontar `AERO_API_BASE` para ele: nenhuma tela muda.
 
@@ -52,7 +52,7 @@ Itens marcados **A DECIDIR** dependem de decisão do Pedro (sócio) ou da equipe
   `fotos` vazio só acontece em produto antigo ou escondido: o front mostra o espaço de imagem.
 - `giro` (opcional): lista de URLs dos quadros do giro de 360°, na ordem, de 24 a 36 imagens WebP do mesmo tamanho
   (ex.: `["https://…/p01-giro-01.webp", …]`). Só as peças-destaque têm. Ausente, `null` ou vazio = a página do produto não mostra o giro.
-  Enquanto o servidor não manda o campo, o front gira p01, p05, p09 e p12 com quadros provisórios (`DESTAQUE_PROVISORIO` em
+  Enquanto o servidor não manda o campo, o front gira só a a001 com quadros provisórios (`DESTAQUE_PROVISORIO` em
   `modelo-800/js/fx/loja.js`). **A DECIDIR com o back-end:** como a loja envia esses quadros pelo painel (hoje não há tela para isso).
 - **Foto obrigatória:** produto com `ativo: true` precisa de pelo menos 1 foto. O servidor recusa ativar sem foto
   (`422 validacao`, `campos.fotos: "Adicione pelo menos uma foto."`) e, se a última foto for apagada, deixa o produto `ativo: false`.
@@ -134,9 +134,13 @@ A conta fica liberada na hora do cadastro; a confirmação vem depois e é exigi
 
 | Método e rota | Resposta |
 |---|---|
-| `GET /produtos?categoria=&linha=` | `{ itens: Produto[] }` (sem paginação; catálogo pequeno) |
+| `GET /produtos?categoria=&linha=&marca=&busca=&pagina=&porPagina=` | com `pagina`: `{ itens, total, pagina, porPagina }` (a vitrine usa `porPagina=12`); sem `pagina`: `{ itens: Produto[] }` com a lista inteira (o carrinho e o checkout usam assim) |
 | `GET /produtos/:id` | `Produto` · `404` |
 | `GET /frete?cep=74000000` | `{ tipo: "local" \| "correio", valor: 0 \| centavos \| null, prazoDias: 2, cidade: "Goiânia", uf: "GO" }` |
+
+- Filtros de `GET /produtos` (todos opcionais e combináveis): `categoria` (`armacoes` | `sol`), `linha` (`propria` | `grife`), `marca` (ex.: `Vizzano`, sem diferença de maiúscula e acento) e `busca`.
+- `busca`: procura no nome e na marca, sem diferença de maiúscula e acento. Se for só um número (`81`, `081`, `nº 81`), devolve a peça com esse nº no catálogo da loja (id `a081`).
+- Ordem: pelo nº da peça. Só produtos com `ativo: true`.
 
 Prazo provisório até a cliente confirmar: 2 dias úteis em Goiânia e região, 7 fora.
 
