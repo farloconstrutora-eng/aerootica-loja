@@ -5,7 +5,7 @@
   "marcaPdf": "AERO SOLAR",
   "marca": "Aero",
   "linha": "propria",
-  "categoria": "sol",
+  "categoria": "armacoes",
   "preco": 139.9
  },
  {
@@ -23,7 +23,7 @@
   "marcaPdf": "AERO SOLAR",
   "marca": "Aero",
   "linha": "propria",
-  "categoria": "sol",
+  "categoria": "armacoes",
   "preco": 139.9
  },
  {
@@ -770,7 +770,7 @@
   "marcaPdf": "MORENA ROSA",
   "marca": "Morena Rosa",
   "linha": "grife",
-  "categoria": "sol",
+  "categoria": "armacoes",
   "preco": 699.9
  },
  {
@@ -824,7 +824,7 @@
   "marcaPdf": "MORENA ROSA",
   "marca": "Morena Rosa",
   "linha": "grife",
-  "categoria": "sol",
+  "categoria": "armacoes",
   "preco": 699.9
  },
  {
@@ -833,7 +833,7 @@
   "marcaPdf": "MORENA ROSA",
   "marca": "Morena Rosa",
   "linha": "grife",
-  "categoria": "sol",
+  "categoria": "armacoes",
   "preco": 699.9
  },
  {

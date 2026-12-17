@@ -161,16 +161,11 @@
   }
 
   function semear() {
-    if (ler("versao", 0) === 7) return;
+    if (ler("versao", 0) === 8) return;
     var base = (window.AERO_PRODUTOS || []);
-    /* PROVISÓRIO [EXEMPLO] (FARLO-152): estoque inicial da demo = 1 a 3 por peça, com algumas esgotadas (o nº múltiplo de 13,
-       que inclui a a013 da Vizzano, mais a a012 da Morena Rosa). O estoque real vem da cliente. */
-    var ESGOTADAS = { a012: 1 };
-    function estoqueDemo(id) {
-      var n = +String(id).replace(/\D/g, "") || 0;
-      if (ESGOTADAS[id] || (n && n % 13 === 0)) return 0;
-      return 1 + (n * 7) % 3;
-    }
+    /* PROVISÓRIO: estoque inicial da demo. O estoque real vem da cliente. */
+    /* Pedro, 16/12: sem a quantidade real por enquanto, 1 unidade de cada armação */
+    function estoqueDemo() { return 1; }
     var est = window.AERO_ESTOQUE_INICIAL || {};
     var produtos = base.map(function (p) {
       return { id: p.id, nome: p.nome, categoria: p.categoria, linha: p.linha, marca: p.marca || null, preco: Math.round(p.preco * 100),
@@ -234,7 +229,7 @@
       if (o.pagamento.status === "estorno_falhou") notificacoes.unshift(notifEstorno(o, "estorno_falhou"));
     });
     gravar("produtos", produtos); gravar("usuarios", usuarios); gravar("pedidos", pedidos);
-    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 7);
+    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 8);
   }
   function fmt(c) { return "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function notif(o) {
