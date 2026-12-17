@@ -16,12 +16,10 @@ export async function lerCatalogo() {
   return ctx.window.AERO_PRODUTOS || [];
 }
 
-/* PROVISÓRIO [EXEMPLO]: estoque inicial 1 a 3 por peça, com algumas esgotadas (nº múltiplo de 13 e a a012),
-   igual à demo. O estoque real a Dani acerta pelo painel. */
-export function estoqueExemplo(id) {
-  const n = Number(String(id).replace(/\D/g, "")) || 0;
-  if (id === "a012" || (n && n % 13 === 0)) return 0;
-  return 1 + ((n * 7) % 3);
+/* PROVISÓRIO: estoque inicial. Decisão do Pedro (16/12, FARLO-157): sem a quantidade real por enquanto,
+   1 unidade de cada armação. O estoque real a Dani acerta pelo painel. */
+export function estoqueExemplo() {
+  return 1;
 }
 
 export async function semear(db, { log = console.log } = {}) {
@@ -39,7 +37,7 @@ export async function semear(db, { log = console.log } = {}) {
             Math.round(p.preco * 100), p.desc || "", JSON.stringify(fotos), estoque, fotos.length > 0],
         );
         if (estoque > 0) {
-          await q.query(`insert into movimentos_estoque (produto_id, ajuste, motivo) values ($1, $2, 'estoque inicial (exemplo)')`, [p.id, estoque]);
+          await q.query(`insert into movimentos_estoque (produto_id, ajuste, motivo) values ($1, $2, 'estoque inicial (1 de cada, provisório)')`, [p.id, estoque]);
         }
       }
       // a sequência segue depois do maior nº do catálogo, para produtos novos irem para o fim da vitrine

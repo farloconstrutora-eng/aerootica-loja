@@ -80,10 +80,11 @@ test("pedido reserva estoque; sem estoque volta 409 com as peças em falta", asy
   assert.equal(r.json.entrega.tipo, "local");
   assert.equal(r.json.entrega.uf, "GO");
   assert.equal(await estoque("a002"), antes - 1);
-  const falta = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a013", quantidade: 1 }], entrega: ENT } });
+  // a002 tinha 1 unidade e acabou de ser reservada: outro pedido da mesma peça volta 409
+  const falta = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a002", quantidade: 1 }], entrega: ENT } });
   assert.equal(falta.status, 409);
   assert.equal(falta.json.erro.codigo, "estoque_insuficiente");
-  assert.deepEqual(falta.json.erro.itens, [{ produtoId: "a013", disponivel: 0 }]);
+  assert.deepEqual(falta.json.erro.itens, [{ produtoId: "a002", disponivel: 0 }]);
 });
 
 test("Pix simulado confirma, cria notificação; painel avança e cancela com estorno e estoque de volta", async () => {
