@@ -206,20 +206,20 @@
   }
 
   /* ---------- vitrine com filtros, busca e "Carregar mais" (FARLO-152) ----------
-     185 peças: a vitrine pede ao AeroAPI.loja.produtos só a página que vai mostrar ({ categoria, linha, marca, busca,
+     185 peças: a vitrine pede ao AeroAPI.loja.produtos só a página que vai mostrar ({ linha, marca, busca,
      pagina, porPagina } → { itens, total }). "Carregar mais" acrescenta a próxima página embaixo.
      O catálogo inteiro (carregar(), acima) continua servindo o carrinho e o checkout. */
   var POR_PAGINA = 12;
-  var V = { categoria: "", linha: "", marca: "", busca: "", pagina: 0, total: 0, itens: [], estado: "carregando", erro: null, req: 0 };
+  var V = { linha: "", marca: "", busca: "", pagina: 0, total: 0, itens: [], estado: "carregando", erro: null, req: 0 };
   var LINHA_TXT = { propria: "da marca própria", grife: "de grife" };
-  function filtroVazio() { return !V.categoria && !V.linha && !V.marca && !V.busca; }
+  function filtroVazio() { return !V.linha && !V.marca && !V.busca; }
   /* mais = true: próxima página, embaixo das que já estão na tela */
   function buscarVitrine(mais) {
     if (!document.querySelector("[data-grid]") || !document.querySelector("[data-filters]")) return;
     var req = ++V.req, pg = mais ? V.pagina + 1 : 1;
     V.estado = mais ? "mais" : V.itens.length ? "filtrando" : "carregando";
     renderShop();
-    API.loja.produtos({ categoria: V.categoria, linha: V.linha, marca: V.marca, busca: V.busca, pagina: pg, porPagina: POR_PAGINA }).then(function (r) {
+    API.loja.produtos({ linha: V.linha, marca: V.marca, busca: V.busca, pagina: pg, porPagina: POR_PAGINA }).then(function (r) {
       if (req !== V.req) return;
       var l = (r && r.itens) || [], antes = mais ? V.itens.length : 0;
       V.itens = mais ? V.itens.concat(l) : l;
@@ -275,12 +275,12 @@
     document.querySelector("[data-mais-n]").textContent = "Mostrando " + V.itens.length + " de " + V.total + " peças";
   }
   function filtrar(k, v) {
-    if (k === "linha") { V.categoria = ""; V.marca = ""; V.busca = ""; V.linha = v; var q = document.querySelector("[data-busca]"); if (q) q.value = ""; }
+    if (k === "linha") { V.marca = ""; V.busca = ""; V.linha = v; var q = document.querySelector("[data-busca]"); if (q) q.value = ""; }
     else { V[k] = v; if (k === "marca") V.linha = ""; }
     buscarVitrine(false);
   }
   function limparFiltros() {
-    V.categoria = ""; V.linha = ""; V.marca = ""; V.busca = "";
+    V.linha = ""; V.marca = ""; V.busca = "";
     var q = document.querySelector("[data-busca]"); if (q) q.value = "";
     buscarVitrine(false);
   }
@@ -357,8 +357,8 @@
           '<li>Dúvidas sobre trocas? Veja a página de <a href="trocas.html">entregas e trocas</a>.</li>' +
         "</ul>" +
       "</div>";
-    /* "Veja também": as próximas peças da mesma marca e tipo no catálogo (dá a volta no fim da lista) */
-    var irmas = (catalogo || []).filter(function (x) { return x.categoria === p.categoria && x.marca === p.marca; });
+    /* "Veja também": as próximas peças da mesma marca no catálogo (dá a volta no fim da lista) */
+    var irmas = (catalogo || []).filter(function (x) { return x.marca === p.marca; });
     var at = irmas.map(function (x) { return x.id; }).indexOf(p.id);
     var more = irmas.slice(at + 1).concat(irmas.slice(0, Math.max(0, at))).filter(function (x) { return x.id !== p.id; }).slice(0, 4);
     document.querySelector("[data-more]").innerHTML = more.map(card).join("");
