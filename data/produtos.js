@@ -3,7 +3,7 @@
  * Nº, marca, linha, categoria, preço e foto vêm do PDF da cliente (preços como vieram).
  * PROVISÓRIO: nome, alt e descrição = textos da Nami (FARLO-151), provisórios até a cliente conferir.
  * Fotos: assets/img/produtos/aNNN.webp, 1100×512 (paisagem). url relativa à pasta do modelo (modelo-800/).
- * Campos: id (aNNN), nome, marca, categoria ("armacoes" | "sol"), linha ("propria" | "grife"), preco (em reais), desc, fotos ([{ url, alt }]).
+ * Campos: id (aNNN), nome, marca, categoria ("armacoes"), linha ("propria" | "grife"), preco (em reais), desc, fotos ([{ url, alt }]).
  * A loja e o painel do modelo-800 leem pelo AeroAPI (o modo demo semeia a partir daqui). */
 window.AERO_PRODUTOS = [
   {"id": "a001", "nome": "Armação aviador hexagonal aro preto ponte dupla", "marca": "Aero", "categoria": "armacoes", "linha": "propria", "preco": 139.9, "desc": "Hexagonal de ponte dupla, com aro preto e formato aviador.", "fotos": [{"url": "../assets/img/produtos/a001.webp", "alt": "Foto frontal: armação aviador hexagonal aro preto ponte dupla."}]},
@@ -193,5 +193,5 @@ window.AERO_PRODUTOS = [
   {"id": "a185", "nome": "Armação retangular cristal fosco hastes escuras", "marca": "Aero", "categoria": "armacoes", "linha": "propria", "preco": 139.9, "desc": "Retangular de acetato transparente fosco, com hastes escuras.", "fotos": [{"url": "../assets/img/produtos/a185.webp", "alt": "Foto frontal: armação retangular cristal fosco hastes escuras."}]}
 ];
 
-window.AERO_CATEGORIAS = { armacoes: "Armações", sol: "Óculos de sol" };
+window.AERO_CATEGORIAS = { armacoes: "Armações" };
 window.AERO_LINHAS = { propria: "Marca própria", grife: "Grife" };

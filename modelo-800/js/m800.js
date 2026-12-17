@@ -351,7 +351,6 @@
           "<h2>Sobre a peça</h2>" +
           "<p>" + A.esc(p.descricao || "") + "</p>" +
           /* A CONFIRMAR com a cliente: como a loja trabalha com receita e lentes */
-          "<p>Para usar com lentes de grau, traga a sua receita.</p>" +
         "</div>" +
         '<ul class="pdp__perks">' +
           "<li>Entrega grátis em Goiânia e região.</li>" +

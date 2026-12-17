@@ -24,9 +24,6 @@ def provisorio(p):
     if p["linha"] == "grife":
         nome = f"{marca} nº {n}"
         desc = f"Armação da grife {marca}."
-    elif p["categoria"] == "sol":
-        nome = f"Óculos de sol {marca} nº {n}"
-        desc = f"Óculos de sol {marca}, linha própria da Aero Ótica."
     else:
         nome = f"Armação {marca} nº {n}"
         desc = f"Armação {marca}, linha própria da Aero Ótica."
@@ -61,11 +58,11 @@ def main():
         " * Nº, marca, linha, categoria, preço e foto vêm do PDF da cliente (preços como vieram).\n"
         f" * PROVISÓRIO: nome, alt e descrição = {fonte}.\n"
         " * Fotos: assets/img/produtos/aNNN.webp, 1100×512 (paisagem). url relativa à pasta do modelo (modelo-800/).\n"
-        " * Campos: id (aNNN), nome, marca, categoria (\"armacoes\" | \"sol\"), linha (\"propria\" | \"grife\"), preco (em reais), desc, fotos ([{ url, alt }]).\n"
+        " * Campos: id (aNNN), nome, marca, categoria (\"armacoes\"), linha (\"propria\" | \"grife\"), preco (em reais), desc, fotos ([{ url, alt }]).\n"
         " * A loja e o painel do modelo-800 leem pelo AeroAPI (o modo demo semeia a partir daqui). */\n"
     )
     out = cab + "window.AERO_PRODUTOS = [\n" + ",\n".join(linhas) + "\n];\n\n" + \
-        'window.AERO_CATEGORIAS = { armacoes: "Armações", sol: "Óculos de sol" };\n' + \
+        'window.AERO_CATEGORIAS = { armacoes: "Armações" };\n' + \
         'window.AERO_LINHAS = { propria: "Marca própria", grife: "Grife" };\n'
     with open(os.path.join(RAIZ, "data", "produtos.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write(out)

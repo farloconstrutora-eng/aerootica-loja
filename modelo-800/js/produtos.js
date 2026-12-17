@@ -8,7 +8,7 @@
   if (!A || !API) return;
 
   var ACABANDO = 2;   /* provisório (Nami §3.4): "Acabando" = 1 ou 2 no estoque */
-  var CATS = { armacoes: "Armações", sol: "Óculos de sol" };
+  var CATS = { armacoes: "Armações" };
   var LINHAS = { propria: "Marca própria", grife: "Grife" };
   var FILTROS = [{ id: "", nome: "Todos" }, { id: "ativos", nome: "Ativos" }, { id: "inativos", nome: "Inativos" }, { id: "esgotados", nome: "Esgotados" }, { id: "acabando", nome: "Acabando" }];
   var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", edit: null, entrada: null };
@@ -207,7 +207,7 @@
             '<h2 class="ped__h" id="pf-dados-t">Sobre a peça</h2>' +
             campo("pf-nome", "Nome" + AST, "Como aparece no site.", "Informe o nome do produto.", '<input id="pf-nome" name="nome" type="text" maxlength="120" autocomplete="off" required aria-required="true" value="' + esc(p.nome) + '"' + desc("pf-nome", 1, 1) + ">") +
             '<div class="pform__2">' +
-              campo("pf-cat", "Categoria" + AST, "Armações ou Óculos de sol.", "Escolha a categoria.", '<select id="pf-cat" name="categoria" required aria-required="true"' + desc("pf-cat", 1, 1) + ">" + opt(CATS, p.categoria) + "</select>") +
+              campo("pf-cat", "Categoria" + AST, "A loja vende só armações.", "Escolha a categoria.", '<select id="pf-cat" name="categoria" required aria-required="true"' + desc("pf-cat", 1, 1) + ">" + opt(CATS, p.categoria) + "</select>") +
               campo("pf-linha", "Linha" + AST, "Marca própria ou Grife.", "Escolha a linha.", '<select id="pf-linha" name="linha" required aria-required="true"' + desc("pf-linha", 1, 1) + ">" + opt(LINHAS, p.linha) + "</select>") +
             "</div>" +
             '<div data-pf-marca' + (p.linha === "grife" ? "" : " hidden") + ">" +

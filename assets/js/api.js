@@ -542,7 +542,7 @@
         exigeAdmin(); d = d || {};
         var c = {};
         if (!d.nome) c.nome = "Informe o nome.";
-        if (["armacoes", "sol"].indexOf(d.categoria) < 0) c.categoria = "Escolha a categoria.";
+        if (["armacoes"].indexOf(d.categoria) < 0) c.categoria = "Escolha a categoria.";
         if (["propria", "grife"].indexOf(d.linha) < 0) c.linha = "Escolha a linha.";
         if (!(+d.preco > 0)) c.preco = "Informe o preço.";
         var pr = promoDe(d, Math.round(+d.preco), c);
