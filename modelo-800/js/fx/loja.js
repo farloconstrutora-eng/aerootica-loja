@@ -233,7 +233,10 @@
         if (!f || !f.url || !media) { card.__fxAng = false; return; }
         var img = new Image();
         img.className = "fx-ang"; img.alt = ""; img.setAttribute("aria-hidden", "true");
-        img.decoding = "async"; img.width = 800; img.height = 1000; img.src = f.url;
+        /* mesma caixa e mesmo tamanho da capa (foto paisagem 1100×512, inteira): nada pula na tela */
+        var A = window.AERO || {};
+        img.loading = "lazy"; img.decoding = "async";
+        img.width = A.FOTO_W || 1100; img.height = A.FOTO_H || 512; img.src = f.url;
         var a0 = media.firstElementChild; /* logo depois da foto: os selos (Promoção, Esgotado) ficam por cima */
         media.insertBefore(img, a0 ? a0.nextSibling : null);
         card.__fxAng = img;

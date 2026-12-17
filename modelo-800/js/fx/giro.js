@@ -75,8 +75,10 @@
       l.forEach(function (p, i) { var q = proj(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
       ctx.stroke();
     });
-    /* indicador de ângulo */
-    var gr = Math.round(frac * 360) % 360, rr = Math.max(14, m * 0.07), cx = ox, cy = h - rr - m * 0.16;
+    /* indicador de ângulo: embaixo no meio; em caixa larga e baixa (foto paisagem 1100×512) vai para o canto,
+       para não ficar sob a dica "Arraste para girar" */
+    var gr = Math.round(frac * 360) % 360, rr = Math.max(14, m * 0.07), largo = w > h * 1.6,
+      cx = largo ? w - rr - m * 0.1 : ox, cy = largo ? h - rr - m * 0.1 : h - rr - m * 0.16;
     ctx.lineWidth = 1.5; ctx.strokeStyle = linha;
     ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = tinta; ctx.lineWidth = 2;
