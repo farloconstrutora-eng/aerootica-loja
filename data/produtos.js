@@ -193,5 +193,5 @@ window.AERO_PRODUTOS = [
   {"id": "a185", "nome": "Armação retangular cristal fosco hastes escuras", "marca": "Aero", "categoria": "armacoes", "linha": "propria", "preco": 139.9, "desc": "Retangular de acetato transparente fosco, com hastes escuras.", "fotos": [{"url": "../assets/img/produtos/a185.webp", "alt": "Foto frontal: armação retangular cristal fosco hastes escuras."}]}
 ];
 
-window.AERO_CATEGORIAS = { armacoes: "Armações", sol: "Óculos de sol" };
+window.AERO_CATEGORIAS = { armacoes: "Armações" };
 window.AERO_LINHAS = { propria: "Marca própria", grife: "Grife" };

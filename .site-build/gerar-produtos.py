@@ -65,7 +65,7 @@ def main():
         " * A loja e o painel do modelo-800 leem pelo AeroAPI (o modo demo semeia a partir daqui). */\n"
     )
     out = cab + "window.AERO_PRODUTOS = [\n" + ",\n".join(linhas) + "\n];\n\n" + \
-        'window.AERO_CATEGORIAS = { armacoes: "Armações", sol: "Óculos de sol" };\n' + \
+        'window.AERO_CATEGORIAS = { armacoes: "Armações" };\n' + \
         'window.AERO_LINHAS = { propria: "Marca própria", grife: "Grife" };\n'
     with open(os.path.join(RAIZ, "data", "produtos.js"), "w", encoding="utf-8", newline="\n") as f:
         f.write(out)

@@ -76,8 +76,8 @@
     if (p.promocaoAte && String(p.promocaoAte).slice(0, 10) < A.hoje()) return null;
     return { de: de, por: por, off: Math.max(1, Math.round((1 - por / de) * 100)) };
   };
-  /* "Armações · Vizzano"; sem marca, a linha ("Marca própria") */
-  function meta(p) { return [A.cat(p), p.marca ? A.esc(p.marca) : A.linha(p)].filter(Boolean).join(" · ") || "&nbsp;"; }
+  /* Só a marca ("Vizzano"); sem marca, a linha ("Marca própria"). A loja só vende armação (16/12), então o tipo não aparece */
+  function meta(p) { return (p.marca ? A.esc(p.marca) : A.linha(p)) || "&nbsp;"; }
   A.precoAtual = function (p) { var o = A.promo(p); return o ? o.por : p.preco; };
   /* Bloco de preço. onde: "card" (vitrine), "pdp" (página do produto) ou "cart" (carrinho e resumo).
      Com promoção: preço normal riscado em cima, preço promocional grande com centavos sobrescritos e o selo "36% OFF". */
@@ -156,7 +156,7 @@
     var c = box.querySelector("[data-photo-count]"); if (c) c.textContent = (i + 1) + " / " + n;
     return i;
   };
-  /* Cabeça da página do produto: categoria, nome e bloco de preço */
+  /* Cabeça da página do produto: marca, nome e bloco de preço */
   A.pdpCabeca = function (p, fora, tag) {
     var esg = fora ? ' <span class="stock-tag stock-tag--inline">Esgotado</span>' : "";
     return '<p class="card__meta">' + meta(p) + "</p>" +
