@@ -244,11 +244,7 @@
     var estado = document.querySelector("[data-shop-state]");
     var maisBox = document.querySelector("[data-mais-wrap]"), maisBt = document.querySelector("[data-mais]");
     if (!estado) { estado = document.createElement("div"); estado.setAttribute("data-shop-state", ""); grid.parentNode.insertBefore(estado, grid.nextSibling); }
-    document.querySelectorAll("[data-f]").forEach(function (b) {
-      var k = b.getAttribute("data-f"), v = b.getAttribute("data-v");
-      /* veio do atalho "Grife" ou "Marca própria" (linha): nenhuma marca marcada */
-      b.setAttribute("aria-pressed", (k === "marca" && V.linha ? false : V[k] === v) ? "true" : "false");
-    });
+    pintarFiltros();
     if (V.estado === "carregando" || V.estado === "erro") {
       vazio.hidden = true; maisBox.hidden = true;
       if (V.estado === "erro") { grid.innerHTML = ""; grid.removeAttribute("aria-busy"); estado.innerHTML = caixaErro(V.erro); cont.textContent = ""; }
@@ -274,9 +270,35 @@
     maisBt.textContent = "Carregar mais " + Math.min(falta, POR_PAGINA) + (Math.min(falta, POR_PAGINA) === 1 ? " peça" : " peças");
     document.querySelector("[data-mais-n]").textContent = "Mostrando " + V.itens.length + " de " + V.total + " peças";
   }
+  /* Linha e Marca na lateral (FARLO-162). A Linha manda: cada chip de marca diz a sua linha em data-linha.
+     Com uma linha escolhida, as marcas de outra linha somem (não dão zero peças à toa) e, se sobrar só uma
+     marca (Marca própria = só Aero), o grupo Marca inteiro some. Os cards de categoria e os chips de Linha
+     mexem no mesmo V.linha, então o chip certo fica marcado nos dois caminhos. */
+  function linhaDaMarca(m) {
+    var b = m && document.querySelector('[data-f="marca"][data-v="' + m.replace(/"/g, "") + '"]');
+    return b ? b.getAttribute("data-linha") || "" : "";
+  }
+  function pintarFiltros() {
+    document.querySelectorAll("[data-f]").forEach(function (b) {
+      var k = b.getAttribute("data-f"), v = b.getAttribute("data-v"), l = b.getAttribute("data-linha");
+      b.setAttribute("aria-pressed", V[k] === v ? "true" : "false");
+      if (k === "marca" && v) b.hidden = !!(V.linha && l && l !== V.linha);
+    });
+    var grupo = document.querySelector("[data-filtro-marca]");
+    if (grupo) grupo.hidden = grupo.querySelectorAll('[data-f="marca"]:not([data-v=""]):not([hidden])').length < 2;
+    /* celular: cada grupo é uma faixa que rola de lado; o chip marcado fica à vista (sem rolar a página) */
+    document.querySelectorAll("[data-filters] .filter__opts").forEach(function (o) {
+      var b = o.querySelector('[aria-pressed="true"]');
+      if (!b || o.scrollWidth <= o.clientWidth) return;
+      var ini = b.offsetLeft - o.offsetLeft, fim = ini + b.offsetWidth;
+      if (ini < o.scrollLeft) o.scrollLeft = ini - 8;
+      else if (fim > o.scrollLeft + o.clientWidth) o.scrollLeft = fim - o.clientWidth + 8;
+    });
+  }
   function filtrar(k, v) {
-    if (k === "linha") { V.marca = ""; V.busca = ""; V.linha = v; var q = document.querySelector("[data-busca]"); if (q) q.value = ""; }
-    else { V[k] = v; if (k === "marca") V.linha = ""; }
+    V[k] = v;
+    /* trocou a linha: a marca escolhida só fica se for dessa linha. A busca fica. */
+    if (k === "linha" && v && V.marca && linhaDaMarca(V.marca) !== v) V.marca = "";
     buscarVitrine(false);
   }
   function limparFiltros() {

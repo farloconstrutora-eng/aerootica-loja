@@ -91,12 +91,14 @@
         </div>
         <div class="cats cats--2">
           <a class="cat" href="#vitrine" data-filter-linha="propria">
-            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small><span class="ph-d">Foto da categoria Marca própria · 5:4</span><span class="ph-m">Foto da categoria Marca própria · 4:5</span></small></span></span></span>
+            <!-- Foto do card: para trocar, sobrescreva assets/img/categorias/marca-propria.webp (760×950, 4:5, armação no meio) e ajuste o alt com o nome da peça (data/produtos.js). -->
+            <span class="cat__img"><img src="../assets/img/categorias/marca-propria.webp" width="760" height="950" loading="lazy" decoding="async" alt="Armação hexagonal listrada cinza e rosé"></span>
             <span class="cat__name">Marca própria</span>
             <span class="cat__line">Modelos da casa, pensados pela Aero Ótica.</span>
           </a>
           <a class="cat" href="#vitrine" data-filter-linha="grife">
-            <span class="cat__img"><span class="ph-img" style="--ph-ratio: 4 / 5" aria-hidden="true"><span class="ph-img__txt">Espaço para imagem<br><small><span class="ph-d">Foto da categoria Grife · 5:4</span><span class="ph-m">Foto da categoria Grife · 4:5</span></small></span></span></span>
+            <!-- Foto do card: para trocar, sobrescreva assets/img/categorias/grife.webp (760×950, 4:5, armação no meio) e ajuste o alt com o nome da peça (data/produtos.js). -->
+            <span class="cat__img"><img src="../assets/img/categorias/grife.webp" width="760" height="950" loading="lazy" decoding="async" alt="Morena Rosa gatinho preto"></span>
             <span class="cat__name">Grife</span>
             <span class="cat__line">Opções de marcas para quem quer mais presença.</span>
           </a>
@@ -124,12 +126,22 @@
               <p class="sr-only" id="vit-q-h">A vitrine se atualiza enquanto você digita.</p>
             </div>
             <fieldset class="filter">
+              <legend>Linha</legend>
+              <div class="filter__opts">
+                <button class="chip" type="button" aria-pressed="true" data-f="linha" data-v="">Todas</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="linha" data-v="propria">Marca própria</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="linha" data-v="grife">Grife</button>
+              </div>
+            </fieldset>
+            <!-- Marca segue a Linha: cada marca diz a sua linha em data-linha; o m800.js esconde as de outra linha
+                 e o grupo inteiro na Marca própria (só tem a Aero). -->
+            <fieldset class="filter" data-filtro-marca>
               <legend>Marca</legend>
               <div class="filter__opts">
                 <button class="chip" type="button" aria-pressed="true" data-f="marca" data-v="">Todas</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Aero">Aero</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Vizzano">Vizzano</button>
-                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Morena Rosa">Morena Rosa</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Aero" data-linha="propria">Aero</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Vizzano" data-linha="grife">Vizzano</button>
+                <button class="chip" type="button" aria-pressed="false" data-f="marca" data-v="Morena Rosa" data-linha="grife">Morena Rosa</button>
               </div>
             </fieldset>
             <div class="filter__foot">
