@@ -161,7 +161,7 @@
   }
 
   function semear() {
-    if (ler("versao", 0) === 6) return;
+    if (ler("versao", 0) === 7) return;
     var base = (window.AERO_PRODUTOS || []);
     /* PROVISÓRIO [EXEMPLO] (FARLO-152): estoque inicial da demo = 1 a 3 por peça, com algumas esgotadas (o nº múltiplo de 13,
        que inclui a a013 da Vizzano, mais a a012 da Morena Rosa). O estoque real vem da cliente. */
@@ -234,7 +234,7 @@
       if (o.pagamento.status === "estorno_falhou") notificacoes.unshift(notifEstorno(o, "estorno_falhou"));
     });
     gravar("produtos", produtos); gravar("usuarios", usuarios); gravar("pedidos", pedidos);
-    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 6);
+    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 7);
   }
   function fmt(c) { return "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function notif(o) {
