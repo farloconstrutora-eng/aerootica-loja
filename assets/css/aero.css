@@ -2000,3 +2000,59 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .asd__acts { display: grid; gap: .6rem; }
 .asd__acts .btn { min-height: 48px; font-family: inherit; }
 .asd__erro { display: grid; gap: var(--sp-4); justify-items: start; }
+
+/* ---------- FARLO-152: fotos reais das armações (paisagem 1100×512) e vitrine com 185 peças ----------
+   Toda caixa de foto de produto tem a proporção da foto da cliente e a foto fica inteira (contain), sem cortar a armação.
+   Foto de outro formato vinda do painel aparece inteira, com o fundo neutro em volta. */
+:root { --foto: 1100 / 512; }
+.card__media, .pdp__main { aspect-ratio: var(--foto); }
+.card__media img, .pdp__main img, .cart-item__img img, .summary__img img, .prow__img img, .pdp__thumb img, .pfotos img { object-fit: contain; background: var(--paper); }
+/* vitrine: uma coluna no celular (a armação fica do tamanho da tela), duas no tablet, três com a barra de filtros */
+@media (max-width: 559px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+/* página do produto: miniaturas paisagem; a do 360° (fx.css) acompanha a altura */
+.pdp__thumb { width: 96px; }
+.pdp__thumb img { width: 96px; height: 45px; }
+.pdp .pdp__thumbs .fx-thumb-360 { height: 45px; gap: .1rem; font-size: .66rem; }
+.pdp .pdp__thumbs .fx-thumb-360 svg { width: 20px; height: 20px; }
+.pdp .fx-thumbs-360 .pdp__thumb > .ph-img { width: 96px; height: 45px; }
+@media (min-width: 900px) { .pdp__gallery { grid-template-columns: 96px minmax(0, 1fr); } }
+@media (max-width: 899px) {
+  .pdp .fx-gal-360 .pdp__thumb { width: 96px; }
+  .pdp .fx-gal-360 .pdp__thumb img, .pdp .fx-thumbs-360 .pdp__thumb > .ph-img { width: 96px; height: 45px; }
+  .pdp .pdp__thumbs .fx-thumb-360 { height: 45px; }
+}
+.pprev__pdp .pdp__thumb { width: 72px; }
+.pprev__pdp .pdp__thumb img { width: 72px; height: 34px; }
+.pprev__pdp .pdp__gallery { grid-template-columns: minmax(0, 1fr); }
+/* carrinho, resumo do checkout e lista de produtos do painel */
+.cart-item { grid-template-columns: 96px 1fr auto; }
+.cart-item__img { align-self: start; }
+.cart-item__img img, .cart-item__img > .ph-img { width: 96px; height: 45px; display: block; }
+.summary__items li { grid-template-columns: 76px 1fr auto; }
+.summary__img img, .summary__img > .ph-img { width: 76px; height: 35px; display: block; }
+.prow__img, .prow__img .ph-img { width: 80px; }
+.prow__img img { width: 80px; height: 37px; }
+.prow__img .ph-img { height: 37px; aspect-ratio: auto; }
+.pfotos img { aspect-ratio: var(--foto); }
+.prow { grid-template-columns: 80px minmax(0, 1fr) auto; }
+@media (min-width: 900px) { .prow { grid-template-columns: 80px minmax(0, 1.6fr) 7.5rem 6rem auto; } }
+.pfotos-field .pfotos__ph { grid-template-columns: 120px 1fr; }
+.pfotos__ph .ph-img { aspect-ratio: var(--foto); }
+
+/* busca e "Carregar mais" da vitrine */
+.vit-busca { display: grid; gap: .45rem; }
+.vit-busca label { font: 500 .72rem/1.3 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--mute); }
+.vit-busca__box { position: relative; }
+.vit-busca__box svg { position: absolute; left: .85rem; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--mute); pointer-events: none; }
+.vit-busca input { width: 100%; min-height: 44px; padding: 0 .9rem 0 2.6rem; border: 1px solid var(--line-2); border-radius: 99px; background: var(--white); font: inherit; font-size: 1rem; color: var(--ink); }
+.vit-busca input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+.vit-busca input::-webkit-search-cancel-button { cursor: pointer; }
+/* no computador a barra de filtros não tem gap: a busca ganha a mesma divisória dos grupos */
+@media (min-width: 1024px) { .vit-busca { padding: 0 0 var(--sp-4); margin-bottom: var(--sp-4); border-bottom: 1px solid var(--line); } .vit-busca input { font-size: .95rem; } }
+/* celular e tablet: chips quebram linha em vez de rolar de lado (a última marca não fica escondida) */
+@media (max-width: 1023px) { .filter__opts { flex-wrap: wrap; overflow: visible; } }
+.vit-mais { display: grid; justify-items: center; gap: .6rem; margin-top: clamp(2rem, 4vw, 3rem); }
+.vit-mais[hidden] { display: none; }
+.vit-mais__n { margin: 0; font-size: var(--step--1); color: var(--mute); }
+.grid[aria-busy="true"] > .card:not(.card--sk) { opacity: .5; transition: opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .grid[aria-busy="true"] > .card { transition: none; } }

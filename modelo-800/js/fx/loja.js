@@ -30,7 +30,7 @@
   /* PROVISÓRIO: peça com giro de 360° enquanto o back-end não manda o campo "giro" (lista de quadros, contrato v1.3).
      Só uma: a mesma do óculos do topo, porque é a única que terá a sequência completa fotografada (FARLO-89).
      Quando o produto tiver produto.giro = ["url1", ...], vale a lista dele e esta não é usada. */
-  var DESTAQUE_PROVISORIO = ["p01"];
+  var DESTAQUE_PROVISORIO = ["a001"];
 
   /* ---------- A. rolagem suave ---------- */
   var lenis = null;
