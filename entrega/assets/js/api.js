@@ -24,9 +24,7 @@
       return r.json().catch(function () { return null; }).then(function (j) {
         if (r.ok) return j;
         var e = (j && j.erro) || {};
-        var er = new Erro(r.status, e.codigo || "erro_interno", e.mensagem || "Não deu certo. Tente de novo.", e.campos);
-        if (e.itens) er.itens = e.itens; /* 409 estoque_insuficiente: peças em falta (contrato §6) */
-        throw er;
+        throw new Erro(r.status, e.codigo || "erro_interno", e.mensagem || "Não deu certo. Tente de novo.", e.campos);
       });
     }, function () {
       throw new Erro(0, "sem_conexao", "Sem conexão com o servidor. Confira a internet e tente de novo.");

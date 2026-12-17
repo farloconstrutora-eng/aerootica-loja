@@ -1506,6 +1506,8 @@ body { line-height: 1.6; }
 .filters { gap: var(--sp-5); }
 .filter legend { margin-bottom: var(--sp-2); }
 .filter__foot { padding-top: var(--sp-3); border-top-color: var(--line); }
+/* Marca que não é da Linha escolhida (e o grupo Marca na Marca própria) some: o display:flex do chip não pode vencer o hidden */
+.filters .chip[hidden], .filters .filter[hidden] { display: none; }
 @media (min-width: 1024px) {
   .shop { grid-template-columns: 240px minmax(0, 1fr); gap: var(--sp-6); }
   .filters {
