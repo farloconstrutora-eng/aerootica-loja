@@ -1,0 +1,1667 @@
+[
+ {
+  "n": "001",
+  "foto": "assets/img/produtos/a001.webp",
+  "marcaPdf": "AERO SOLAR",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "sol",
+  "preco": 139.9
+ },
+ {
+  "n": "002",
+  "foto": "assets/img/produtos/a002.webp",
+  "marcaPdf": "ARMAÇÕES AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "003",
+  "foto": "assets/img/produtos/a003.webp",
+  "marcaPdf": "AERO SOLAR",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "sol",
+  "preco": 139.9
+ },
+ {
+  "n": "004",
+  "foto": "assets/img/produtos/a004.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "005",
+  "foto": "assets/img/produtos/a005.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "006",
+  "foto": "assets/img/produtos/a006.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "007",
+  "foto": "assets/img/produtos/a007.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 599.9
+ },
+ {
+  "n": "008",
+  "foto": "assets/img/produtos/a008.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 599.9
+ },
+ {
+  "n": "009",
+  "foto": "assets/img/produtos/a009.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 599.9
+ },
+ {
+  "n": "010",
+  "foto": "assets/img/produtos/a010.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 599.9
+ },
+ {
+  "n": "011",
+  "foto": "assets/img/produtos/a011.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "012",
+  "foto": "assets/img/produtos/a012.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 559.9
+ },
+ {
+  "n": "013",
+  "foto": "assets/img/produtos/a013.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "014",
+  "foto": "assets/img/produtos/a014.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "015",
+  "foto": "assets/img/produtos/a015.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "016",
+  "foto": "assets/img/produtos/a016.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 699.9
+ },
+ {
+  "n": "017",
+  "foto": "assets/img/produtos/a017.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "018",
+  "foto": "assets/img/produtos/a018.webp",
+  "marcaPdf": "VIZZANO",
+  "marca": "Vizzano",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 249.9
+ },
+ {
+  "n": "019",
+  "foto": "assets/img/produtos/a019.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "020",
+  "foto": "assets/img/produtos/a020.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "021",
+  "foto": "assets/img/produtos/a021.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "022",
+  "foto": "assets/img/produtos/a022.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "023",
+  "foto": "assets/img/produtos/a023.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "024",
+  "foto": "assets/img/produtos/a024.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "025",
+  "foto": "assets/img/produtos/a025.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "026",
+  "foto": "assets/img/produtos/a026.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "027",
+  "foto": "assets/img/produtos/a027.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "028",
+  "foto": "assets/img/produtos/a028.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "029",
+  "foto": "assets/img/produtos/a029.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "030",
+  "foto": "assets/img/produtos/a030.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "031",
+  "foto": "assets/img/produtos/a031.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "032",
+  "foto": "assets/img/produtos/a032.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "033",
+  "foto": "assets/img/produtos/a033.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "034",
+  "foto": "assets/img/produtos/a034.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "035",
+  "foto": "assets/img/produtos/a035.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "036",
+  "foto": "assets/img/produtos/a036.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "037",
+  "foto": "assets/img/produtos/a037.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "038",
+  "foto": "assets/img/produtos/a038.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "039",
+  "foto": "assets/img/produtos/a039.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "040",
+  "foto": "assets/img/produtos/a040.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "041",
+  "foto": "assets/img/produtos/a041.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "042",
+  "foto": "assets/img/produtos/a042.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "043",
+  "foto": "assets/img/produtos/a043.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "044",
+  "foto": "assets/img/produtos/a044.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "045",
+  "foto": "assets/img/produtos/a045.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "046",
+  "foto": "assets/img/produtos/a046.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "047",
+  "foto": "assets/img/produtos/a047.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "048",
+  "foto": "assets/img/produtos/a048.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "049",
+  "foto": "assets/img/produtos/a049.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "050",
+  "foto": "assets/img/produtos/a050.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "051",
+  "foto": "assets/img/produtos/a051.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "052",
+  "foto": "assets/img/produtos/a052.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "053",
+  "foto": "assets/img/produtos/a053.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "054",
+  "foto": "assets/img/produtos/a054.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "055",
+  "foto": "assets/img/produtos/a055.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "056",
+  "foto": "assets/img/produtos/a056.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "057",
+  "foto": "assets/img/produtos/a057.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "058",
+  "foto": "assets/img/produtos/a058.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "059",
+  "foto": "assets/img/produtos/a059.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "060",
+  "foto": "assets/img/produtos/a060.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "061",
+  "foto": "assets/img/produtos/a061.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "062",
+  "foto": "assets/img/produtos/a062.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "063",
+  "foto": "assets/img/produtos/a063.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "064",
+  "foto": "assets/img/produtos/a064.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "065",
+  "foto": "assets/img/produtos/a065.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "066",
+  "foto": "assets/img/produtos/a066.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "067",
+  "foto": "assets/img/produtos/a067.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "068",
+  "foto": "assets/img/produtos/a068.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "069",
+  "foto": "assets/img/produtos/a069.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "070",
+  "foto": "assets/img/produtos/a070.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "071",
+  "foto": "assets/img/produtos/a071.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "072",
+  "foto": "assets/img/produtos/a072.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "073",
+  "foto": "assets/img/produtos/a073.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "074",
+  "foto": "assets/img/produtos/a074.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "075",
+  "foto": "assets/img/produtos/a075.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "076",
+  "foto": "assets/img/produtos/a076.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "077",
+  "foto": "assets/img/produtos/a077.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "078",
+  "foto": "assets/img/produtos/a078.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "079",
+  "foto": "assets/img/produtos/a079.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "080",
+  "foto": "assets/img/produtos/a080.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "081",
+  "foto": "assets/img/produtos/a081.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "082",
+  "foto": "assets/img/produtos/a082.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "083",
+  "foto": "assets/img/produtos/a083.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "084",
+  "foto": "assets/img/produtos/a084.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "085",
+  "foto": "assets/img/produtos/a085.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "086",
+  "foto": "assets/img/produtos/a086.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 699.9
+ },
+ {
+  "n": "087",
+  "foto": "assets/img/produtos/a087.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "088",
+  "foto": "assets/img/produtos/a088.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "089",
+  "foto": "assets/img/produtos/a089.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "090",
+  "foto": "assets/img/produtos/a090.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "091",
+  "foto": "assets/img/produtos/a091.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "092",
+  "foto": "assets/img/produtos/a092.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 699.9
+ },
+ {
+  "n": "093",
+  "foto": "assets/img/produtos/a093.webp",
+  "marcaPdf": "MORENA ROSA",
+  "marca": "Morena Rosa",
+  "linha": "grife",
+  "categoria": "armacoes",
+  "preco": 699.9
+ },
+ {
+  "n": "094",
+  "foto": "assets/img/produtos/a094.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "095",
+  "foto": "assets/img/produtos/a095.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "096",
+  "foto": "assets/img/produtos/a096.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "097",
+  "foto": "assets/img/produtos/a097.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "098",
+  "foto": "assets/img/produtos/a098.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "099",
+  "foto": "assets/img/produtos/a099.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "100",
+  "foto": "assets/img/produtos/a100.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "101",
+  "foto": "assets/img/produtos/a101.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "102",
+  "foto": "assets/img/produtos/a102.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "103",
+  "foto": "assets/img/produtos/a103.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "104",
+  "foto": "assets/img/produtos/a104.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "105",
+  "foto": "assets/img/produtos/a105.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "106",
+  "foto": "assets/img/produtos/a106.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "107",
+  "foto": "assets/img/produtos/a107.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "108",
+  "foto": "assets/img/produtos/a108.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "109",
+  "foto": "assets/img/produtos/a109.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "110",
+  "foto": "assets/img/produtos/a110.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "111",
+  "foto": "assets/img/produtos/a111.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "112",
+  "foto": "assets/img/produtos/a112.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "113",
+  "foto": "assets/img/produtos/a113.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "114",
+  "foto": "assets/img/produtos/a114.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "115",
+  "foto": "assets/img/produtos/a115.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "116",
+  "foto": "assets/img/produtos/a116.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "117",
+  "foto": "assets/img/produtos/a117.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "118",
+  "foto": "assets/img/produtos/a118.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "119",
+  "foto": "assets/img/produtos/a119.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "120",
+  "foto": "assets/img/produtos/a120.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "121",
+  "foto": "assets/img/produtos/a121.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "122",
+  "foto": "assets/img/produtos/a122.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "123",
+  "foto": "assets/img/produtos/a123.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "124",
+  "foto": "assets/img/produtos/a124.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "125",
+  "foto": "assets/img/produtos/a125.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "126",
+  "foto": "assets/img/produtos/a126.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "127",
+  "foto": "assets/img/produtos/a127.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "128",
+  "foto": "assets/img/produtos/a128.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "129",
+  "foto": "assets/img/produtos/a129.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "130",
+  "foto": "assets/img/produtos/a130.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "131",
+  "foto": "assets/img/produtos/a131.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "132",
+  "foto": "assets/img/produtos/a132.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "133",
+  "foto": "assets/img/produtos/a133.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "134",
+  "foto": "assets/img/produtos/a134.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "135",
+  "foto": "assets/img/produtos/a135.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "136",
+  "foto": "assets/img/produtos/a136.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "137",
+  "foto": "assets/img/produtos/a137.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "138",
+  "foto": "assets/img/produtos/a138.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "139",
+  "foto": "assets/img/produtos/a139.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "140",
+  "foto": "assets/img/produtos/a140.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "141",
+  "foto": "assets/img/produtos/a141.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "142",
+  "foto": "assets/img/produtos/a142.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "143",
+  "foto": "assets/img/produtos/a143.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "144",
+  "foto": "assets/img/produtos/a144.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "145",
+  "foto": "assets/img/produtos/a145.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "146",
+  "foto": "assets/img/produtos/a146.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "147",
+  "foto": "assets/img/produtos/a147.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "148",
+  "foto": "assets/img/produtos/a148.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "149",
+  "foto": "assets/img/produtos/a149.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "150",
+  "foto": "assets/img/produtos/a150.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "151",
+  "foto": "assets/img/produtos/a151.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "152",
+  "foto": "assets/img/produtos/a152.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "153",
+  "foto": "assets/img/produtos/a153.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "154",
+  "foto": "assets/img/produtos/a154.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "155",
+  "foto": "assets/img/produtos/a155.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "156",
+  "foto": "assets/img/produtos/a156.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "157",
+  "foto": "assets/img/produtos/a157.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "158",
+  "foto": "assets/img/produtos/a158.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "159",
+  "foto": "assets/img/produtos/a159.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "160",
+  "foto": "assets/img/produtos/a160.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "161",
+  "foto": "assets/img/produtos/a161.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "162",
+  "foto": "assets/img/produtos/a162.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "163",
+  "foto": "assets/img/produtos/a163.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "164",
+  "foto": "assets/img/produtos/a164.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "165",
+  "foto": "assets/img/produtos/a165.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "166",
+  "foto": "assets/img/produtos/a166.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "167",
+  "foto": "assets/img/produtos/a167.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "168",
+  "foto": "assets/img/produtos/a168.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "169",
+  "foto": "assets/img/produtos/a169.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "170",
+  "foto": "assets/img/produtos/a170.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "171",
+  "foto": "assets/img/produtos/a171.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "172",
+  "foto": "assets/img/produtos/a172.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "173",
+  "foto": "assets/img/produtos/a173.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "174",
+  "foto": "assets/img/produtos/a174.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "175",
+  "foto": "assets/img/produtos/a175.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "176",
+  "foto": "assets/img/produtos/a176.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "177",
+  "foto": "assets/img/produtos/a177.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "178",
+  "foto": "assets/img/produtos/a178.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "179",
+  "foto": "assets/img/produtos/a179.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "180",
+  "foto": "assets/img/produtos/a180.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "181",
+  "foto": "assets/img/produtos/a181.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "182",
+  "foto": "assets/img/produtos/a182.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "183",
+  "foto": "assets/img/produtos/a183.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "184",
+  "foto": "assets/img/produtos/a184.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ },
+ {
+  "n": "185",
+  "foto": "assets/img/produtos/a185.webp",
+  "marcaPdf": "ARMAÇÃO AERO",
+  "marca": "Aero",
+  "linha": "propria",
+  "categoria": "armacoes",
+  "preco": 139.9
+ }
+]
