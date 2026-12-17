@@ -161,7 +161,7 @@
   }
 
   function semear() {
-    if (ler("versao", 0) === 8) return;
+    if (ler("versao", 0) === 9) return;
     var base = (window.AERO_PRODUTOS || []);
     /* PROVISÓRIO: estoque inicial da demo. O estoque real vem da cliente. */
     /* Pedro, 16/12: sem a quantidade real por enquanto, 1 unidade de cada armação */
@@ -229,7 +229,7 @@
       if (o.pagamento.status === "estorno_falhou") notificacoes.unshift(notifEstorno(o, "estorno_falhou"));
     });
     gravar("produtos", produtos); gravar("usuarios", usuarios); gravar("pedidos", pedidos);
-    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 8);
+    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 9);
   }
   function fmt(c) { return "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function notif(o) {
