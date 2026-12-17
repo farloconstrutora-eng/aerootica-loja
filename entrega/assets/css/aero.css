@@ -228,6 +228,8 @@ button.link { border: 0; background-color: transparent; padding: .5rem 0; cursor
 .cat__line { font-size: var(--step--1); color: var(--mute); max-width: 26ch; }
 @media (hover: hover) { .cat:hover img { transform: scale(1.04); } .cat:hover .cat__name::after { transform: translateX(4px); } }
 @media (min-width: 900px) { .cats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 2 cards (modelo-800, só armações): no computador ficam deitados, para não virarem duas colunas altas */
+@media (min-width: 900px) { .cats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cats--2 .cat__img { aspect-ratio: 5 / 4; } .cats--2 .cat__line { max-width: none; } }
 
 /* Abas / filtros */
 .tabs { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; margin-bottom: 2rem; scrollbar-width: none; }

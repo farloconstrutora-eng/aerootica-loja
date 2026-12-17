@@ -8,7 +8,8 @@
   if (!A || !API) return;
 
   var ACABANDO = 2;   /* provisório (Nami §3.4): "Acabando" = 1 ou 2 no estoque */
-  var CATS = { armacoes: "Armações", sol: "Óculos de sol" };
+  /* A loja só vende armação (Pedro, 16/12): o campo categoria some da tela e todo produto salva como "armacoes" */
+  var CATEGORIA = "armacoes";
   var LINHAS = { propria: "Marca própria", grife: "Grife" };
   var FILTROS = [{ id: "", nome: "Todos" }, { id: "ativos", nome: "Ativos" }, { id: "inativos", nome: "Inativos" }, { id: "esgotados", nome: "Esgotados" }, { id: "acabando", nome: "Acabando" }];
   var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", edit: null, entrada: null };
@@ -61,7 +62,7 @@
     return '<li class="prow prow--' + s + '" data-prow="' + esc(p.id) + '">' +
       '<span class="prow__img">' + miniatura(p) + "</span>" +
       '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + seloPromo(p) + "</p>" +
-        '<p class="prow__meta">' + esc(CATS[p.categoria] || p.categoria) + " · " + esc(LINHAS[p.linha] || p.linha) + (p.marca ? " · " + esc(p.marca) : "") + "</p></div>" +
+        '<p class="prow__meta">' + esc(LINHAS[p.linha] || p.linha) + (p.marca ? " · " + esc(p.marca) : "") + "</p></div>" +
       '<p class="prow__price"><span class="prow__k">Preço </span>' + precoLinha(p) + "</p>" +
       '<p class="prow__qty"><span class="prow__k">Estoque </span><strong>' + p.estoque + "</strong></p>" +
       '<div class="prow__acts">' +
@@ -206,10 +207,7 @@
           '<section class="ped__sec" aria-labelledby="pf-dados-t">' +
             '<h2 class="ped__h" id="pf-dados-t">Sobre a peça</h2>' +
             campo("pf-nome", "Nome" + AST, "Como aparece no site.", "Informe o nome do produto.", '<input id="pf-nome" name="nome" type="text" maxlength="120" autocomplete="off" required aria-required="true" value="' + esc(p.nome) + '"' + desc("pf-nome", 1, 1) + ">") +
-            '<div class="pform__2">' +
-              campo("pf-cat", "Categoria" + AST, "Armações ou Óculos de sol.", "Escolha a categoria.", '<select id="pf-cat" name="categoria" required aria-required="true"' + desc("pf-cat", 1, 1) + ">" + opt(CATS, p.categoria) + "</select>") +
-              campo("pf-linha", "Linha" + AST, "Marca própria ou Grife.", "Escolha a linha.", '<select id="pf-linha" name="linha" required aria-required="true"' + desc("pf-linha", 1, 1) + ">" + opt(LINHAS, p.linha) + "</select>") +
-            "</div>" +
+            campo("pf-linha", "Linha" + AST, "Marca própria ou Grife.", "Escolha a linha.", '<select id="pf-linha" name="linha" required aria-required="true"' + desc("pf-linha", 1, 1) + ">" + opt(LINHAS, p.linha) + "</select>") +
             '<div data-pf-marca' + (p.linha === "grife" ? "" : " hidden") + ">" +
               campo("pf-marca", "Marca" + AST, "Só para a linha Grife.", "Informe a marca da grife.", '<input id="pf-marca" name="marca" type="text" maxlength="60" autocomplete="off" required aria-required="true" value="' + esc(p.marca || "") + '"' + desc("pf-marca", 1, 1) + ">") +
             "</div>" +
@@ -300,7 +298,7 @@
     var f = $("[data-pform]");
     var promoTxt = f.precoPromocional.value.trim();
     return {
-      nome: f.nome.value.trim(), categoria: f.categoria.value, linha: f.linha.value,
+      nome: f.nome.value.trim(), categoria: CATEGORIA, linha: f.linha.value,
       marca: f.linha.value === "grife" ? f.marca.value.trim() : null,
       preco: centavos(f.preco.value), descricao: f.descricao.value.trim(),
       precoPromocional: promoTxt === "" ? null : centavos(promoTxt), promocaoAte: f.promocaoAte.value || null,
@@ -416,7 +414,6 @@
     var ok = true;
     ok = marca("pf-fotos", !E.fotos.length) && ok;
     ok = marca("pf-nome", !d.nome) && ok;
-    ok = marca("pf-cat", !d.categoria) && ok;
     ok = marca("pf-linha", !d.linha) && ok;
     if (d.linha === "grife") ok = marca("pf-marca", !d.marca) && ok;
     ok = marca("pf-preco", !(d.preco > 0)) && ok;
@@ -475,7 +472,7 @@
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
       btn.disabled = false; btn.textContent = "Salvar produto";
-      var mapa = { nome: "pf-nome", categoria: "pf-cat", linha: "pf-linha", marca: "pf-marca", preco: "pf-preco", estoque: "pf-est",
+      var mapa = { nome: "pf-nome", linha: "pf-linha", marca: "pf-marca", preco: "pf-preco", estoque: "pf-est",
         precoPromocional: "pf-promo", promocaoAte: "pf-ate", fotos: "pf-fotos" }, achou = false;
       Object.keys((e && e.campos) || {}).forEach(function (k) { if (mapa[k]) { marca(mapa[k], true, e.campos[k]); achou = true; } });
       if (achou) { primeiroInvalido(); return; }
@@ -539,7 +536,7 @@
       var t = e.target;
       if (t.matches("[data-pf-foto]")) { addFotos(t); return; }
       if (t.name === "linha") $("[data-pf-marca]").hidden = t.value !== "grife";
-      if (t.name === "ativo" || t.name === "categoria" || t.name === "linha" || t.name === "promocaoAte") previa();
+      if (t.name === "ativo" || t.name === "linha" || t.name === "promocaoAte") previa();
     });
     box.addEventListener("input", function (e) {
       var t = e.target;
