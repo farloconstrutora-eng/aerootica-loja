@@ -1172,11 +1172,8 @@
       var fb = e.target.closest("[data-f]");
       if (fb) { filtrar(fb.getAttribute("data-f"), fb.getAttribute("data-v")); return; }
       if (e.target.closest("[data-clear]")) { limparFiltros(); return; }
-      var c2 = e.target.closest("[data-filter-categoria], [data-filter-linha]");
-      if (c2) {
-        if (c2.hasAttribute("data-filter-categoria")) { V.linha = ""; V.marca = ""; V.busca = ""; var q0 = document.querySelector("[data-busca]"); if (q0) q0.value = ""; filtrar("categoria", c2.getAttribute("data-filter-categoria")); }
-        else filtrar("linha", c2.getAttribute("data-filter-linha"));
-      }
+      var c2 = e.target.closest("[data-filter-linha]");
+      if (c2) filtrar("linha", c2.getAttribute("data-filter-linha"));
     });
     window.addEventListener("storage", function (e) {
       if (e.key === KEY) { cart = load(); paint(); }
