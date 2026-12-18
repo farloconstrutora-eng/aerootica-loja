@@ -78,7 +78,7 @@ export async function rotasAuth(api) {
       [id, d.nome, d.email, await hashSenha(d.senha), d.telefone, d.nascimento, d.cpf ? digitos(d.cpf) : null, d.aceitaNovidades],
     );
     const token = await criarToken(db, id, "confirmar_email", 24 * 7);
-    await enviarEmail(cfg, { para: d.email, tipo: "confirmar_email", link: urlConfirmar(token), nome: d.nome });
+    enviarEmail(cfg, { para: d.email, tipo: "confirmar_email", link: urlConfirmar(token), nome: d.nome });
     await abrirSessao(req, reply, id);
     return reply.status(201).send(mapUsuario(await buscarUsuario(db, id)));
   });
@@ -107,7 +107,7 @@ export async function rotasAuth(api) {
     const { rows } = await db.query("select id, nome from usuarios where email = $1", [email]);
     if (rows[0]) {
       const token = await criarToken(db, rows[0].id, "redefinir_senha", 2);
-      await enviarEmail(cfg, { para: email, tipo: "redefinir_senha", link: urlRedefinir(token), nome: rows[0].nome });
+      enviarEmail(cfg, { para: email, tipo: "redefinir_senha", link: urlRedefinir(token), nome: rows[0].nome });
     }
     return reply.status(204).send(); // não revela se o e-mail existe
   });
@@ -141,7 +141,7 @@ export async function rotasAuth(api) {
     );
     if (rows[0].minuto >= 1 || rows[0].dia >= 6) throw falha(429, "muitas_tentativas", "Espere um minuto para pedir de novo.");
     const token = await criarToken(db, u.id, "confirmar_email", 24 * 7);
-    await enviarEmail(cfg, { para: u.email, tipo: "confirmar_email", link: urlConfirmar(token), nome: u.nome });
+    enviarEmail(cfg, { para: u.email, tipo: "confirmar_email", link: urlConfirmar(token), nome: u.nome });
     return reply.status(204).send();
   });
 
