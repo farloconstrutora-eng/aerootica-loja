@@ -1,0 +1,5 @@
+{
+  "_leia": "DADOS DE TESTE até o lançamento. No boot, o servidor cria pedidos fictícios nesta conta (uma vez por versão). Para criar de novo, suba a versão. No lançamento, apague este arquivo e zere o banco.",
+  "email": "habboemail123321@gmail.com",
+  "versao": 1
+}

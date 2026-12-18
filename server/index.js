@@ -3,6 +3,7 @@ import { abrirBanco } from "./db.js";
 import { migrar } from "./migrar.js";
 import { montarApp, lerConfig } from "./app.js";
 import { segredo } from "./semente.js";
+import { semearPedidosTeste } from "./dados-teste.js";
 
 const cfg = lerConfig();
 const db = await abrirBanco();
@@ -10,6 +11,9 @@ if (db.tipo !== "pg") console.warn("[aviso] sem DATABASE_URL: usando banco em me
 await migrar(db);
 // token do webhook do Asaas: variável, se existir; senão um gerado e guardado no banco
 if (!cfg.asaasWebhookToken) cfg.asaasWebhookToken = await segredo(db, "asaas_webhook_token");
+
+// DADOS DE TESTE até o lançamento (db/dados-teste.json). Falha aqui nunca derruba o servidor.
+await semearPedidosTeste(db, cfg).catch((e) => console.error("[dados-teste] falhou:", e.message));
 
 const app = await montarApp({ db, cfg });
 await app.pagador.garantirWebhook();
