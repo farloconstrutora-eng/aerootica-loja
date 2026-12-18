@@ -2115,3 +2115,14 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .sacola-dica.is-in { animation: sacola-dica-in .2s var(--ease); }
 @keyframes sacola-dica-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sacola-dica.is-in { animation: none; } }
+
+/* ---------- FARLO-183: página do produto com a foto centralizada no topo e as informações embaixo (computador) ----------
+   A foto (paisagem, contain) tem largura máxima para não ficar gigante em tela larga; as miniaturas e o 360° vão numa linha
+   embaixo dela; marca, nome, preço, compra, "Sobre a peça" e avisos vêm depois, numa coluna de leitura centralizada.
+   A prévia do painel (.pprev__pdp) não muda. */
+@media (min-width: 900px) {
+  .pdp:not(.pprev__pdp) { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--sp-6); }
+  .pdp:not(.pprev__pdp) .pdp__gallery { grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 920px; }
+  .pdp:not(.pprev__pdp) .pdp__thumbs { flex-direction: row; flex-wrap: wrap; justify-content: center; order: 0; }
+  .pdp:not(.pprev__pdp) .pdp__info { position: static; width: 100%; max-width: 640px; }
+}
