@@ -297,7 +297,7 @@
 
   /* ---------- telas ---------- */
   var TXT = {
-    inicio: ["Entregas", "Uma coluna por dia de entrega. Os atrasados ficam na primeira coluna. Toque no pedido para abrir."],
+    inicio: ["Entregas", "Uma coluna por dia da compra, do mais recente ao mais antigo. Pedido com prazo vencido leva o selo vermelho. Toque no pedido para abrir."],
     historico: ["Histórico", "Todos os pedidos, um por linha. Clique no título da coluna para ordenar e na linha para abrir o pedido."],
     produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
     clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
@@ -365,7 +365,7 @@
       var nAtr = abertos.filter(function (o) { return o.sit === "atrasado"; }).length;
       var nHoje = abertos.filter(function (o) { return o.sit !== "atrasado" && ymd(o.entrega.prazo) === hj; }).length;
       sumEl.innerHTML = (nAtr ? '<span class="late">' + plural(nAtr, "atrasado", "atrasados") + "</span>" : "0 atrasados") +
-        " · " + (nHoje ? '<span class="soon">' + nHoje + " para hoje</span>" : "0 para hoje") + " · " + (abertos.length - nAtr - nHoje) + " nos próximos dias";
+        " · " + (nHoje ? '<span class="soon">' + nHoje + " para hoje</span>" : "0 para hoje") + " · " + (abertos.length - nAtr - nHoje) + " a entregar depois";
     }
     var ent = aba === "inicio", busca = $("[data-search]"), b = buscaDe(f.q);
     $("[data-sit-box]").hidden = !ent;
@@ -410,26 +410,20 @@
     if (ent) kbNav();
   }
 
-  /* ---------- Entregas: quadro por dia (FARLO-88) ----------
-     Colunas: Atrasados (todos os vencidos) · Hoje · Amanhã · um dia por coluna · Enviados (quando o filtro mostra).
-     Dia sem pedido não vira coluna. O dia vem do prazo: não dá para arrastar card entre colunas. */
+  /* ---------- Entregas: quadro por dia da compra (FARLO-88; Alexandre, 18/12/2026: o dia é o da compra, não o prazo) ----------
+     Colunas: Hoje · Ontem · um dia por coluna, do mais recente ao mais antigo · Enviados (quando o filtro mostra).
+     Dia sem pedido não vira coluna. Pedido com prazo vencido fica no dia da compra, com o selo vermelho "Venceu". */
   function colunas(l) {
     var hj = hoje0(), cols = {}, ordem = [];
     function col(k, t, cls, sort) { if (!cols[k]) { cols[k] = { k: k, t: t, cls: cls, sort: sort, l: [] }; ordem.push(k); } return cols[k]; }
     l.forEach(function (o) {
-      if (o.status === "enviado") { col("~env", "Enviados", "env", "9").l.push(o); return; }
-      var d = dia0(o.entrega.prazo), dif = Math.round((d - hj) / 86400000), p = ymd(o.entrega.prazo);
-      if (dif < 0) col("!late", "Atrasados", "late", "0").l.push(o);
-      else if (dif === 0) col(p, "Hoje", "hoje", "1" + p).l.push(o);
-      else if (dif === 1) col(p, "Amanhã", "", "1" + p).l.push(o);
-      else col(p, SEM_CURTA[D(p).getDay()] + ", " + ddmm(p), "", "1" + p).l.push(o);
+      if (o.status === "enviado") { col("~env", "Enviados", "env", "~").l.push(o); return; }
+      var p = ymd(o.criadoEm), dif = Math.round((hj - dia0(o.criadoEm)) / 86400000);
+      var t = dif === 0 ? "Hoje" : dif === 1 ? "Ontem" : SEM_CURTA[D(p).getDay()] + ", " + ddmm(p);
+      col(p, t, dif === 0 ? "hoje" : "", String(99999999 - Number(p.replace(/-/g, "")))).l.push(o);
     });
     return ordem.map(function (k) { return cols[k]; }).sort(function (a, b) { return a.sort < b.sort ? -1 : 1; }).map(function (c) {
-      c.l.sort(function (a, b) {
-        var pa = a.entrega.prazo, pb = b.entrega.prazo;
-        if (c.cls === "env") return pa < pb ? 1 : pa > pb ? -1 : 0;   /* enviados: o mais recente em cima */
-        return pa < pb ? -1 : pa > pb ? 1 : (a.criadoEm < b.criadoEm ? -1 : 1);
-      });
+      c.l.sort(function (a, b) { return a.criadoEm < b.criadoEm ? 1 : -1; });   /* o mais recente em cima */
       return c;
     });
   }
@@ -449,16 +443,16 @@
       cs.map(function (c, i) {
         return '<section class="kb-col' + (c.cls ? " kb-col--" + c.cls : "") + '" data-kb-col="' + i + '" aria-labelledby="kc-' + i + '">' +
           '<header class="kb-col__head"><h3 class="kb-col__t" id="kc-' + i + '">' + esc(c.t) +
-            (c.cls === "hoje" ? ' <span class="kb-col__d">' + ddmm(c.l[0].entrega.prazo) + "</span>" : c.t === "Amanhã" ? ' <span class="kb-col__d">' + ddmm(c.l[0].entrega.prazo) + "</span>" : "") + "</h3>" +
+            (c.t === "Hoje" || c.t === "Ontem" ? ' <span class="kb-col__d">' + ddmm(c.l[0].criadoEm) + "</span>" : "") + "</h3>" +
             '<span class="kb-col__n">' + plural(c.l.length, "pedido", "pedidos") + "</span></header>" +
           '<ul class="kb-col__list">' + c.l.map(function (o) { return "<li>" + kcard(o, c, b) + "</li>"; }).join("") + "</ul></section>";
       }).join("") + "</div></div>";
   }
   function kcard(o, c, b) {
     var x = extraBusca(o, b);
-    var venc = c.cls === "late" ? '<span class="kcard__venc">Venceu ' + ddmm(o.entrega.prazo) + "</span>"
-      : c.cls === "env" ? '<span class="kcard__d">Prazo ' + ddmm(o.entrega.prazo) + "</span>" : "";
-    return '<button class="kcard' + (c.cls === "late" ? " kcard--late" : c.cls === "hoje" ? " kcard--hoje" : "") + '" type="button" data-open="' + esc(o.id) + '">' +
+    var venc = o.sit === "atrasado" ? '<span class="kcard__venc">Venceu ' + ddmm(o.entrega.prazo) + "</span>"
+      : '<span class="kcard__d">Prazo ' + ddmm(o.entrega.prazo) + "</span>";
+    return '<button class="kcard' + (o.sit === "atrasado" ? " kcard--late" : venceHoje(o) ? " kcard--hoje" : "") + '" type="button" data-open="' + esc(o.id) + '">' +
       '<span class="kcard__top"><span class="kcard__num">nº ' + hl(o.numero, b) + "</span>" + venc + "</span>" +
       '<span class="kcard__name">' + hl(o.cliente.nome, b) + "</span>" +
       '<span class="kcard__items" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span>" +
