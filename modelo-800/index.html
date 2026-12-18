@@ -152,10 +152,13 @@
           <div>
           <noscript><div class="noscript-box"><p>A vitrine precisa do JavaScript ligado. Você também pode ver os modelos pelo WhatsApp: <a href="https://wa.me/5562998472767?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20Aero%20%C3%93tica%20e%20gostaria%20de%20atendimento.">fale com a loja</a>.</p></div></noscript>
             <ul class="grid" data-grid></ul>
-            <div class="vit-mais" data-mais-wrap hidden>
-              <p class="vit-mais__n" data-mais-n aria-live="polite"></p>
-              <button class="btn btn--ghost" type="button" data-mais>Carregar mais peças</button>
-            </div>
+            <!-- Paginação (FARLO-178): o m800.js preenche e esconde quando só há uma página -->
+            <nav class="pag" aria-label="Páginas da vitrine" data-pag hidden>
+              <div class="pag__ant" data-pag-ant></div>
+              <ol class="pag__nums" data-pag-nums></ol>
+              <div class="pag__prox" data-pag-prox></div>
+              <p class="pag__info" data-pag-info aria-live="polite"></p>
+            </nav>
             <div class="empty" data-empty hidden>
               <p>Nenhuma peça com esses filtros. Tente outra combinação.</p>
               <button class="btn btn--ghost btn--sm" type="button" data-clear>Limpar filtros</button>

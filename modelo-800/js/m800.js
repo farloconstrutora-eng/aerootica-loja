@@ -205,58 +205,157 @@
     return h;
   }
 
-  /* ---------- vitrine com filtros, busca e "Carregar mais" (FARLO-152) ----------
-     185 peças: a vitrine pede ao AeroAPI.loja.produtos só a página que vai mostrar ({ linha, marca, busca,
-     pagina, porPagina } → { itens, total }). "Carregar mais" acrescenta a próxima página embaixo.
+  /* ---------- vitrine com filtros, busca e paginação (FARLO-152, paginação FARLO-178) ----------
+     185 peças: a vitrine pede ao AeroAPI.loja.produtos só a página que mostra ({ linha, marca, busca,
+     pagina, porPagina } → { itens, total }). Trocar de página SUBSTITUI as peças (não soma).
+     12 por página no computador e no tablet, 8 no celular (abaixo de 560px a grade tem 1 coluna).
+     Filtros, busca e página ficam no endereço (?linha=&marca=&busca=&pagina=): quem abre um produto e
+     volta cai na mesma página com os mesmos filtros. Página nova = pushState (o voltar do navegador
+     volta de página); filtro e busca = replaceState e voltam para a página 1.
      O catálogo inteiro (carregar(), acima) continua servindo o carrinho e o checkout. */
-  var POR_PAGINA = 12;
-  var V = { linha: "", marca: "", busca: "", pagina: 0, total: 0, itens: [], estado: "carregando", erro: null, req: 0 };
+  var mqCel = window.matchMedia ? window.matchMedia("(max-width: 559px)") : null;
+  var mqCalmo = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  function porPagina() { return mqCel && mqCel.matches ? 8 : 12; }
+  var V = { linha: "", marca: "", busca: "", pagina: 1, pp: porPagina(), total: 0, itens: [], estado: "carregando", erro: null, req: 0 };
   var LINHA_TXT = { propria: "da marca própria", grife: "de grife" };
+  var VOLTA_KEY = "aero800-vitrine"; /* endereço da vitrine, para o "Voltar à vitrine" da página do produto */
   function filtroVazio() { return !V.linha && !V.marca && !V.busca; }
-  /* mais = true: próxima página, embaixo das que já estão na tela */
-  function buscarVitrine(mais) {
+  function nPaginas() { return Math.max(1, Math.ceil(V.total / V.pp)); }
+
+  /* endereço ↔ estado */
+  function marcaValida(m) { return !!(m && document.querySelector('[data-f="marca"][data-v="' + m.replace(/"/g, "") + '"]')); }
+  function lerEndereco() {
+    var s = new URLSearchParams(location.search), l = s.get("linha") || "", m = s.get("marca") || "";
+    V.linha = LINHA_TXT[l] ? l : "";
+    V.marca = marcaValida(m) && (!V.linha || linhaDaMarca(m) === V.linha) ? m : "";
+    V.busca = (s.get("busca") || "").trim().slice(0, 80);
+    var q = document.querySelector("[data-busca]"); if (q) q.value = V.busca;
+    V.qs = location.search;
+    return Math.max(1, parseInt(s.get("pagina"), 10) || 1);
+  }
+  /* página do produto: o "Voltar à vitrine" leva para a página e os filtros de onde a pessoa veio */
+  function voltaVitrine() {
+    var a = document.querySelector('a.back-link[href="index.html#vitrine"]'), v = null;
+    try { v = sessionStorage.getItem(VOLTA_KEY); } catch (x) { /* sem armazenamento */ }
+    if (a && v && /^index\.html\?[^#]*#vitrine$/.test(v)) a.setAttribute("href", v);
+  }
+  function enderecoDe(pg) {
+    var s = new URLSearchParams(location.search);
+    ["linha", "marca", "busca", "pagina"].forEach(function (k) { s.delete(k); });
+    if (V.linha) s.set("linha", V.linha);
+    if (V.marca) s.set("marca", V.marca);
+    if (V.busca) s.set("busca", V.busca);
+    if (pg > 1) s.set("pagina", pg);
+    var qs = s.toString();
+    return { busca: qs ? "?" + qs : "", url: location.pathname + (qs ? "?" + qs : "") + location.hash };
+  }
+  function gravarEndereco(pg, empilhar) {
+    var e = enderecoDe(pg);
+    V.qs = e.busca;
+    try {
+      if (e.busca !== location.search) history[empilhar ? "pushState" : "replaceState"]({ vitrine: pg }, "", e.url);
+      if (e.busca) sessionStorage.setItem(VOLTA_KEY, "index.html" + e.busca + "#vitrine");
+      else sessionStorage.removeItem(VOLTA_KEY);
+    } catch (x) { /* file:// em alguns navegadores ou sem armazenamento: a vitrine funciona, só não guarda a página */ }
+  }
+  /* sobe até o topo da grade (com o cabeçalho fixo descontado); instantâneo com movimento reduzido */
+  function rolarParaGrade() {
+    var grid = document.querySelector("[data-grid]");
+    if (!grid) return;
+    var cab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header")) || 72;
+    var y = Math.max(0, grid.getBoundingClientRect().top + window.pageYOffset - cab - 16);
+    if (Math.abs(window.pageYOffset - y) < 4) return;
+    var calmo = mqCalmo && mqCalmo.matches;
+    if (window.FX_LENIS && !calmo) { window.FX_LENIS.scrollTo(y); return; }
+    try { window.scrollTo({ top: y, behavior: calmo ? "instant" : "smooth" }); } catch (x) { window.scrollTo(0, y); }
+  }
+
+  /* o = { pagina, empilhar (pushState), rolar (volta ao topo da grade), focar (foco na 1ª peça), endereco (false: não grava) }
+     sem pagina = página 1 (filtro, busca, limpar). */
+  function buscarVitrine(o) {
+    o = o || {};
     if (!document.querySelector("[data-grid]") || !document.querySelector("[data-filters]")) return;
-    var req = ++V.req, pg = mais ? V.pagina + 1 : 1;
-    V.estado = mais ? "mais" : V.itens.length ? "filtrando" : "carregando";
+    var req = ++V.req, pg = Math.max(1, o.pagina || 1), pp = V.pp = porPagina();
+    V.estado = !V.itens.length ? "carregando" : o.pagina ? "trocando" : "filtrando";
+    if (o.endereco !== false) gravarEndereco(pg, o.empilhar);
     renderShop();
-    API.loja.produtos({ linha: V.linha, marca: V.marca, busca: V.busca, pagina: pg, porPagina: POR_PAGINA }).then(function (r) {
+    if (o.rolar) rolarParaGrade();
+    API.loja.produtos({ linha: V.linha, marca: V.marca, busca: V.busca, pagina: pg, porPagina: pp }).then(function (r) {
       if (req !== V.req) return;
-      var l = (r && r.itens) || [], antes = mais ? V.itens.length : 0;
-      V.itens = mais ? V.itens.concat(l) : l;
-      V.pagina = pg; V.total = r && r.total != null ? r.total : V.itens.length; V.estado = "ok"; V.erro = null;
+      var l = (r && r.itens) || [], total = r && r.total != null ? r.total : l.length;
+      /* página que não existe mais (endereço antigo, estoque mudou): vai para a última */
+      if (!l.length && total && pg > 1) {
+        buscarVitrine({ pagina: Math.ceil(total / pp), rolar: o.rolar, focar: o.focar });
+        return;
+      }
+      V.itens = l; V.pagina = pg; V.total = total; V.estado = "ok"; V.erro = null;
       renderShop();
-      /* teclado: depois de "Carregar mais", o foco vai para a primeira peça nova */
-      if (mais && l.length) {
-        var novo = document.querySelectorAll("[data-grid] > .card")[antes], link = novo && novo.querySelector(".card__name a");
-        if (link) link.focus({ preventScroll: false });
+      /* teclado e leitor de tela: depois de trocar de página, o foco vai para a primeira peça */
+      if (o.focar && l.length) {
+        var link = document.querySelector("[data-grid] > .card .card__name a");
+        if (link) link.focus({ preventScroll: true });
       }
     }, function (e) {
       if (req !== V.req) return;
-      V.estado = mais ? "ok" : "erro"; V.erro = e;
-      renderShop();
-      if (mais) toast(msgErro(e));
+      V.erro = e;
+      if (V.estado === "trocando") { V.estado = "ok"; renderShop(); toast(msgErro(e)); }
+      else { V.estado = "erro"; renderShop(); }
     });
+  }
+  /* números com reticências: 1 … 4 5 [6] 7 8 … 16 (vizinhas = 2) ou 1 … 5 [6] 7 … 24 (vizinhas = 1, celular).
+     Buraco de um número só mostra o número (1 2 3, não 1 … 3). */
+  function numeros(atual, ultima, viz) {
+    var l = [], ini = Math.max(2, atual - viz), fim = Math.min(ultima - 1, atual + viz), i;
+    l.push(1);
+    if (ini === 3) l.push(2); else if (ini > 3) l.push(0);
+    for (i = ini; i <= fim; i++) l.push(i);
+    if (fim === ultima - 2) l.push(ultima - 1); else if (fim < ultima - 2) l.push(0);
+    if (ultima > 1) l.push(ultima);
+    return l;
+  }
+  function pintarPaginas() {
+    var nav = document.querySelector("[data-pag]");
+    if (!nav) return;
+    var ult = nPaginas(), pg = V.pagina;
+    nav.hidden = ult <= 1 || !V.itens.length;
+    if (nav.hidden) return;
+    function link(n, txt, cls, rotulo) {
+      return '<a class="' + cls + '" href="' + A.esc(enderecoDe(n).url) + '" data-pag-ir="' + n + '"' + (rotulo ? ' aria-label="' + rotulo + '"' : "") + ">" + txt + "</a>";
+    }
+    function seta(n, txt, cls, ok) {
+      return ok ? link(n, txt, cls) : '<span class="' + cls + '" aria-disabled="true">' + txt + "</span>";
+    }
+    var nums = numeros(pg, ult, mqCel && mqCel.matches ? 1 : 2).map(function (n) {
+      if (!n) return '<li class="pag__gap" aria-hidden="true">…</li>';
+      if (n === pg) return '<li><a class="pag__n" href="' + A.esc(enderecoDe(n).url) + '" aria-current="page" aria-label="Página ' + n + ', atual">' + n + "</a></li>";
+      return "<li>" + link(n, n, "pag__n", "Página " + n) + "</li>";
+    }).join("");
+    var de = (pg - 1) * V.pp + 1, ate = de + V.itens.length - 1;
+    nav.querySelector("[data-pag-ant]").innerHTML = seta(pg - 1, '<span aria-hidden="true">‹</span> Anterior', "pag__seta", pg > 1);
+    nav.querySelector("[data-pag-prox]").innerHTML = seta(pg + 1, 'Próxima <span aria-hidden="true">›</span>', "pag__seta", pg < ult);
+    nav.querySelector("[data-pag-nums]").innerHTML = nums;
+    nav.querySelector("[data-pag-info]").textContent = "Mostrando " + de + "–" + ate + " de " + V.total + " peças";
   }
   function renderShop() {
     var grid = document.querySelector("[data-grid]");
     if (!grid || !document.querySelector("[data-filters]")) return;
     var vazio = document.querySelector("[data-empty]"), cont = document.querySelector("[data-count]");
-    var estado = document.querySelector("[data-shop-state]");
-    var maisBox = document.querySelector("[data-mais-wrap]"), maisBt = document.querySelector("[data-mais]");
+    var estado = document.querySelector("[data-shop-state]"), nav = document.querySelector("[data-pag]");
     if (!estado) { estado = document.createElement("div"); estado.setAttribute("data-shop-state", ""); grid.parentNode.insertBefore(estado, grid.nextSibling); }
     pintarFiltros();
     if (V.estado === "carregando" || V.estado === "erro") {
-      vazio.hidden = true; maisBox.hidden = true;
+      vazio.hidden = true; nav.hidden = true;
       if (V.estado === "erro") { grid.innerHTML = ""; grid.removeAttribute("aria-busy"); estado.innerHTML = caixaErro(V.erro); cont.textContent = ""; }
-      else { grid.innerHTML = esqueleto(POR_PAGINA); grid.setAttribute("aria-busy", "true"); estado.innerHTML = ""; cont.textContent = "Carregando…"; }
+      else { grid.innerHTML = esqueleto(V.pp); grid.setAttribute("aria-busy", "true"); estado.innerHTML = ""; cont.textContent = "Carregando…"; }
       return;
     }
-    if (V.estado === "filtrando") { grid.setAttribute("aria-busy", "true"); cont.textContent = "Carregando…"; maisBox.hidden = true; return; }
-    if (V.estado === "mais") { maisBt.disabled = true; maisBt.textContent = "Carregando…"; return; }
+    /* filtro: a contagem diz "Carregando…"; troca de página: só a grade fica ocupada (a paginação continua no lugar) */
+    if (V.estado === "filtrando") { grid.setAttribute("aria-busy", "true"); cont.textContent = "Carregando…"; return; }
+    if (V.estado === "trocando") { grid.setAttribute("aria-busy", "true"); return; }
     grid.removeAttribute("aria-busy");
     estado.innerHTML = "";
     if (!V.total && filtroVazio()) {
-      grid.innerHTML = ""; vazio.hidden = true; cont.textContent = ""; maisBox.hidden = true;
+      grid.innerHTML = ""; vazio.hidden = true; cont.textContent = ""; nav.hidden = true;
       /* A CONFIRMAR com a Nami: texto da vitrine vazia */
       estado.innerHTML = '<div class="empty"><p>Nenhuma peça na vitrine agora. Fale com a gente pelo WhatsApp.</p><a class="btn btn--ghost btn--sm" href="' + A.wa("Olá! Vim pelo site da Aero Ótica e gostaria de ver os modelos.") + '" target="_blank" rel="noopener">' + A.icons.wa + "Falar no WhatsApp</a></div>";
       return;
@@ -264,11 +363,37 @@
     grid.innerHTML = V.itens.map(card).join("");
     vazio.hidden = V.itens.length > 0;
     cont.textContent = V.total + (V.total === 1 ? " peça" : " peças") + (V.linha ? " " + LINHA_TXT[V.linha] : "");
-    var falta = V.total - V.itens.length;
-    maisBox.hidden = falta <= 0;
-    maisBt.disabled = false;
-    maisBt.textContent = "Carregar mais " + Math.min(falta, POR_PAGINA) + (Math.min(falta, POR_PAGINA) === 1 ? " peça" : " peças");
-    document.querySelector("[data-mais-n]").textContent = "Mostrando " + V.itens.length + " de " + V.total + " peças";
+    pintarPaginas();
+  }
+  /* girou a tela e cruzou 560px: refaz a página com o novo tamanho, mantendo à vista a primeira peça que aparecia */
+  function trocouLargura() {
+    var pp = porPagina();
+    if (pp === V.pp) return;
+    if (V.estado !== "ok" || !V.itens.length) { V.pp = pp; if (V.estado === "ok") pintarPaginas(); return; }
+    var primeira = (V.pagina - 1) * V.pp;
+    buscarVitrine({ pagina: Math.floor(primeira / pp) + 1 });
+  }
+  function paginaEventos() {
+    var nav = document.querySelector("[data-pag]");
+    if (!nav) return;
+    nav.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-pag-ir]");
+      if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; /* nova aba: deixa o link seguir */
+      e.preventDefault();
+      var n = +a.getAttribute("data-pag-ir");
+      if (n === V.pagina && V.estado === "ok") return;
+      buscarVitrine({ pagina: n, empilhar: true, rolar: true, focar: true });
+    });
+    if (mqCel) {
+      if (mqCel.addEventListener) mqCel.addEventListener("change", trocouLargura);
+      else if (mqCel.addListener) mqCel.addListener(trocouLargura);
+    }
+    /* voltar/avançar do navegador entre páginas da vitrine */
+    window.addEventListener("popstate", function () {
+      if (location.search === V.qs) return; /* só mudou a âncora (#...): a vitrine fica como está */
+      var pg = lerEndereco();
+      buscarVitrine({ pagina: pg, endereco: false, rolar: true });
+    });
   }
   /* Linha e Marca na lateral (FARLO-162). A Linha manda: cada chip de marca diz a sua linha em data-linha.
      Com uma linha escolhida, as marcas de outra linha somem (não dão zero peças à toa) e, se sobrar só uma
@@ -299,17 +424,17 @@
     V[k] = v;
     /* trocou a linha: a marca escolhida só fica se for dessa linha. A busca fica. */
     if (k === "linha" && v && V.marca && linhaDaMarca(V.marca) !== v) V.marca = "";
-    buscarVitrine(false);
+    buscarVitrine();
   }
   function limparFiltros() {
     V.linha = ""; V.marca = ""; V.busca = "";
     var q = document.querySelector("[data-busca]"); if (q) q.value = "";
-    buscarVitrine(false);
+    buscarVitrine();
   }
   function buscaEventos() {
     var q = document.querySelector("[data-busca]"), t = 0;
     if (!q) return;
-    function vai() { clearTimeout(t); var v = q.value.trim(); if (v === V.busca) return; V.busca = v; buscarVitrine(false); }
+    function vai() { clearTimeout(t); var v = q.value.trim(); if (v === V.busca) return; V.busca = v; buscarVitrine(); }
     q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(vai, 280); });
     q.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); vai(); } });
     q.addEventListener("search", vai);
@@ -1178,11 +1303,12 @@
     pdpEventos();
     buscaEventos();
     iniciarCatalogo();
-    buscarVitrine(false);
+    paginaEventos();
+    voltaVitrine();
+    if (document.querySelector("[data-grid]")) buscarVitrine({ pagina: lerEndereco() });
     if (document.querySelector("[data-pdp]")) carregarPdp();
     document.addEventListener("click", function (e) {
-      if (e.target.closest("[data-cat-retry]")) { iniciarCatalogo(); if (V.estado === "erro") buscarVitrine(false); return; }
-      if (e.target.closest("[data-mais]")) { if (V.estado === "ok") buscarVitrine(true); return; }
+      if (e.target.closest("[data-cat-retry]")) { iniciarCatalogo(); if (V.estado === "erro") buscarVitrine({ pagina: V.pagina }); return; }
       if (e.target.closest("[data-cart-open]")) { openCart(); return; }
       var a = e.target.closest("[data-add]");
       if (a) { cliqueAdd(a, a.getAttribute("data-add"), 1); return; }
