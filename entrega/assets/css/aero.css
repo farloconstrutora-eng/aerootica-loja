@@ -2019,7 +2019,11 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .pdp .pdp__thumbs .fx-thumb-360 { height: 45px; gap: .1rem; font-size: .66rem; }
 .pdp .pdp__thumbs .fx-thumb-360 svg { width: 20px; height: 20px; }
 .pdp .fx-thumbs-360 .pdp__thumb > .ph-img { width: 96px; height: 45px; }
-@media (min-width: 900px) { .pdp__gallery { grid-template-columns: 96px minmax(0, 1fr); } }
+@media (min-width: 900px) {
+  .pdp__gallery { grid-template-columns: 96px minmax(0, 1fr); }
+  /* foto única, sem miniaturas: a foto ocupa a coluna toda (antes ficava com 96px) */
+  .pdp__gallery--uma { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 899px) {
   .pdp .fx-gal-360 .pdp__thumb { width: 96px; }
   .pdp .fx-gal-360 .pdp__thumb img, .pdp .fx-thumbs-360 .pdp__thumb > .ph-img { width: 96px; height: 45px; }
