@@ -2055,8 +2055,59 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 @media (min-width: 1024px) { .vit-busca { padding: 0 0 var(--sp-4); margin-bottom: var(--sp-4); border-bottom: 1px solid var(--line); } .vit-busca input { font-size: .95rem; } }
 /* celular e tablet: chips quebram linha em vez de rolar de lado (a última marca não fica escondida) */
 @media (max-width: 1023px) { .filter__opts { flex-wrap: wrap; overflow: visible; } }
-.vit-mais { display: grid; justify-items: center; gap: .6rem; margin-top: clamp(2rem, 4vw, 3rem); }
-.vit-mais[hidden] { display: none; }
-.vit-mais__n { margin: 0; font-size: var(--step--1); color: var(--mute); }
+/* Paginação da vitrine (FARLO-178): números discretos, o atual em tinta cheia como o chip marcado.
+   Computador e tablet: ‹ Anterior | números | Próxima › numa linha. Celular: números em cima, as setas embaixo. */
+.pag {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ant nums prox" "info info info";
+  align-items: center; gap: var(--sp-3) var(--sp-2); margin-top: clamp(2rem, 4vw, 3rem);
+  padding-top: var(--sp-5); border-top: 1px solid var(--line);
+}
+.pag[hidden] { display: none; }
+.pag__ant { grid-area: ant; }
+.pag__prox { grid-area: prox; }
+.pag__nums { grid-area: nums; list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: .25rem; }
+.pag__info { grid-area: info; margin: 0; text-align: center; font-size: var(--step--1); color: var(--mute); }
+.pag__n, .pag__seta {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+  border-radius: 99px; border: 1px solid transparent; color: var(--ink-2); text-decoration: none;
+  font-size: .9rem; font-variant-numeric: tabular-nums;
+  transition: border-color .2s var(--ease), color .2s var(--ease), background-color .2s var(--ease);
+}
+.pag__n { padding: 0 .5rem; }
+.pag__seta { gap: .4rem; padding: 0 1rem; border-color: var(--line-2); background: var(--white); }
+.pag__n:hover, a.pag__seta:hover { border-color: var(--ink); color: var(--ink); }
+.pag__n[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--white); font-weight: 500; }
+.pag__seta[aria-disabled="true"] { color: var(--mute); border-color: var(--line); opacity: .6; cursor: default; }
+.pag__n:focus-visible, .pag__seta:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pag__gap { min-width: 1.25rem; text-align: center; color: var(--mute); }
+@media (max-width: 559px) {
+  .pag { grid-template-columns: 1fr 1fr; grid-template-areas: "nums nums" "ant prox" "info info"; }
+  .pag__nums { gap: .15rem; }
+  .pag__prox { justify-self: end; }
+}
+@media (prefers-reduced-motion: reduce) { .pag__n, .pag__seta { transition: none; } }
 .grid[aria-busy="true"] > .card:not(.card--sk) { opacity: .5; transition: opacity .2s; }
 @media (prefers-reduced-motion: reduce) { .grid[aria-busy="true"] > .card { transition: none; } }
+
+/* ===== FARLO-180: caixa "abra a sacola", ancorada na sacola do cabeçalho =====
+   Posição (left, top) e ponta da setinha (--seta) vêm do m800.js. Fundo, borda e sombra dos painéis da loja. */
+.sacola-dica {
+  position: absolute; z-index: 2; width: min(19rem, calc(100vw - 16px));
+  display: grid; grid-template-columns: 1fr auto; align-items: start; gap: .5rem .25rem;
+  padding: .9rem .35rem .9rem 1.1rem;
+  background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.sacola-dica[hidden] { display: none; }
+.sacola-dica::before {
+  content: ""; position: absolute; top: -7px; left: calc(var(--seta, 50%) - 6px); width: 12px; height: 12px;
+  background: var(--white); border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  transform: rotate(45deg); border-top-left-radius: 2px;
+}
+.sacola-dica__txt { margin: 0; padding-top: .55rem; font-size: .92rem; line-height: 1.4; }
+.sacola-dica__ver { grid-column: 1; justify-self: start; min-height: 44px; }
+.site-header .sacola-dica__x { grid-column: 2; grid-row: 1; width: 44px; height: 44px; color: var(--ink); }
+.sacola-dica__x svg { width: 18px; height: 18px; }
+.sacola-dica.is-in { animation: sacola-dica-in .2s var(--ease); }
+@keyframes sacola-dica-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sacola-dica.is-in { animation: none; } }
