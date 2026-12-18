@@ -263,7 +263,7 @@
      Não cobre os botões (fica por baixo deles); o botão "Ampliar foto" continua para teclado e toque. */
   function lupa() {
     if (!temMouse()) return;
-    var ZOOM = 2.4, D = 170;
+    var ZOOM = 1.7, D = 170;
     aoDesenharPdp(function (box) {
       var main = $(".pdp__main", box);
       if (!main || main.__fxLupa) return;
