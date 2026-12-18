@@ -103,6 +103,86 @@
     rotular(b, ADD_OK);
     avisar("Item adicionado ao carrinho.");
     addAgendar(b);
+    dica(b);
+  }
+
+  /* ---------- caixa "abra a sacola" (FARLO-180) ----------
+     Toda peça que entra no carrinho mostra, logo abaixo da sacola do cabeçalho, uma caixa com a setinha
+     apontando para ela. Uma só: adicionar de novo reinicia o tempo. Some sozinha em 4,5 s (o tempo para
+     enquanto o mouse ou o foco está nela), no ×, no Esc, ao abrir o carrinho ou ao clicar fora.
+     Não pega o foco: quem usa leitor de tela já ouve o avisar(). O cabeçalho é sticky, então a sacola
+     está à vista; se a caixa cair por cima do botão usado, a página desce o necessário para soltá-lo. */
+  var DICA_MS = 4500, dicaEl = null, dicaT = null, dicaBtn = null;
+  /* A CONFIRMAR com a Nami */
+  var DICA_TXT = "Peça adicionada! Toque na sacola para ver o carrinho.";
+  function dicaSacola() { return document.querySelector(".site-header [data-cart-open]"); }
+  function dicaCriar() {
+    var h = document.querySelector(".site-header");
+    if (!h || !dicaSacola()) return null;
+    var d = document.createElement("div");
+    d.className = "sacola-dica"; d.hidden = true; d.setAttribute("data-sacola-dica", "");
+    d.innerHTML = '<p class="sacola-dica__txt"></p>' +
+      '<button class="btn btn--sm sacola-dica__ver" type="button" data-cart-open>Ver carrinho</button>' +
+      '<button class="icon-btn sacola-dica__x" type="button" aria-label="Fechar aviso" data-dica-x>' + A.icons.close + "</button>";
+    h.appendChild(d);
+    d.addEventListener("mouseenter", function () { clearTimeout(dicaT); });
+    d.addEventListener("mouseleave", function () { if (!d.contains(document.activeElement)) dicaTempo(); });
+    d.addEventListener("focusin", function () { clearTimeout(dicaT); });
+    d.addEventListener("focusout", function (e) { if (!d.contains(e.relatedTarget) && !d.matches(":hover")) dicaTempo(); });
+    d.addEventListener("click", function (e) { if (e.target.closest("[data-dica-x]")) dicaFechar(true); });
+    document.addEventListener("pointerdown", function (e) {
+      if (d.hidden || d.contains(e.target)) return;
+      if (e.target.closest("[data-add], [data-pdp-add], [data-cart-open]")) return; /* adicionar reinicia; a sacola abre o carrinho */
+      dicaFechar(false);
+    }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !d.hidden) dicaFechar(true); });
+    window.addEventListener("resize", function () { if (!d.hidden) dicaPor(); });
+    return d;
+  }
+  /* setinha no centro do ícone; caixa sem sair da tela (8px de folga) */
+  function dicaPor() {
+    var h = document.querySelector(".site-header"), s = dicaSacola(), d = dicaEl;
+    if (!h || !s || !d) return;
+    var hr = h.getBoundingClientRect(), sr = s.getBoundingClientRect();
+    var cx = sr.left + sr.width / 2 - hr.left, w = d.offsetWidth, larg = h.clientWidth;
+    var left = Math.max(8, Math.min(cx - w + 30, larg - 8 - w));
+    d.style.left = left + "px";
+    d.style.top = (sr.bottom - hr.top + 10) + "px";
+    d.style.setProperty("--seta", Math.max(18, Math.min(cx - left, w - 18)) + "px");
+  }
+  function dicaTempo() { clearTimeout(dicaT); dicaT = setTimeout(function () { dicaFechar(false); }, DICA_MS); }
+  function dica(b) {
+    if (!dicaEl) dicaEl = dicaCriar();
+    var d = dicaEl;
+    if (!d) return;
+    dicaBtn = b;
+    var nova = d.hidden;
+    d.querySelector(".sacola-dica__txt").textContent = DICA_TXT;
+    d.hidden = false;
+    if (nova) { d.classList.remove("is-in"); void d.offsetWidth; d.classList.add("is-in"); }
+    dicaPor();
+    dicaSoltar(b);
+    dicaTempo();
+  }
+  /* se a caixa tampa o botão que a pessoa acabou de usar, desce a página até ele aparecer inteiro */
+  function dicaSoltar(b) {
+    if (!b || !b.getBoundingClientRect) return;
+    var br = b.getBoundingClientRect(), dr = dicaEl.getBoundingClientRect();
+    var cobre = br.top < dr.bottom && br.bottom > dr.top && br.left < dr.right && br.right > dr.left;
+    if (cobre) window.scrollBy({ top: -(dr.bottom - br.top + 12), behavior: "instant" });
+  }
+  /* volta o foco ao botão só se ele estava dentro da caixa (× ou Esc com o foco nela) */
+  function dicaFechar(devolver) {
+    var d = dicaEl;
+    clearTimeout(dicaT);
+    if (!d || d.hidden) return;
+    var dentro = d.contains(document.activeElement);
+    d.hidden = true;
+    d.classList.remove("is-in");
+    if (devolver && dentro) {
+      var alvo = dicaBtn && dicaBtn.isConnected ? dicaBtn : dicaSacola();
+      if (alvo) alvo.focus();
+    }
   }
   function addAgendar(b) {
     clearTimeout(b.__addT);
@@ -192,6 +272,7 @@
     if (!d) return;
     var t = document.querySelector("[data-toast]");
     if (t) t.hidden = true;
+    dicaFechar(false);
     A.openModal(d);
   }
 

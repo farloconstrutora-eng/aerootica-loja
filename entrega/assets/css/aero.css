@@ -2088,3 +2088,26 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 @media (prefers-reduced-motion: reduce) { .pag__n, .pag__seta { transition: none; } }
 .grid[aria-busy="true"] > .card:not(.card--sk) { opacity: .5; transition: opacity .2s; }
 @media (prefers-reduced-motion: reduce) { .grid[aria-busy="true"] > .card { transition: none; } }
+
+/* ===== FARLO-180: caixa "abra a sacola", ancorada na sacola do cabeçalho =====
+   Posição (left, top) e ponta da setinha (--seta) vêm do m800.js. Fundo, borda e sombra dos painéis da loja. */
+.sacola-dica {
+  position: absolute; z-index: 2; width: min(19rem, calc(100vw - 16px));
+  display: grid; grid-template-columns: 1fr auto; align-items: start; gap: .5rem .25rem;
+  padding: .9rem .35rem .9rem 1.1rem;
+  background: var(--white); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.sacola-dica[hidden] { display: none; }
+.sacola-dica::before {
+  content: ""; position: absolute; top: -7px; left: calc(var(--seta, 50%) - 6px); width: 12px; height: 12px;
+  background: var(--white); border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  transform: rotate(45deg); border-top-left-radius: 2px;
+}
+.sacola-dica__txt { margin: 0; padding-top: .55rem; font-size: .92rem; line-height: 1.4; }
+.sacola-dica__ver { grid-column: 1; justify-self: start; min-height: 44px; }
+.site-header .sacola-dica__x { grid-column: 2; grid-row: 1; width: 44px; height: 44px; color: var(--ink); }
+.sacola-dica__x svg { width: 18px; height: 18px; }
+.sacola-dica.is-in { animation: sacola-dica-in .2s var(--ease); }
+@keyframes sacola-dica-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sacola-dica.is-in { animation: none; } }
