@@ -118,9 +118,12 @@
       }
       return -1;
     }
+    /* data-fit="contain" (ou o.fit): a imagem inteira, sobre o fundo do site (renders da FARLO-184 em caixa de outro formato) */
+    var conter = (o.fit || el.getAttribute("data-fit")) === "contain";
     function capa(img) {
-      /* object-fit: cover dentro do canvas */
-      var iw = img.naturalWidth, ih = img.naturalHeight, k = Math.max(w / iw, h / ih), dw = iw * k, dh = ih * k;
+      /* object-fit: cover dentro do canvas (ou contain, com conter) */
+      var iw = img.naturalWidth, ih = img.naturalHeight, k = (conter ? Math.min : Math.max)(w / iw, h / ih), dw = iw * k, dh = ih * k;
+      if (conter) { ctx.fillStyle = cor("--paper", "#f5f5f4"); ctx.fillRect(0, 0, w, h); }
       ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
     }
     function pintar() {

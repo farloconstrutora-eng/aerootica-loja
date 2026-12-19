@@ -31,6 +31,9 @@
      Só uma: a mesma do óculos do topo, porque é a única que terá a sequência completa fotografada (FARLO-89).
      Quando o produto tiver produto.giro = ["url1", ...], vale a lista dele e esta não é usada. */
   var DESTAQUE_PROVISORIO = ["a001"];
+  /* renders do modelo 3D da a001 (FARLO-184): giro-00 é a frente, de 10 em 10 graus */
+  var GIRO_A001 = [];
+  for (var gi = 0; gi < 36; gi++) GIRO_A001.push("../assets/img/giro/a001/giro-" + (gi < 10 ? "0" : "") + gi + ".webp");
 
   /* ---------- A. rolagem suave ---------- */
   var lenis = null;
@@ -364,6 +367,7 @@
     API.loja.produto(id).then(function (p) {
       var quadros = (p && Array.isArray(p.giro) && p.giro.length) ? p.giro : null;
       if (!quadros && DESTAQUE_PROVISORIO.indexOf(id) < 0) return;
+      if (!quadros && id === "a001") quadros = GIRO_A001;
       aoDesenharPdp(function (b) { montar(b, quadros || []); });
     }, function () { /* sem produto: sem giro */ });
 
