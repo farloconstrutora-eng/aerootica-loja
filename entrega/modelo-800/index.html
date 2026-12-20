@@ -366,11 +366,14 @@
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/aero.js"></script>
   <script src="js/m800.js"></script>
+  <!-- modelo 3D do topo (FARLO-189): three.js r170 local, carregado só quando o palco aparece (js/fx/modelo3d.js) -->
+  <script type="importmap">{"imports": {"three": "./js/fx/vendor/three/three.module.min.js", "three/addons/": "./js/fx/vendor/three/addons/"}}</script>
   <script src="js/fx/fx.js"></script>
   <script src="js/fx/vendor/gsap.min.js" defer></script>
   <script src="js/fx/vendor/ScrollTrigger.min.js" defer></script>
   <script src="js/fx/vendor/lenis.min.js" defer></script>
   <script src="js/fx/giro.js" defer></script>
   <script src="js/fx/loja.js" defer></script>
+  <script src="js/fx/modelo3d.js" defer></script>
 </body>
 </html>
