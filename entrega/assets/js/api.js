@@ -542,7 +542,7 @@
         exigeAdmin(); d = d || {};
         var c = {};
         if (!d.nome) c.nome = "Informe o nome.";
-        if (["armacoes"].indexOf(d.categoria) < 0) c.categoria = "Escolha a categoria.";
+        if (["armacoes", "sol"].indexOf(d.categoria) < 0) c.categoria = "Escolha o tipo.";
         if (["propria", "grife"].indexOf(d.linha) < 0) c.linha = "Escolha a linha.";
         if (!(+d.preco > 0)) c.preco = "Informe o preço.";
         var pr = promoDe(d, Math.round(+d.preco), c);
@@ -559,6 +559,7 @@
         var p = acha("produtos", id, "Produto não encontrado.");
         var c = {}, preco = d.preco !== undefined ? Math.round(+d.preco) : p.preco;
         if (!(preco > 0)) c.preco = "Informe o preço.";
+        if (d.categoria !== undefined && ["armacoes", "sol"].indexOf(d.categoria) < 0) c.categoria = "Escolha o tipo.";
         var pr = promoDe(d, preco, c);
         if (d.precoPromocional === undefined && p.precoPromocional && p.precoPromocional >= preco) c.precoPromocional = "O preço promocional precisa ser maior que zero e menor que o preço normal.";
         if (d.ativo === true && !p.fotos.length) c.fotos = "Adicione pelo menos uma foto.";

@@ -12,7 +12,7 @@ const centavos = z.coerce.number().int("Use centavos (número inteiro).").positi
 
 const camposProduto = {
   nome: z.string().trim().min(1, "Informe o nome.").max(160),
-  categoria: z.enum(["armacoes", "sol"], { error: "Escolha a categoria." }),
+  categoria: z.enum(["armacoes", "sol"], { error: "Escolha o tipo." }),
   linha: z.enum(["propria", "grife"], { error: "Escolha a linha." }),
   marca: z.string().trim().max(80).nullable().optional().transform((s) => s || null),
   preco: centavos,

@@ -194,6 +194,29 @@ test("painel: produto novo nasce escondido, não ativa sem foto, estoque ajusta 
   assert.equal((await db.query("select 1 from produtos where id = $1", [p.json.id])).rows.length, 0);
 });
 
+test("tipo da peça (FARLO-198): obrigatório no painel; a loja filtra óculos de grau (armacoes) e de sol", async () => {
+  const adm = await admin();
+  const sem = await req("POST", "/api/admin/produtos", { cookie: adm, corpo: { nome: "Sem tipo", linha: "propria", preco: 9990, ativo: false } });
+  assert.equal(sem.status, 422);
+  assert.equal(sem.json.erro.campos.categoria, "Escolha o tipo.");
+  const p = await req("POST", "/api/admin/produtos", { cookie: adm, corpo: { nome: "Sol Teste", categoria: "sol", linha: "grife", marca: "Vizzano", preco: 19990, ativo: false, estoque: 3 } });
+  assert.equal(p.status, 201, JSON.stringify(p.json));
+  assert.equal(p.json.categoria, "sol");
+  await db.query(`update produtos set fotos = $2::jsonb, ativo = true where id = $1`, [p.json.id, JSON.stringify([{ url: "/x.webp", alt: "Sol Teste" }])]);
+  const ids = async (q) => (await req("GET", `/api/produtos?${q}`)).json.itens.map((x) => x.id);
+  const sol = await req("GET", "/api/produtos?categoria=sol&pagina=1&porPagina=12");
+  assert.equal(sol.json.total, 1);
+  assert.equal(sol.json.itens[0].id, p.json.id);
+  assert.ok(!(await ids("categoria=armacoes")).includes(p.json.id));
+  assert.ok((await ids("")).includes(p.json.id));
+  const grau = await req("PATCH", `/api/admin/produtos/${p.json.id}`, { cookie: adm, corpo: { categoria: "armacoes" } });
+  assert.equal(grau.status, 200, JSON.stringify(grau.json));
+  assert.ok((await ids("categoria=armacoes")).includes(p.json.id));
+  assert.equal((await req("GET", "/api/produtos?categoria=sol&pagina=1")).json.total, 0);
+  assert.equal((await req("PATCH", `/api/admin/produtos/${p.json.id}`, { cookie: adm, corpo: { categoria: "lente" } })).status, 422);
+  assert.equal((await req("DELETE", `/api/admin/produtos/${p.json.id}`, { cookie: adm })).status, 204);
+});
+
 test("site: páginas de entrega/ ligadas à API; código do servidor não sai", async () => {
   const pag = await app.inject({ url: "/entrega/modelo-800/painel.html" });
   assert.equal(pag.statusCode, 200);
