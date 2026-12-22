@@ -198,17 +198,21 @@
   function itensTxt(o) { return o.itens.map(function (i) { return i.quantidade + "x " + i.nome; }).join(", "); }
   /* FARLO-199: miniatura da armação (1ª foto do produto, que o servidor manda em item.foto). Sem foto, ou produto
      apagado, fica um espaço neutro do mesmo tamanho; foto que não carrega vira esse espaço (ver o "error" no init). */
+  /* grande = pedido aberto: o nome está escrito ao lado, então a foto é decorativa (alt vazio, espaço vazio fora do leitor) */
   function mini(i, grande) {
     var c = "mini" + (grande ? " mini--g" : "");
     return i.foto
-      ? '<img class="' + c + '" src="' + esc(i.foto) + '" width="' + (grande ? 88 : 48) + '" height="' + (grande ? 41 : 22) + '" alt="' + esc(i.nome) + '" loading="lazy" decoding="async">'
+      ? '<img class="' + c + '" src="' + esc(i.foto) + '" width="' + (grande ? 88 : 48) + '" height="' + (grande ? 41 : 22) + '" alt="' + (grande ? "" : esc(i.nome)) + '" loading="lazy" decoding="async">'
+      : grande ? '<span class="' + c + ' mini--vazio" aria-hidden="true"></span>'
       : '<span class="' + c + ' mini--vazio" role="img" aria-label="' + esc(i.nome) + ', sem foto"></span>';
   }
-  /* nas listas: até 3 miniaturas e "+N"; o nome dos itens já está escrito ao lado, então a faixa fica fora do leitor de tela */
-  function minis(o) {
-    var l = o.itens || [], resto = l.length - 3;
+  /* nas listas: até `max` miniaturas (3; 1 no Histórico, de coluna estreita) e "+N" */
+  function minis(o, max) {
+    var l = o.itens || [];
+    max = max || 3;
+    var resto = l.length - max;
     if (!l.length) return "";
-    return '<span class="minis" aria-hidden="true">' + l.slice(0, 3).map(function (i) { return mini(i); }).join("") +
+    return '<span class="minis" aria-hidden="true">' + l.slice(0, max).map(function (i) { return mini(i); }).join("") +
       (resto > 0 ? '<span class="minis__mais">+' + resto + "</span>" : "") + "</span>";
   }
   function endereco(o) {
@@ -544,7 +548,7 @@
           '<span class="hrow__data">' + ddmm(o.criadoEm) + '<span class="hrow__h">, ' + hora(o.criadoEm) + "</span></span>" +
           '<span class="hrow__num">nº ' + hl(o.numero, b) + "</span>" +
           '<span class="hrow__cli"><span class="hrow__nome">' + hl(o.cliente.nome, b) + "</span>" + (x ? '<span class="hrow__hit">' + x + "</span>" : "") + "</span>" +
-          '<span class="hrow__itens">' + minis(o) + '<span class="hrow__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
+          '<span class="hrow__itens">' + minis(o, 1) + '<span class="hrow__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
           '<span class="hrow__total">' + totalTxt(o) + "</span>" +
           '<span class="hrow__pag">' + pg + "</span>" +
           '<span class="hrow__st">' + chip(o.status) + estTag(o) + "</span>" +
@@ -939,8 +943,8 @@
       if (!im || im.tagName !== "IMG" || !im.classList.contains("mini")) return;
       var s = document.createElement("span");
       s.className = im.className + " mini--vazio";
-      s.setAttribute("role", "img");
-      s.setAttribute("aria-label", (im.getAttribute("alt") || "Produto") + ", sem foto");
+      if (im.getAttribute("alt")) { s.setAttribute("role", "img"); s.setAttribute("aria-label", im.getAttribute("alt") + ", sem foto"); }
+      else s.setAttribute("aria-hidden", "true");
       im.replaceWith(s);
     }, true);
   });

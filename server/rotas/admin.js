@@ -32,13 +32,20 @@ async function produtoDoBanco(db, id, q = db) {
 }
 
 /* Foto da armação nos itens do pedido (só no painel): a primeira foto do produto, ou null quando ele
-   não tem foto ou não existe mais. O pedido guarda só produtoId e nome, então a foto vem do cadastro atual. */
+   não tem foto ou não existe mais. O pedido guarda só produtoId e nome, então a foto vem do cadastro atual.
+   Nunca lança erro: no PATCH o pedido já foi gravado (e talvez estornado) antes daqui, então uma falha na
+   consulta das fotos não pode virar erro na tela. Se falhar, todos os itens saem com foto null. */
 export async function comFotos(db, lista) {
   const ids = [...new Set(lista.flatMap((o) => o.itens.map((i) => i.produtoId)).filter(Boolean))];
   const fotos = new Map();
   if (ids.length) {
-    const { rows } = await db.query("select id, fotos->0->>'url' as url from produtos where id = any($1)", [ids]);
-    for (const r of rows) if (r.url) fotos.set(r.id, r.url);
+    try {
+      const { rows } = await db.query("select id, fotos->0->>'url' as url from produtos where id = any($1)", [ids]);
+      for (const r of rows) if (r.url) fotos.set(r.id, r.url);
+    } catch (e) {
+      fotos.clear();
+      console.error("[painel] fotos dos itens do pedido:", e.message);
+    }
   }
   for (const o of lista) o.itens = o.itens.map((i) => ({ ...i, foto: fotos.get(i.produtoId) || null }));
   return lista;
