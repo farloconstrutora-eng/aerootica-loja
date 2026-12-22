@@ -223,3 +223,28 @@ test("admin sem ADMIN_SENHA: nasce sem senha e cria a senha pelo link de primeir
   // segredo gerado uma vez e reaproveitado
   assert.equal(await segredo(db, "teste"), await segredo(db, "teste"));
 });
+
+test("painel: itens do pedido trazem a primeira foto do produto; sem foto ou apagado vem null", async () => {
+  // reaproveita a conta do 1º teste: cadastro novo esbarra no limite de tentativas
+  const lg = await req("POST", "/api/auth/login", { corpo: { email: "c1@teste.local", senha: "senha-cliente-1" } });
+  assert.equal(lg.status, 200, JSON.stringify(lg.json));
+  const c = cookieDe(lg.res);
+  const r = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a150", quantidade: 1 }, { produtoId: "a151", quantidade: 1 }], entrega: ENT } });
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+  assert.equal(r.json.itens[0].foto, undefined); // só o painel recebe a foto
+  const capa = (await db.query("select fotos->0->>'url' as u from produtos where id = 'a150'")).rows[0].u;
+  assert.ok(capa);
+  await db.query("update produtos set fotos = '[]'::jsonb where id = 'a151'");
+  const adm = await admin();
+  const um = await req("GET", `/api/admin/pedidos/${r.json.id}`, { cookie: adm });
+  assert.deepEqual(um.json.itens.map((i) => [i.produtoId, i.foto]), [["a150", capa], ["a151", null]]);
+  const lista = await req("GET", `/api/admin/pedidos?busca=${r.json.numero}`, { cookie: adm });
+  assert.equal(lista.json.itens.find((o) => o.id === r.json.id).itens[0].foto, capa);
+  const canc = await req("PATCH", `/api/admin/pedidos/${r.json.id}`, { cookie: adm, corpo: { status: "cancelado" } });
+  assert.equal(canc.status, 200, JSON.stringify(canc.json));
+  assert.deepEqual(canc.json.itens.map((i) => i.foto), [capa, null]);
+  // produto que não existe mais no cadastro: espaço neutro no painel, sem quebrar a rota
+  await db.query("delete from produtos where id = 'a150'");
+  const sem = await req("GET", `/api/admin/pedidos/${r.json.id}`, { cookie: adm });
+  assert.deepEqual(sem.json.itens.map((i) => i.foto), [null, null]);
+});

@@ -338,10 +338,19 @@
         ultimoPedidoEm: meus.length ? meus[0].criadoEm : null, etiquetas: u.etiquetas || [], aceitaNovidades: !!u.aceitaNovidades, criadoEm: u.criadoEm };
     });
   }
+  /* Foto da armação nos itens do pedido, só no painel (FARLO-199): a 1ª foto do produto, ou null (sem foto ou apagado) */
+  function comFotos(l) {
+    var f = {};
+    ler("produtos", []).forEach(function (p) { var x = p.fotos && p.fotos[0]; if (x && x.url) f[p.id] = x.url; });
+    return copia(l).map(function (o) {
+      o.itens = (o.itens || []).map(function (i) { i.foto = f[i.produtoId] || null; return i; });
+      return o;
+    });
+  }
   function fichaCliente(id) {
     var c = publico(acha("usuarios", id, "Cliente não encontrado."));
     delete c.cpf; c.observacoes = c.observacoes || ""; c.etiquetas = c.etiquetas || []; c.aceitaNovidades = !!c.aceitaNovidades;
-    return { cliente: c, pedidos: ler("pedidos", []).filter(function (o) { return o.cliente.id === id; }) };
+    return { cliente: c, pedidos: comFotos(ler("pedidos", []).filter(function (o) { return o.cliente.id === id; })) };
   }
 
   var demo = {
@@ -496,14 +505,16 @@
       pedidos: function (f) { return resposta(function () {
         exigeAdmin(); pixPendentes(); f = f || {};
         var b = sem(f.busca);
-        return pagina(ler("pedidos", []).filter(function (o) {
+        var r = pagina(ler("pedidos", []).filter(function (o) {
           if (f.status && o.status !== f.status) return false;
           if (f.de && o.criadoEm.slice(0, 10) < f.de) return false;
           if (f.ate && o.criadoEm.slice(0, 10) > f.ate) return false;
           return !b || sem(o.cliente.nome).indexOf(b) >= 0 || o.cliente.telefone.indexOf(digitos(f.busca) || "§") >= 0 || o.numero.indexOf(b) >= 0;
         }), f);
+        r.itens = comFotos(r.itens);
+        return r;
       }); },
-      pedido: function (id) { return resposta(function () { exigeAdmin(); pixPendentes(); return acha("pedidos", id, "Pedido não encontrado."); }); },
+      pedido: function (id) { return resposta(function () { exigeAdmin(); pixPendentes(); return comFotos([acha("pedidos", id, "Pedido não encontrado.")])[0]; }); },
       atualizarPedido: function (id, d) { return resposta(function () {
         exigeAdmin(); d = d || {};
         var lista = ler("pedidos", []);
@@ -528,7 +539,7 @@
           }
           o.status = d.status; o.historico.push({ status: d.status, em: agora() });
         }
-        return salvarLista("pedidos", lista, o);
+        return comFotos([salvarLista("pedidos", lista, o)])[0];
       }); },
       produtos: function (f) { return resposta(function () {
         exigeAdmin(); f = f || {}; var b = sem(f.busca);

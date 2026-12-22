@@ -31,6 +31,19 @@ async function produtoDoBanco(db, id, q = db) {
   return rows[0];
 }
 
+/* Foto da armação nos itens do pedido (só no painel): a primeira foto do produto, ou null quando ele
+   não tem foto ou não existe mais. O pedido guarda só produtoId e nome, então a foto vem do cadastro atual. */
+export async function comFotos(db, lista) {
+  const ids = [...new Set(lista.flatMap((o) => o.itens.map((i) => i.produtoId)).filter(Boolean))];
+  const fotos = new Map();
+  if (ids.length) {
+    const { rows } = await db.query("select id, fotos->0->>'url' as url from produtos where id = any($1)", [ids]);
+    for (const r of rows) if (r.url) fotos.set(r.id, r.url);
+  }
+  for (const o of lista) o.itens = o.itens.map((i) => ({ ...i, foto: fotos.get(i.produtoId) || null }));
+  return lista;
+}
+
 export async function rotasAdmin(api) {
   const { db, pedidos } = api;
   // Confere pelo padrão da rota (routeOptions.url), não pelo req.url: o roteador decodifica %xx,
@@ -62,14 +75,14 @@ export async function rotasAdmin(api) {
       db.query(`select ${COLS_PEDIDO} from pedidos where ${where} order by criado_em desc limit ${pg.porPagina} offset ${pg.offset}`, vals),
       db.query(`select count(*)::int as n from pedidos where ${where}`, vals),
     ]);
-    return { itens: lista.rows.map(mapPedido), total: total.rows[0].n, pagina: pg.pagina, porPagina: pg.porPagina };
+    return { itens: await comFotos(db, lista.rows.map(mapPedido)), total: total.rows[0].n, pagina: pg.pagina, porPagina: pg.porPagina };
   });
 
   api.get("/admin/pedidos/:id", async (req) => {
     await pedidos.processarSimulacoes();
     const { rows } = await db.query(`select ${COLS_PEDIDO} from pedidos where id = $1`, [req.params.id]);
     if (!rows[0]) throw naoEncontrado("Pedido não encontrado.");
-    return mapPedido(rows[0]);
+    return (await comFotos(db, [mapPedido(rows[0])]))[0];
   });
 
   api.patch("/admin/pedidos/:id", async (req) => {
@@ -77,7 +90,8 @@ export async function rotasAdmin(api) {
     if (d.status !== undefined && !["pago", "separado", "enviado", "cancelado"].includes(d.status)) {
       throw falha(409, "transicao_invalida", "Status inválido.");
     }
-    return pedidos.atualizarPeloPainel(req._usuario.id, req.params.id, { status: d.status, rastreio: d.rastreio });
+    const o = await pedidos.atualizarPeloPainel(req._usuario.id, req.params.id, { status: d.status, rastreio: d.rastreio });
+    return (await comFotos(db, [o]))[0];
   });
 
   /* ---------- Produtos ---------- */
@@ -298,7 +312,7 @@ export async function rotasAdmin(api) {
     const { rows } = await db.query(`select ${COLS_USUARIO} from usuarios where id = $1 and papel = 'cliente'`, [id]);
     if (!rows[0]) throw naoEncontrado("Cliente não encontrado.");
     const ps = await db.query(`select ${COLS_PEDIDO} from pedidos where usuario_id = $1 order by criado_em desc`, [id]);
-    return { cliente: mapUsuario(rows[0], { interno: true, semCpf: true }), pedidos: ps.rows.map(mapPedido) };
+    return { cliente: mapUsuario(rows[0], { interno: true, semCpf: true }), pedidos: await comFotos(db, ps.rows.map(mapPedido)) };
   }
 
   api.get("/admin/clientes/:id", async (req) => fichaCliente(req.params.id));
