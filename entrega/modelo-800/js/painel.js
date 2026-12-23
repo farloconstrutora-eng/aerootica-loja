@@ -195,7 +195,26 @@
   function local(o) { return o.entrega && o.entrega.tipo === "local"; }
   function totalTxt(o) { return money(o.total) + (o.frete === null ? " + frete" : ""); }
   function freteTxt(o) { return o.frete === null ? "A combinar (correio)" : o.frete === 0 ? "Grátis" : money(o.frete); }
-  function itensTxt(o) { return o.itens.map(function (i) { return i.quantidade + "x " + i.nome; }).join(", "); }
+  function itensTxt(o) { return o.itens.map(function (i) { return i.quantidade + "x " + A.nomeItem(i); }).join(", "); }
+  /* FARLO-199: miniatura da armação (1ª foto do produto, que o servidor manda em item.foto). Sem foto, ou produto
+     apagado, fica um espaço neutro do mesmo tamanho; foto que não carrega vira esse espaço (ver o "error" no init). */
+  /* grande = pedido aberto: o nome está escrito ao lado, então a foto é decorativa (alt vazio, espaço vazio fora do leitor) */
+  function mini(i, grande) {
+    var c = "mini" + (grande ? " mini--g" : "");
+    return i.foto
+      ? '<img class="' + c + '" src="' + esc(i.foto) + '" width="' + (grande ? 88 : 48) + '" height="' + (grande ? 41 : 22) + '" alt="' + (grande ? "" : esc(A.nomeItem(i))) + '" loading="lazy" decoding="async">'
+      : grande ? '<span class="' + c + ' mini--vazio" aria-hidden="true"></span>'
+      : '<span class="' + c + ' mini--vazio" role="img" aria-label="' + esc(A.nomeItem(i)) + ', sem foto"></span>';
+  }
+  /* nas listas: até `max` miniaturas (3; 1 no Histórico, de coluna estreita) e "+N" */
+  function minis(o, max) {
+    var l = o.itens || [];
+    max = max || 3;
+    var resto = l.length - max;
+    if (!l.length) return "";
+    return '<span class="minis" aria-hidden="true">' + l.slice(0, max).map(function (i) { return mini(i); }).join("") +
+      (resto > 0 ? '<span class="minis__mais">+' + resto + "</span>" : "") + "</span>";
+  }
   function endereco(o) {
     var e = o.entrega || {};
     return e.rua + ", " + e.numero + (e.complemento ? " " + e.complemento : "") + " · " + e.bairro + ", " + e.cidade + " - " + e.uf + ", CEP " + String(e.cep || "").replace(/^(\d{5})(\d{3})$/, "$1-$2");
@@ -455,7 +474,7 @@
     return '<button class="kcard' + (o.sit === "atrasado" ? " kcard--late" : venceHoje(o) ? " kcard--hoje" : "") + '" type="button" data-open="' + esc(o.id) + '">' +
       '<span class="kcard__top"><span class="kcard__num">nº ' + hl(o.numero, b) + "</span>" + venc + "</span>" +
       '<span class="kcard__name">' + hl(o.cliente.nome, b) + "</span>" +
-      '<span class="kcard__items" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span>" +
+      '<span class="kcard__row">' + minis(o) + '<span class="kcard__items" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
       (x ? '<span class="kcard__hit">' + x + "</span>" : "") +
       '<span class="kcard__foot"><span class="kcard__total">' + totalTxt(o) + "</span>" + chip(o.status) + "</span>" +
       '<span class="kcard__ent">' + (local(o) ? ICO_LOCAL + "Entrega local" : ICO_CORREIO + "Correios") + "</span>" +
@@ -529,7 +548,7 @@
           '<span class="hrow__data">' + ddmm(o.criadoEm) + '<span class="hrow__h">, ' + hora(o.criadoEm) + "</span></span>" +
           '<span class="hrow__num">nº ' + hl(o.numero, b) + "</span>" +
           '<span class="hrow__cli"><span class="hrow__nome">' + hl(o.cliente.nome, b) + "</span>" + (x ? '<span class="hrow__hit">' + x + "</span>" : "") + "</span>" +
-          '<span class="hrow__itens" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span>" +
+          '<span class="hrow__itens">' + minis(o, 1) + '<span class="hrow__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
           '<span class="hrow__total">' + totalTxt(o) + "</span>" +
           '<span class="hrow__pag">' + pg + "</span>" +
           '<span class="hrow__st">' + chip(o.status) + estTag(o) + "</span>" +
@@ -585,7 +604,11 @@
         row("Telefone", esc(telTxt(o.cliente.telefone))) +
         (o.cliente.email ? row("E-mail", esc(o.cliente.email)) : "") +
         row("Entrega", esc(endereco(o)) + "<br><span class=\"muted\">" + (local(o) ? "Entrega local, feita pela loja" : "Correio") + "</span>") +
-        row("Itens", o.itens.map(function (i) { return i.quantidade + "x " + esc(i.nome) + " · " + money(i.quantidade * i.precoUnit); }).join("<br>")) +
+        row("Itens", '<ul class="od-itens">' + o.itens.map(function (i) {
+          return '<li class="od-item">' + mini(i, true) + '<span class="od-item__t">' + i.quantidade + "x " + esc(i.nome) +
+            (i.corNome ? '<span class="item-cor">Cor: ' + esc(i.corNome) + "</span>" : "") +
+            '<span class="od-item__p">' + money(i.quantidade * i.precoUnit) + "</span></span></li>";
+        }).join("") + "</ul>") +
         row("Frete", esc(freteTxt(o))) +
         row("Total", totalTxt(o)) +
         row("Pagamento", esc(pagTxt(o))) +
@@ -915,6 +938,16 @@
     window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (aba === "inicio" && !fechado) kbNav(); }, 150); });
     /* voltou para a aba do navegador: confere os avisos na hora */
     document.addEventListener("visibilitychange", function () { if (!document.hidden && !fechado) resumo(); });
+    /* miniatura que não carregou (foto apagada no servidor): troca pelo espaço neutro, sem ícone de imagem quebrada */
+    document.addEventListener("error", function (e) {
+      var im = e.target;
+      if (!im || im.tagName !== "IMG" || !im.classList.contains("mini")) return;
+      var s = document.createElement("span");
+      s.className = im.className + " mini--vazio";
+      if (im.getAttribute("alt")) { s.setAttribute("role", "img"); s.setAttribute("aria-label", im.getAttribute("alt") + ", sem foto"); }
+      else s.setAttribute("aria-hidden", "true");
+      im.replaceWith(s);
+    }, true);
   });
 
   /* usado por clientes.js e produtos.js */
@@ -925,6 +958,7 @@
     abrirPedido: function (id) { abrirPedido(id); },
     status: STATUS_TXT,
     estTag: estTag,
+    minis: minis,
     telTxt: telTxt,
     waNumero: waNumero,
     dataBR: function (s) { var d = D(s); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear(); },

@@ -194,6 +194,29 @@ test("painel: produto novo nasce escondido, não ativa sem foto, estoque ajusta 
   assert.equal((await db.query("select 1 from produtos where id = $1", [p.json.id])).rows.length, 0);
 });
 
+test("tipo da peça (FARLO-198): obrigatório no painel; a loja filtra óculos de grau (armacoes) e de sol", async () => {
+  const adm = await admin();
+  const sem = await req("POST", "/api/admin/produtos", { cookie: adm, corpo: { nome: "Sem tipo", linha: "propria", preco: 9990, ativo: false } });
+  assert.equal(sem.status, 422);
+  assert.equal(sem.json.erro.campos.categoria, "Escolha o tipo.");
+  const p = await req("POST", "/api/admin/produtos", { cookie: adm, corpo: { nome: "Sol Teste", categoria: "sol", linha: "grife", marca: "Vizzano", preco: 19990, ativo: false, estoque: 3 } });
+  assert.equal(p.status, 201, JSON.stringify(p.json));
+  assert.equal(p.json.categoria, "sol");
+  await db.query(`update produtos set fotos = $2::jsonb, ativo = true where id = $1`, [p.json.id, JSON.stringify([{ url: "/x.webp", alt: "Sol Teste" }])]);
+  const ids = async (q) => (await req("GET", `/api/produtos?${q}`)).json.itens.map((x) => x.id);
+  const sol = await req("GET", "/api/produtos?categoria=sol&pagina=1&porPagina=12");
+  assert.equal(sol.json.total, 1);
+  assert.equal(sol.json.itens[0].id, p.json.id);
+  assert.ok(!(await ids("categoria=armacoes")).includes(p.json.id));
+  assert.ok((await ids("")).includes(p.json.id));
+  const grau = await req("PATCH", `/api/admin/produtos/${p.json.id}`, { cookie: adm, corpo: { categoria: "armacoes" } });
+  assert.equal(grau.status, 200, JSON.stringify(grau.json));
+  assert.ok((await ids("categoria=armacoes")).includes(p.json.id));
+  assert.equal((await req("GET", "/api/produtos?categoria=sol&pagina=1")).json.total, 0);
+  assert.equal((await req("PATCH", `/api/admin/produtos/${p.json.id}`, { cookie: adm, corpo: { categoria: "lente" } })).status, 422);
+  assert.equal((await req("DELETE", `/api/admin/produtos/${p.json.id}`, { cookie: adm })).status, 204);
+});
+
 test("site: páginas de entrega/ ligadas à API; código do servidor não sai", async () => {
   const pag = await app.inject({ url: "/entrega/modelo-800/painel.html" });
   assert.equal(pag.statusCode, 200);
@@ -222,4 +245,48 @@ test("admin sem ADMIN_SENHA: nasce sem senha e cria a senha pelo link de primeir
   assert.equal(login.json.papel, "admin");
   // segredo gerado uma vez e reaproveitado
   assert.equal(await segredo(db, "teste"), await segredo(db, "teste"));
+});
+
+test("painel: itens do pedido trazem a primeira foto do produto; sem foto, apagado ou consulta com erro vem null", async () => {
+  // produtos só deste teste (cópias da a150), para não mexer no catálogo que os outros testes usam
+  const capa = "../assets/img/produtos/teste-199.webp";
+  const novo = (id, fotos) => db.query(
+    `insert into produtos (id, nome, categoria, linha, marca, preco, descricao, fotos, estoque, ativo)
+     select $1, nome, categoria, linha, marca, preco, descricao, $2::jsonb, 5, true from produtos where id = 'a150'`, [id, JSON.stringify(fotos)]);
+  const consulta = db.query;
+  try {
+    await novo("t199a", [{ url: capa, alt: "Teste" }, { url: "../assets/img/produtos/outra.webp", alt: "Teste" }]);
+    await novo("t199b", []);
+    // reaproveita a conta do 1º teste: cadastro novo esbarra no limite de tentativas
+    const lg = await req("POST", "/api/auth/login", { corpo: { email: "c1@teste.local", senha: "senha-cliente-1" } });
+    assert.equal(lg.status, 200, JSON.stringify(lg.json));
+    const c = cookieDe(lg.res);
+    const r = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "t199a", quantidade: 1 }, { produtoId: "t199b", quantidade: 1 }], entrega: ENT } });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+    assert.equal(r.json.itens[0].foto, undefined); // só o painel recebe a foto
+    const adm = await admin();
+    const um = await req("GET", `/api/admin/pedidos/${r.json.id}`, { cookie: adm });
+    assert.deepEqual(um.json.itens.map((i) => [i.produtoId, i.foto]), [["t199a", capa], ["t199b", null]]);
+    const lista = await req("GET", `/api/admin/pedidos?busca=${r.json.numero}`, { cookie: adm });
+    assert.equal(lista.json.itens.find((o) => o.id === r.json.id).itens[0].foto, capa);
+
+    // a consulta das fotos falha depois que o PATCH já gravou: a rota responde 200 com o pedido cancelado e foto null
+    db.query = (sql, ...resto) => (/fotos->0/.test(String(sql)) ? Promise.reject(new Error("falha simulada")) : consulta.call(db, sql, ...resto));
+    const canc = await req("PATCH", `/api/admin/pedidos/${r.json.id}`, { cookie: adm, corpo: { status: "cancelado" } });
+    assert.equal(canc.status, 200, JSON.stringify(canc.json));
+    assert.equal(canc.json.status, "cancelado");
+    assert.deepEqual(canc.json.itens.map((i) => i.foto), [null, null]);
+    for (const u of [`/api/admin/pedidos/${r.json.id}`, `/api/admin/pedidos?busca=${r.json.numero}`]) {
+      assert.equal((await req("GET", u, { cookie: adm })).status, 200, u);
+    }
+    db.query = consulta;
+
+    // produto que não existe mais no cadastro: espaço neutro no painel, sem quebrar a rota
+    await db.query("delete from produtos where id = 't199a'");
+    const sem = await req("GET", `/api/admin/pedidos/${r.json.id}`, { cookie: adm });
+    assert.deepEqual(sem.json.itens.map((i) => i.foto), [null, null]);
+  } finally {
+    db.query = consulta;
+    await db.query("delete from produtos where id in ('t199a', 't199b')");
+  }
 });
