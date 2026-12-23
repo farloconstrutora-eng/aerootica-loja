@@ -297,16 +297,20 @@
   var mqCel = window.matchMedia ? window.matchMedia("(max-width: 559px)") : null;
   var mqCalmo = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   function porPagina() { return mqCel && mqCel.matches ? 8 : 12; }
-  var V = { linha: "", marca: "", busca: "", pagina: 1, pp: porPagina(), total: 0, itens: [], estado: "carregando", erro: null, req: 0 };
+  var V = { tipo: "", linha: "", marca: "", busca: "", pagina: 1, pp: porPagina(), total: 0, itens: [], estado: "carregando", erro: null, req: 0 };
   var LINHA_TXT = { propria: "da marca própria", grife: "de grife" };
+  /* Tipo (FARLO-198): no endereço ?tipo=grau|sol; no servidor, o campo categoria (armacoes = grau). Rótulos em A.TIPOS. */
+  var TIPO_CAT = { grau: "armacoes", sol: "sol" };
+  function tipoTxt(t) { return A.TIPOS[TIPO_CAT[t]] || ""; }
   var VOLTA_KEY = "aero800-vitrine"; /* endereço da vitrine, para o "Voltar à vitrine" da página do produto */
-  function filtroVazio() { return !V.linha && !V.marca && !V.busca; }
+  function filtroVazio() { return !V.tipo && !V.linha && !V.marca && !V.busca; }
   function nPaginas() { return Math.max(1, Math.ceil(V.total / V.pp)); }
 
   /* endereço ↔ estado */
   function marcaValida(m) { return !!(m && document.querySelector('[data-f="marca"][data-v="' + m.replace(/"/g, "") + '"]')); }
   function lerEndereco() {
     var s = new URLSearchParams(location.search), l = s.get("linha") || "", m = s.get("marca") || "";
+    V.tipo = TIPO_CAT[s.get("tipo")] ? s.get("tipo") : "";
     V.linha = LINHA_TXT[l] ? l : "";
     V.marca = marcaValida(m) && (!V.linha || linhaDaMarca(m) === V.linha) ? m : "";
     V.busca = (s.get("busca") || "").trim().slice(0, 80);
@@ -322,7 +326,8 @@
   }
   function enderecoDe(pg) {
     var s = new URLSearchParams(location.search);
-    ["linha", "marca", "busca", "pagina"].forEach(function (k) { s.delete(k); });
+    ["tipo", "linha", "marca", "busca", "pagina"].forEach(function (k) { s.delete(k); });
+    if (V.tipo) s.set("tipo", V.tipo);
     if (V.linha) s.set("linha", V.linha);
     if (V.marca) s.set("marca", V.marca);
     if (V.busca) s.set("busca", V.busca);
@@ -361,7 +366,7 @@
     if (o.endereco !== false) gravarEndereco(pg, o.empilhar);
     renderShop();
     if (o.rolar) rolarParaGrade();
-    API.loja.produtos({ linha: V.linha, marca: V.marca, busca: V.busca, pagina: pg, porPagina: pp }).then(function (r) {
+    API.loja.produtos({ categoria: TIPO_CAT[V.tipo] || "", linha: V.linha, marca: V.marca, busca: V.busca, pagina: pg, porPagina: pp }).then(function (r) {
       if (req !== V.req) return;
       var l = (r && r.itens) || [], total = r && r.total != null ? r.total : l.length;
       /* página que não existe mais (endereço antigo, estoque mudou): vai para a última */
@@ -443,8 +448,29 @@
     }
     grid.innerHTML = V.itens.map(card).join("");
     vazio.hidden = V.itens.length > 0;
-    cont.textContent = V.total + (V.total === 1 ? " peça" : " peças") + (V.linha ? " " + LINHA_TXT[V.linha] : "");
+    if (!V.itens.length) pintarVazio();
+    cont.textContent = (V.tipo ? tipoTxt(V.tipo) + ": " : "") + V.total + (V.total === 1 ? " peça" : " peças") + (V.linha ? " " + LINHA_TXT[V.linha] : "");
     pintarPaginas();
+  }
+  /* Vitrine sem peças com o filtro. Só o Tipo escolhido e nada dele na loja (ex.: ainda não há óculos de sol):
+     frase própria, com WhatsApp e "Ver todas as peças". Com outros filtros juntos, a frase de sempre. */
+  function pintarVazio() {
+    var vazio = document.querySelector("[data-empty]"), p = vazio && vazio.querySelector("p"), wa = vazio && vazio.querySelector("[data-empty-wa]");
+    if (!p) return;
+    if (!p.hasAttribute("data-padrao")) p.setAttribute("data-padrao", p.textContent);
+    var soTipo = V.tipo && !V.linha && !V.marca && !V.busca, clear = vazio.querySelector("[data-clear]");
+    /* A CONFIRMAR com a Nami: texto da vitrine sem peças do tipo escolhido */
+    p.textContent = soTipo ? "Ainda não temos " + tipoTxt(V.tipo).toLowerCase() + " na vitrine. Fale com a gente pelo WhatsApp para saber o que chegou na loja." : p.getAttribute("data-padrao");
+    if (clear) clear.textContent = soTipo ? "Ver todas as peças" : "Limpar filtros";
+    if (soTipo && !wa) {
+      wa = document.createElement("a");
+      wa.className = "btn btn--ghost btn--sm"; wa.target = "_blank"; wa.rel = "noopener"; wa.setAttribute("data-empty-wa", "");
+      vazio.insertBefore(wa, clear);
+    }
+    if (wa) {
+      wa.hidden = !soTipo;
+      if (soTipo) { wa.href = A.wa("Olá! Vim pelo site da Aero Ótica e gostaria de ver os " + tipoTxt(V.tipo).toLowerCase() + "."); wa.innerHTML = A.icons.wa + "Falar no WhatsApp"; }
+    }
   }
   /* girou a tela e cruzou 560px: refaz a página com o novo tamanho, mantendo à vista a primeira peça que aparecia */
   function trocouLargura() {
@@ -508,7 +534,7 @@
     buscarVitrine();
   }
   function limparFiltros() {
-    V.linha = ""; V.marca = ""; V.busca = "";
+    V.tipo = ""; V.linha = ""; V.marca = ""; V.busca = "";
     var q = document.querySelector("[data-busca]"); if (q) q.value = "";
     buscarVitrine();
   }
