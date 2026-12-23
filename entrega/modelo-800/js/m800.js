@@ -87,7 +87,7 @@
   }
   function noCarrinho(k) { for (var i = 0; i < cart.length; i++) if (kDe(cart[i]) === k) return cart[i].q; return 0; }
   function avisoEstoque(n) { return n ? "Só temos " + n + " em estoque." : "Esgotado."; }
-  function avisoLimite(k) { var n = est(k); return n && limite(k) < n ? "Só temos " + n + " em estoque, somando as cores." : avisoEstoque(n); }
+  function avisoLimite(k) { var n = est(k); return n && limite(k) < n ? "Só temos " + n + " em estoque, somando todas as cores." : avisoEstoque(n); }
   function waAviso(p, cor) { return A.wa("Olá! Quero saber quando a peça " + p.nome + (cor ? ", cor " + cor.nome + "," : "") + " voltar ao estoque da Aero Ótica."); }
 
   /* põe no carrinho sem passar do estoque; devolve quantas unidades entraram */
@@ -1430,8 +1430,8 @@
       var tem = est(kDe(i)), n = Math.max(0, Math.min(tem, (p.estoque | 0) - (usado[i.id] || 0)));
       var nome = A.nomeItem({ nome: p.nome, corNome: i.corNome });
       if (i.cor && !A.corExata(p, i.cor)) { avisos.push(nome + " saiu da vitrine e saiu do carrinho."); return; }
-      if (n === 0) { avisos.push(tem ? nome + " saiu do carrinho: só temos " + tem + " em estoque, somando as cores." : nome + " esgotou e saiu do carrinho."); return; }
-      if (i.q > n) { avisos.push(nome + ": só temos " + tem + " em estoque" + (n < tem ? ", somando as cores" : "") + ". Ajustamos a quantidade."); i = comQ(i, n); }
+      if (n === 0) { avisos.push(tem ? nome + " saiu do carrinho: só temos " + tem + " em estoque, somando todas as cores." : nome + " esgotou e saiu do carrinho."); return; }
+      if (i.q > n) { avisos.push(nome + ": só temos " + tem + " em estoque" + (n < tem ? ", somando todas as cores" : "") + ". Ajustamos a quantidade."); i = comQ(i, n); }
       usado[i.id] = (usado[i.id] || 0) + i.q;
       novo.push(i);
     });

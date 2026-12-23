@@ -111,7 +111,7 @@
         return '<button type="button" class="cor' + (fora ? " cor--fora" : "") + '" data-cor="' + A.esc(c.id) + '" aria-pressed="' + (c.id === atual.id) + '"' +
           ' aria-label="' + A.esc(c.nome) + (fora ? ", esgotada" : "") + '" title="' + A.esc(c.nome) + '"' + (o && o.previa ? ' tabindex="-1"' : "") + ">" + corAmostra(c) + "</button>";
       }).join("") + "</div>" +
-      '<p class="cores__nota small muted" data-cor-nota' + (A.foto(atual, 0) ? " hidden" : "") + ">Ainda não temos foto desta cor. A foto mostra o mesmo modelo em outra cor.</p>" +
+      '<p class="cores__nota small muted" data-cor-nota' + (A.foto(atual, 0) ? " hidden" : "") + ">Esta cor ainda está sem foto. A imagem mostra o mesmo modelo em outra cor.</p>" +
     "</div>";
   };
   /* bolinhas do cartão da vitrine: até 5 amostras e "+N"; o leitor de tela ouve os nomes */
