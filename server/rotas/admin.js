@@ -73,6 +73,20 @@ async function desativarSemFoto(q, id) {
   await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
 }
 
+/* Estoque por cor (FARLO-211): quando todas as cores ativas têm estoque próprio, o total do produto é a soma delas.
+   Chamado depois de criar, editar ou apagar uma cor. Com alguma cor ativa sem estoque (null), o total fica como está. */
+async function totalPelasCores(q, id, usuarioId) {
+  const { rows } = await q.query(
+    `select count(*)::int as n, count(estoque)::int as com, coalesce(sum(estoque), 0)::int as soma
+     from produto_cores where produto_id = $1 and ativo`, [id]);
+  const { n, com, soma } = rows[0];
+  if (!n || com < n) return;
+  const p = (await q.query("select estoque from produtos where id = $1 for update", [id])).rows[0];
+  if (p.estoque === soma) return;
+  await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, soma]);
+  await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, 'soma do estoque das cores', $3)", [id, soma - p.estoque, usuarioId]);
+}
+
 /* Foto da armação nos itens do pedido (só no painel): a primeira foto da cor do item, senão a do produto, ou null quando ele
    não tem foto ou não existe mais. O pedido guarda só produtoId e nome, então a foto vem do cadastro atual.
    Nunca lança erro: no PATCH o pedido já foi gravado (e talvez estornado) antes daqui, então uma falha na
@@ -301,6 +315,7 @@ export async function rotasAdmin(api) {
       await q.query("insert into produto_cores (id, produto_id, nome, hex, ordem, ativo, estoque) values ($1, $2, $3, $4, $5, $6, $7)",
         [idNovo("c_"), id, d.nome, d.hex ?? null, rows[0].prox, d.ativo ?? true, d.estoque ?? null]);
       await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
+      await totalPelasCores(q, id, req._usuario.id);
     });
     return reply.status(201).send(await produtoCompleto(db, id));
   });
@@ -320,6 +335,7 @@ export async function rotasAdmin(api) {
       if (d.ativo !== undefined) por("ativo", d.ativo);
       if (sets.length) await q.query(`update produto_cores set ${sets.join(", ")} where id = $1`, vals);
       await desativarSemFoto(q, id);
+      await totalPelasCores(q, id, req._usuario.id);
     });
     return produtoCompleto(db, id);
   });
@@ -333,6 +349,7 @@ export async function rotasAdmin(api) {
       const fotoIds = jsonb(rows[0].fotos).map((f) => idDaFoto(f.url)).filter(Boolean);
       if (fotoIds.length) await q.query("delete from fotos where id = any($1)", [fotoIds]);
       await desativarSemFoto(q, id);
+      await totalPelasCores(q, id, req._usuario.id);
     });
     return produtoCompleto(db, id);
   });
@@ -357,13 +374,22 @@ export async function rotasAdmin(api) {
     const id = req.params.id;
     const ajuste = Math.trunc(Number(req.body?.ajuste));
     if (!Number.isFinite(ajuste) || ajuste === 0 || Math.abs(ajuste) > 100000) throw validacao({ ajuste: "Informe quantas peças entram ou saem." });
-    const motivo = String(req.body?.motivo || "ajuste").slice(0, 80);
+    let motivo = String(req.body?.motivo || "ajuste").slice(0, 80);
+    const corId = req.body?.corId ? String(req.body.corId) : null;
     await db.tx(async (q) => {
       const { rows } = await q.query("select estoque from produtos where id = $1 for update", [id]);
       if (!rows[0]) throw naoEncontrado("Produto não encontrado.");
-      const novo = Math.max(0, rows[0].estoque + ajuste);
-      await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, novo]);
-      await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, $3, $4)", [id, novo - rows[0].estoque, motivo, req._usuario.id]);
+      // com corId: a cor com estoque próprio e o total mudam juntos, pelo mesmo tanto; nenhum fica negativo
+      let cor = null;
+      if (corId) {
+        cor = (await q.query("select nome, estoque from produto_cores where id = $1 and produto_id = $2 for update", [corId, id])).rows[0];
+        if (!cor) throw naoEncontrado("Cor não encontrada.");
+        motivo = `${motivo} (cor ${cor.nome})`.slice(0, 120);
+      }
+      const delta = Math.max(ajuste, -rows[0].estoque, cor?.estoque != null ? -cor.estoque : -Infinity);
+      if (cor?.estoque != null) await q.query("update produto_cores set estoque = estoque + $2 where id = $1", [corId, delta]);
+      await q.query("update produtos set estoque = estoque + $2, atualizado_em = now() where id = $1", [id, delta]);
+      await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, $3, $4)", [id, delta, motivo, req._usuario.id]);
     });
     return produtoCompleto(db, id);
   });

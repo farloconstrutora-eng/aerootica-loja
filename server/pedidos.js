@@ -99,16 +99,22 @@ export function criarServicoPedidos(db, pagador, cfg) {
       const porId = new Map(prods.map((p) => [p.id, p]));
       const { rows: cs } = await q.query("select id, produto_id, nome, estoque from produto_cores where produto_id = any($1) and ativo order by ordem, criado_em, id", [ids]);
       const coresDe = (pid) => cs.filter((c) => c.produto_id === pid);
+      // produto com cores: sem corId vai a cor padrão (a primeira); junta de novo depois disso, para "sem corId" e
+      // "corId da cor padrão" virarem um item só (senão a cor era conferida item a item e passava do estoque: 500)
+      const resolvidos = new Map();
+      for (const { id, corId, n } of qtd.values()) {
+        const c = corId ? coresDe(id).find((x) => x.id === corId) : coresDe(id)[0];
+        const k = `${id}\u0000${c?.id ?? corId}`;
+        resolvidos.set(k, { id, corId, c, n: (resolvidos.get(k)?.n || 0) + n });
+      }
       // o produto inteiro (todas as cores) não pode passar do estoque do produto
       const totalPorProduto = new Map();
-      for (const { id, n } of qtd.values()) totalPorProduto.set(id, (totalPorProduto.get(id) || 0) + n);
+      for (const { id, n } of resolvidos.values()) totalPorProduto.set(id, (totalPorProduto.get(id) || 0) + n);
       const itens = [];
       const falta = [];
-      for (const { id, corId, n } of qtd.values()) {
+      for (const { id, corId, c, n } of resolvidos.values()) {
         const p = porId.get(id);
-        const cores = coresDe(id);
-        // produto com cores: sem corId vai a cor padrão (a primeira); corId de cor apagada/desativada não vende
-        const c = corId ? cores.find((x) => x.id === corId) : cores[0];
+        // corId de cor apagada/desativada não vende
         const semCor = corId && !c;
         const disp = !p || !p.ativo || semCor ? 0 : Math.min(p.estoque, c?.estoque ?? Infinity);
         if (!p || !p.ativo || semCor || p.estoque < totalPorProduto.get(id) || disp < n) {
