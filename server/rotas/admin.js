@@ -5,6 +5,7 @@ import { COLS_PRODUTO, COLS_PEDIDO, COLS_USUARIO, produto as mapProduto, comCore
 import { exigeAdmin } from "../sessao.js";
 import { analisar, falha, validacao, naoEncontrado, idNovo, digitos, paginar, regiaoLocal, semAcento } from "../util.js";
 import { filtroBusca } from "./loja.js";
+import { totalPelasCores } from "../pedidos.js";
 
 const PAGOS = ["pago", "separado", "enviado"];
 const dataISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.");
@@ -301,6 +302,7 @@ export async function rotasAdmin(api) {
       await q.query("insert into produto_cores (id, produto_id, nome, hex, ordem, ativo, estoque) values ($1, $2, $3, $4, $5, $6, $7)",
         [idNovo("c_"), id, d.nome, d.hex ?? null, rows[0].prox, d.ativo ?? true, d.estoque ?? null]);
       await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
+      await totalPelasCores(q, id, req._usuario.id);
     });
     return reply.status(201).send(await produtoCompleto(db, id));
   });
@@ -320,6 +322,7 @@ export async function rotasAdmin(api) {
       if (d.ativo !== undefined) por("ativo", d.ativo);
       if (sets.length) await q.query(`update produto_cores set ${sets.join(", ")} where id = $1`, vals);
       await desativarSemFoto(q, id);
+      await totalPelasCores(q, id, req._usuario.id);
     });
     return produtoCompleto(db, id);
   });
@@ -333,6 +336,7 @@ export async function rotasAdmin(api) {
       const fotoIds = jsonb(rows[0].fotos).map((f) => idDaFoto(f.url)).filter(Boolean);
       if (fotoIds.length) await q.query("delete from fotos where id = any($1)", [fotoIds]);
       await desativarSemFoto(q, id);
+      await totalPelasCores(q, id, req._usuario.id);
     });
     return produtoCompleto(db, id);
   });
@@ -357,13 +361,29 @@ export async function rotasAdmin(api) {
     const id = req.params.id;
     const ajuste = Math.trunc(Number(req.body?.ajuste));
     if (!Number.isFinite(ajuste) || ajuste === 0 || Math.abs(ajuste) > 100000) throw validacao({ ajuste: "Informe quantas peças entram ou saem." });
-    const motivo = String(req.body?.motivo || "ajuste").slice(0, 80);
+    let motivo = String(req.body?.motivo || "ajuste").slice(0, 80);
+    const corId = req.body?.corId ? String(req.body.corId) : null;
     await db.tx(async (q) => {
+      // trava a cor antes do produto, na mesma ordem da compra e do PATCH da cor (evita deadlock)
+      let cor = null;
+      if (corId) {
+        cor = (await q.query("select nome, estoque from produto_cores where id = $1 and produto_id = $2 for update", [corId, id])).rows[0];
+      }
       const { rows } = await q.query("select estoque from produtos where id = $1 for update", [id]);
       if (!rows[0]) throw naoEncontrado("Produto não encontrado.");
-      const novo = Math.max(0, rows[0].estoque + ajuste);
+      if (corId && !cor) throw naoEncontrado("Cor não encontrada.");
+      if (cor) motivo = `${motivo} (cor ${cor.nome})`.slice(0, 120);
+      // a cor com estoque próprio manda no tanto que muda; nenhum fica negativo
+      let delta = ajuste;
+      if (cor?.estoque != null) {
+        delta = Math.max(ajuste, -cor.estoque);
+        await q.query("update produto_cores set estoque = estoque + $2 where id = $1", [corId, delta]);
+      }
+      const novo = Math.max(0, rows[0].estoque + delta);
       await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, novo]);
       await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, $3, $4)", [id, novo - rows[0].estoque, motivo, req._usuario.id]);
+      // cor desativada não entra na soma: o total volta a ser a soma das cores ativas
+      if (cor) await totalPelasCores(q, id, req._usuario.id);
     });
     return produtoCompleto(db, id);
   });

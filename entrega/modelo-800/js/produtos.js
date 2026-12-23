@@ -201,7 +201,7 @@
     promoErro: "O preço promocional precisa ser maior que zero e menor que o preço normal.",
     dataSemPromo: "Preencha o preço promocional ou apague a data.",
     dataPassou: "Escolha hoje ou uma data depois de hoje.",
-    corNome: "Informe o nome da cor.", /* textos das cores (FARLO-208): A CONFIRMAR com a Nami */
+    corNome: "Dê um nome para a cor.", /* textos das cores: Nami, FARLO-213 */
     corRepetida: "Já existe uma cor com este nome.",
     estAjuda: "Quantas peças tem agora.", /* estoque por cor (FARLO-212): A CONFIRMAR com a Nami */
     estSoma: "Soma do estoque das cores. Para mudar, edite o estoque de cada cor.",
@@ -253,7 +253,7 @@
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-cores-t">' +
             '<div class="pcores__cab"><h2 class="ped__h" id="pf-cores-t">Cores' + OPC + "</h2>" +
-              '<p class="help">Para o mesmo modelo em mais de uma cor. Na loja, ao escolher a cor, as fotos trocam. A primeira é a padrão, a que aparece na vitrine.</p></div>' +
+              '<p class="help">Use quando o mesmo modelo vem em mais de uma cor. Na loja, as fotos trocam quando o cliente escolhe a cor. A primeira cor mostrada na loja é a padrão e aparece na vitrine.</p></div>' +
             '<ol class="pcores" data-pc-lista></ol>' +
             '<button class="btn btn--sm btn--ghost pcores__add" type="button" data-pc-add>Adicionar cor</button>' +
             '<p class="cf__msg pcores__msg" role="status" data-pc-msg></p>' +
@@ -312,7 +312,7 @@
   }
   function fotosHTML(l, cor) {
     if (!l.length && cor) return "";
-    if (!l.length) return '<div class="pfotos__ph">' + semFoto() + '<p class="help">A loja mostra o espaço para imagem até a peça ter foto. Para salvar, adicione pelo menos uma, aqui ou em uma cor.</p></div>';
+    if (!l.length) return '<div class="pfotos__ph">' + semFoto() + '<p class="help">A loja mostra o espaço da imagem até a peça ter foto. Para salvar, adicione pelo menos uma foto aqui ou em uma das cores.</p></div>';
     return '<ul class="pfotos pfotos--ed">' + l.map(function (f, i) {
       var n = i + 1;
       return '<li class="pfoto' + (i ? "" : " pfoto--capa") + '">' +
@@ -401,9 +401,9 @@
       '<div class="pcor__dados">' +
         campo(id, "Nome da cor" + AST, "", T.corNome, '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" aria-required="true" data-pc-nome placeholder="Preto e dourado" value="' + esc(c.nome) + '"' + desc(id, 0, 1) + ">") +
         '<div class="field"><label for="' + id + '-hex">Amostra' + OPC + "</label>" +
-          '<div class="pcor__hex' + (c.hex ? "" : " pcor__hex--vazia") + '"><input id="' + id + '-hex" type="color" data-pc-hex value="' + (c.hex || "#cfcfcb") + '">' +
+          '<div class="pcor__hex' + (c.hex ? "" : " pcor__hex--vazia") + '"><input id="' + id + '-hex" type="color" aria-describedby="' + id + '-hex-h" data-pc-hex value="' + (c.hex || "#cfcfcb") + '">' +
           '<span class="small" data-pc-hex-t>' + (c.hex ? "Escolhida" : "Sem amostra") + "</span>" +
-          '<button class="link link--quiet pfoto__l" type="button" data-pc-hex-rm' + (c.hex ? "" : " hidden") + '>Tirar<span class="sr-only"> a amostra de ' + nome + "</span></button></div></div>" +
+          '<button class="link link--quiet pfoto__l" type="button" data-pc-hex-rm' + (c.hex ? "" : " hidden") + '>Tirar<span class="sr-only"> a amostra de ' + nome + '</span></button></div><p class="help" id="' + id + '-hex-h">Aparece como bolinha na vitrine e, na página do produto, enquanto a cor não tem foto.</p></div>' +
         '<div class="pcor__est">' + campo(id + "-est", "Estoque desta cor" + OPC, "Vazio: usa o estoque total do produto.", "", '<input id="' + id + '-est" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-pc-est value="' + (c.estoque == null ? "" : c.estoque) + '"' + desc(id + "-est", 1, 0) + ">") + "</div>" +
       "</div>" +
       '<div class="pfotos-field"><div data-pf-fotos></div>' +
@@ -439,7 +439,7 @@
       var d = +b.getAttribute("data-pc-mv");
       mover(E.cores, i, i + d);
       var alvo = i + d === 0 || i + d === E.cores.length - 1 ? -d : d; /* chegou na ponta: o foco vai para o outro botão */
-      pintarCores(noCor(c.k, '[data-pc-mv="' + alvo + '"]'), nome + " agora é a " + (i + d + 1) + "ª cor" + (i + d === 0 ? ", a padrão." : "."));
+      pintarCores(noCor(c.k, '[data-pc-mv="' + alvo + '"]'), nome + " agora é a " + (i + d + 1) + "ª cor" + (E.cores.filter(function (x) { return x.ativo; })[0] === c ? ", a padrão." : "."));
       return true;
     }
     if (t.closest("[data-pc-hex-rm]")) { c.hex = null; pintarCores(noCor(c.k, "[data-pc-hex]"), "Amostra tirada."); return true; }

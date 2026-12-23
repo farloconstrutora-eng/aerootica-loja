@@ -22,11 +22,27 @@ async function gravarPedido(q, o, extra = {}) {
   await q.query(`update pedidos set ${sets.join(", ")} where id = $1`, vals);
 }
 
+/* Estoque por cor (FARLO-211): quando todas as cores ativas têm estoque próprio, o total do produto é a soma delas.
+   Chamado depois de criar, editar ou apagar uma cor, do ajuste com cor e da devolução do pedido. Com alguma cor ativa sem estoque (null), o total fica como está. */
+export async function totalPelasCores(q, id, usuarioId = null) {
+  const { rows } = await q.query(
+    `select count(*)::int as n, count(estoque)::int as com, coalesce(sum(estoque), 0)::int as soma
+     from produto_cores where produto_id = $1 and ativo`, [id]);
+  const { n, com, soma } = rows[0];
+  if (!n || com < n) return;
+  const p = (await q.query("select estoque from produtos where id = $1 for update", [id])).rows[0];
+  if (p.estoque === soma) return;
+  await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, soma]);
+  await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, 'soma do estoque das cores', $3)", [id, soma - p.estoque, usuarioId]);
+}
+
+// trava a cor antes do produto, na mesma ordem da reserva (evita deadlock)
 async function devolverEstoque(q, o, motivo) {
   for (const i of o.itens) {
+    if (i.corId) await q.query("update produto_cores set estoque = estoque + $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
     await q.query("update produtos set estoque = estoque + $2, atualizado_em = now() where id = $1", [i.produtoId, i.quantidade]);
     await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, i.quantidade, motivo, o.id]);
-    if (i.corId) await q.query("update produto_cores set estoque = estoque + $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
+    if (i.corId) await totalPelasCores(q, i.produtoId);
   }
 }
 
@@ -99,16 +115,22 @@ export function criarServicoPedidos(db, pagador, cfg) {
       const porId = new Map(prods.map((p) => [p.id, p]));
       const { rows: cs } = await q.query("select id, produto_id, nome, estoque from produto_cores where produto_id = any($1) and ativo order by ordem, criado_em, id", [ids]);
       const coresDe = (pid) => cs.filter((c) => c.produto_id === pid);
+      // produto com cores: sem corId vai a cor padrão (a primeira); junta de novo depois disso, para "sem corId" e
+      // "corId da cor padrão" virarem um item só (senão a cor era conferida item a item e passava do estoque: 500)
+      const resolvidos = new Map();
+      for (const { id, corId, n } of qtd.values()) {
+        const c = corId ? coresDe(id).find((x) => x.id === corId) : coresDe(id)[0];
+        const k = `${id}\u0000${c?.id ?? corId}`;
+        resolvidos.set(k, { id, corId, c, n: (resolvidos.get(k)?.n || 0) + n });
+      }
       // o produto inteiro (todas as cores) não pode passar do estoque do produto
       const totalPorProduto = new Map();
-      for (const { id, n } of qtd.values()) totalPorProduto.set(id, (totalPorProduto.get(id) || 0) + n);
+      for (const { id, n } of resolvidos.values()) totalPorProduto.set(id, (totalPorProduto.get(id) || 0) + n);
       const itens = [];
       const falta = [];
-      for (const { id, corId, n } of qtd.values()) {
+      for (const { id, corId, c, n } of resolvidos.values()) {
         const p = porId.get(id);
-        const cores = coresDe(id);
-        // produto com cores: sem corId vai a cor padrão (a primeira); corId de cor apagada/desativada não vende
-        const c = corId ? cores.find((x) => x.id === corId) : cores[0];
+        // corId de cor apagada/desativada não vende
         const semCor = corId && !c;
         const disp = !p || !p.ativo || semCor ? 0 : Math.min(p.estoque, c?.estoque ?? Infinity);
         if (!p || !p.ativo || semCor || p.estoque < totalPorProduto.get(id) || disp < n) {

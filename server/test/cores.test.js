@@ -170,3 +170,96 @@ test("pago depois de expirar sem estoque do produto: estorna e a cor não perde 
   assert.equal(await estoqueCor(cor.id), 1);
   assert.equal(await estoqueProd(pid), 0);
 });
+
+test("estoque por cor: ajuste com corId mexe na cor e no total, sem ficar negativo; cor sem estoque próprio só no total", async () => {
+  const pid = "a050";
+  await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 10 } });
+  // Preto (sem estoque próprio) primeiro, para o total não virar a soma das cores
+  const preto = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Preto" } })).json.cores[0];
+  const azul = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 1 } })).json.cores[1];
+  const aj = (corpo) => req("POST", `/api/admin/produtos/${pid}/estoque`, { cookie: adm, corpo });
+
+  // entrada de 2 azuis: cor 3, total 12
+  assert.equal((await aj({ ajuste: 2, motivo: "entrada", corId: azul.id })).status, 200);
+  assert.deepEqual([await estoqueCor(azul.id), await estoqueProd(pid)], [3, 12]);
+  // vendi 5 azuis na loja, mas só há 3: tira 3 da cor e 3 do total
+  const r = await aj({ ajuste: -5, motivo: "vendi na loja", corId: azul.id });
+  assert.equal(r.status, 200);
+  assert.deepEqual([await estoqueCor(azul.id), await estoqueProd(pid)], [0, 9]);
+  const mov = await db.query("select ajuste, motivo from movimentos_estoque where produto_id = $1 order by id desc limit 1", [pid]);
+  assert.deepEqual([mov.rows[0].ajuste, mov.rows[0].motivo], [-3, "vendi na loja (cor Azul)"]);
+  // cor com estoque null: só o total
+  await aj({ ajuste: -1, corId: preto.id });
+  assert.deepEqual([await estoqueCor(preto.id), await estoqueProd(pid)], [null, 8]);
+  // sem corId: como antes
+  await aj({ ajuste: 1 });
+  assert.equal(await estoqueProd(pid), 9);
+  // cor inexistente ou de outro produto: 404
+  assert.equal((await aj({ ajuste: 1, corId: "c_nao_existe" })).status, 404);
+  const outra = (await req("POST", "/api/admin/produtos/a051/cores", { cookie: adm, corpo: { nome: "Verde" } })).json.cores[0];
+  assert.equal((await aj({ ajuste: 1, corId: outra.id })).status, 404);
+  assert.equal(await estoqueProd(pid), 9);
+});
+
+test("estoque por cor: com todas as cores ativas com estoque próprio, o total vira a soma delas", async () => {
+  const pid = "a052";
+  await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 7 } });
+  const a = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 2 } })).json.cores[0];
+  assert.equal(await estoqueProd(pid), 2); // única cor ativa, com estoque: total = 2
+  const b = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Preto" } })).json.cores[1];
+  assert.equal(await estoqueProd(pid), 2); // uma cor sem estoque próprio: total fica como está
+  const r = await req("PATCH", `/api/admin/produtos/${pid}/cores/${b.id}`, { cookie: adm, corpo: { estoque: 3 } });
+  assert.equal(r.json.estoque, 5);
+  await req("PATCH", `/api/admin/produtos/${pid}/cores/${a.id}`, { cookie: adm, corpo: { ativo: false } });
+  assert.equal(await estoqueProd(pid), 3); // cor desativada sai da soma
+  await req("DELETE", `/api/admin/produtos/${pid}/cores/${b.id}`, { cookie: adm });
+  assert.equal(await estoqueProd(pid), 3); // nenhuma cor ativa: total fica como está
+  const mov = await db.query("select count(*)::int as n from movimentos_estoque where produto_id = $1 and motivo = 'soma do estoque das cores'", [pid]);
+  assert.equal(mov.rows[0].n, 3);
+});
+
+test("pedido com o mesmo produto sem corId e com a cor padrão: vira um item só e dá 409 (não 500) quando passa da cor", async () => {
+  const pid = "a053";
+  await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 5 } });
+  await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Preto" } });
+  const c = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 1 } })).json.cores[1];
+  await req("PUT", `/api/admin/produtos/${pid}/cores/ordem`, { cookie: adm, corpo: { ordem: [c.id, (await req("GET", `/api/produtos/${pid}`)).json.cores.find((x) => x.id !== c.id).id] } });
+  const pedir = (itens) => req("POST", "/api/pedidos", { cookie: cli, corpo: { itens, entrega: ENT } });
+  // Azul é a cor padrão e tem 1 peça: 1 sem corId + 1 com o corId dela = 2 azuis
+  const itens = [{ produtoId: pid, quantidade: 1 }, { produtoId: pid, corId: c.id, quantidade: 1 }];
+  const r = await pedir(itens);
+  assert.equal(r.status, 409, JSON.stringify(r.json));
+  assert.deepEqual(r.json.erro.itens, [{ produtoId: pid, corId: c.id, disponivel: 1 }]);
+  assert.equal(await estoqueCor(c.id), 1);
+  await req("PATCH", `/api/admin/produtos/${pid}/cores/${c.id}`, { cookie: adm, corpo: { estoque: 2 } });
+  const ok = await pedir(itens);
+  assert.equal(ok.status, 201, JSON.stringify(ok.json));
+  assert.deepEqual(ok.json.itens.map((i) => [i.corId, i.quantidade]), [[c.id, 2]]);
+  assert.equal(await estoqueCor(c.id), 0);
+});
+
+test("estoque por cor: cor desativada não mexe no total (ajuste, edição e devolução do pedido refazem a soma)", async () => {
+  const pid = "a054";
+  await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 9 } });
+  const azul = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 2 } })).json.cores[0];
+  const preto = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Preto", estoque: 3 } })).json.cores[1];
+  assert.equal(await estoqueProd(pid), 5);
+  const o = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: pid, corId: preto.id, quantidade: 1 }], entrega: ENT } });
+  assert.equal(o.status, 201, JSON.stringify(o.json));
+  await req("PATCH", `/api/admin/produtos/${pid}/cores/${preto.id}`, { cookie: adm, corpo: { ativo: false } });
+  assert.equal(await estoqueProd(pid), 2);
+  const aj = (corpo) => req("POST", `/api/admin/produtos/${pid}/estoque`, { cookie: adm, corpo });
+
+  assert.equal((await aj({ ajuste: 4, motivo: "entrada", corId: preto.id })).status, 200);
+  assert.deepEqual([await estoqueCor(preto.id), await estoqueProd(pid)], [6, 2]);
+  await req("PATCH", `/api/admin/produtos/${pid}/cores/${azul.id}`, { cookie: adm, corpo: { nome: "Azul claro" } });
+  assert.equal(await estoqueProd(pid), 2);
+  const canc = await req("PATCH", `/api/admin/pedidos/${o.json.id}`, { cookie: adm, corpo: { status: "cancelado" } });
+  assert.equal(canc.status, 200, JSON.stringify(canc.json));
+  assert.deepEqual([await estoqueCor(preto.id), await estoqueProd(pid)], [7, 2]);
+  assert.equal((await aj({ ajuste: -2, motivo: "vendi na loja", corId: preto.id })).status, 200);
+  assert.deepEqual([await estoqueCor(preto.id), await estoqueCor(azul.id), await estoqueProd(pid)], [5, 2, 2]);
+  // o site vende os 2 azuis
+  const r = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: pid, corId: azul.id, quantidade: 2 }], entrega: ENT } });
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+});
