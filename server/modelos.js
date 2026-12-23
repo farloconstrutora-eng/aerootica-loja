@@ -59,3 +59,25 @@ export function pedido(r) {
 export function notificacao(r) {
   return { id: r.id, tipo: r.tipo, titulo: r.titulo, texto: r.texto, pedidoId: r.pedido_id, criadaEm: iso(r.criada_em), lida: !!r.lida };
 }
+
+/* Cores do mesmo modelo (FARLO-206). `cores` sai sempre como lista, na ordem do painel; a primeira é a padrão.
+   Na loja (`publico`) só saem as cores ativas, e o produto sem foto própria mostra as fotos da cor padrão. */
+export function cor(r) {
+  return { id: r.id, nome: r.nome, hex: r.hex || null, fotos: json(r.fotos, []), estoque: r.estoque ?? null, ativo: !!r.ativo };
+}
+
+export async function comCores(db, lista, { publico = false } = {}) {
+  const ids = lista.map((p) => p.id);
+  const porProduto = new Map(ids.map((id) => [id, []]));
+  if (ids.length) {
+    const { rows } = await db.query(
+      `select id, produto_id, nome, hex, ativo, estoque, fotos from produto_cores
+       where produto_id = any($1) ${publico ? "and ativo" : ""} order by ordem, criado_em, id`, [ids]);
+    for (const r of rows) porProduto.get(r.produto_id).push(cor(r));
+  }
+  for (const p of lista) {
+    p.cores = porProduto.get(p.id);
+    if (publico && !p.fotos.length && p.cores[0]) p.fotos = p.cores[0].fotos;
+  }
+  return lista;
+}
