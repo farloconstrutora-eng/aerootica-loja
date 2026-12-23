@@ -246,3 +246,47 @@ test("admin sem ADMIN_SENHA: nasce sem senha e cria a senha pelo link de primeir
   // segredo gerado uma vez e reaproveitado
   assert.equal(await segredo(db, "teste"), await segredo(db, "teste"));
 });
+
+test("painel: itens do pedido trazem a primeira foto do produto; sem foto, apagado ou consulta com erro vem null", async () => {
+  // produtos só deste teste (cópias da a150), para não mexer no catálogo que os outros testes usam
+  const capa = "../assets/img/produtos/teste-199.webp";
+  const novo = (id, fotos) => db.query(
+    `insert into produtos (id, nome, categoria, linha, marca, preco, descricao, fotos, estoque, ativo)
+     select $1, nome, categoria, linha, marca, preco, descricao, $2::jsonb, 5, true from produtos where id = 'a150'`, [id, JSON.stringify(fotos)]);
+  const consulta = db.query;
+  try {
+    await novo("t199a", [{ url: capa, alt: "Teste" }, { url: "../assets/img/produtos/outra.webp", alt: "Teste" }]);
+    await novo("t199b", []);
+    // reaproveita a conta do 1º teste: cadastro novo esbarra no limite de tentativas
+    const lg = await req("POST", "/api/auth/login", { corpo: { email: "c1@teste.local", senha: "senha-cliente-1" } });
+    assert.equal(lg.status, 200, JSON.stringify(lg.json));
+    const c = cookieDe(lg.res);
+    const r = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "t199a", quantidade: 1 }, { produtoId: "t199b", quantidade: 1 }], entrega: ENT } });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+    assert.equal(r.json.itens[0].foto, undefined); // só o painel recebe a foto
+    const adm = await admin();
+    const um = await req("GET", `/api/admin/pedidos/${r.json.id}`, { cookie: adm });
+    assert.deepEqual(um.json.itens.map((i) => [i.produtoId, i.foto]), [["t199a", capa], ["t199b", null]]);
+    const lista = await req("GET", `/api/admin/pedidos?busca=${r.json.numero}`, { cookie: adm });
+    assert.equal(lista.json.itens.find((o) => o.id === r.json.id).itens[0].foto, capa);
+
+    // a consulta das fotos falha depois que o PATCH já gravou: a rota responde 200 com o pedido cancelado e foto null
+    db.query = (sql, ...resto) => (/fotos->0/.test(String(sql)) ? Promise.reject(new Error("falha simulada")) : consulta.call(db, sql, ...resto));
+    const canc = await req("PATCH", `/api/admin/pedidos/${r.json.id}`, { cookie: adm, corpo: { status: "cancelado" } });
+    assert.equal(canc.status, 200, JSON.stringify(canc.json));
+    assert.equal(canc.json.status, "cancelado");
+    assert.deepEqual(canc.json.itens.map((i) => i.foto), [null, null]);
+    for (const u of [`/api/admin/pedidos/${r.json.id}`, `/api/admin/pedidos?busca=${r.json.numero}`]) {
+      assert.equal((await req("GET", u, { cookie: adm })).status, 200, u);
+    }
+    db.query = consulta;
+
+    // produto que não existe mais no cadastro: espaço neutro no painel, sem quebrar a rota
+    await db.query("delete from produtos where id = 't199a'");
+    const sem = await req("GET", `/api/admin/pedidos/${r.json.id}`, { cookie: adm });
+    assert.deepEqual(sem.json.itens.map((i) => i.foto), [null, null]);
+  } finally {
+    db.query = consulta;
+    await db.query("delete from produtos where id in ('t199a', 't199b')");
+  }
+});
