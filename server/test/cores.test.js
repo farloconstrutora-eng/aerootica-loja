@@ -155,3 +155,18 @@ test("compra com cor: item guarda corId/corNome, estoque da cor desconta e volta
   assert.equal(await estoqueCor(b.id), 1);
   assert.equal(await estoqueProd(pid), 5);
 });
+
+test("pago depois de expirar sem estoque do produto: estorna e a cor não perde a unidade", async () => {
+  const pid = "a040";
+  await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 1 } });
+  const cor = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 1 } })).json.cores[0];
+  const o = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: pid, corId: cor.id, quantidade: 1 }], entrega: ENT } });
+  assert.equal(o.status, 201, JSON.stringify(o.json));
+  await db.query("update pedidos set pagamento_expira_em = now() - interval '1 minute' where id = $1", [o.json.id]);
+  await app.pedidos.expirarVencidos();
+  assert.equal(await estoqueCor(cor.id), 1);
+  await db.query("update produtos set estoque = 0 where id = $1", [pid]); // a peça saiu por outro canal
+  assert.equal(await app.pedidos.confirmarPagamento(o.json.id), "estornado_sem_estoque");
+  assert.equal(await estoqueCor(cor.id), 1);
+  assert.equal(await estoqueProd(pid), 0);
+});

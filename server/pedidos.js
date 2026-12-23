@@ -31,8 +31,10 @@ async function devolverEstoque(q, o, motivo) {
 }
 
 /* Reserva todos os itens ou nenhum. Devolve a lista do que falta (vazia = reservou).
-   Cor com estoque próprio: confere e desconta a cor antes do produto (o produto continua sendo o total). */
+   Cor com estoque próprio: confere e desconta a cor antes do produto (o produto continua sendo o total).
+   Em falta, volta ao savepoint: quem chamou segue na mesma transação (ex.: grava o estorno) sem a cor descontada. */
 async function reservarEstoque(q, o, motivo) {
+  await q.query("savepoint reserva");
   const falta = [];
   for (const i of o.itens) {
     if (!i.corId) continue;
@@ -40,7 +42,7 @@ async function reservarEstoque(q, o, motivo) {
     const est = rows[0]?.estoque;
     if (est != null && est < i.quantidade) falta.push({ produtoId: i.produtoId, corId: i.corId, disponivel: est });
   }
-  if (falta.length) return falta;
+  if (falta.length) { await q.query("rollback to savepoint reserva"); return falta; }
   for (const i of o.itens) {
     if (i.corId) await q.query("update produto_cores set estoque = estoque - $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
   }
@@ -51,7 +53,7 @@ async function reservarEstoque(q, o, motivo) {
       falta.push({ produtoId: i.produtoId, disponivel: d.rows[0]?.estoque ?? 0 });
     }
   }
-  if (falta.length) return falta;
+  if (falta.length) { await q.query("rollback to savepoint reserva"); return falta; }
   for (const i of o.itens) {
     await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, -i.quantidade, motivo, o.id]);
   }
