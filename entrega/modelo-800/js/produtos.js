@@ -60,10 +60,10 @@
     });
   }
   /* Produto com cores (FARLO-212): "Vendi na loja" e "Entrada de estoque" perguntam a cor. Só as cores à venda;
-     o estoque de uma cor escondida se muda no cadastro. Textos A CONFIRMAR com a Nami. */
+     o estoque de uma cor escondida se muda no cadastro. */
   function corEstoque(p, c) {
     if (A.estoqueCor(p, c) === 0) return "esgotada";
-    return c.estoque == null ? "usa o total" : c.estoque + " em estoque";
+    return c.estoque == null ? "usa o estoque total" : c.estoque + " em estoque";
   }
   function corAmostra(c) { var h = A.hex(c.hex); return h ? '<i class="pcesc__am" style="background:' + h + '" aria-hidden="true"></i>' : ""; }
   function corTxt(p, c) { return corAmostra(c) + "<span>" + esc(c.nome) + "<small>" + corEstoque(p, c) + "</small></span>"; }
@@ -154,7 +154,8 @@
   function estoqueTxt(p, corId) {
     var c = corId && A.corExata(p, corId);
     if (!c) return "Estoque de " + p.nome + ": " + p.estoque + ".";
-    return (c.estoque == null ? "Cor " + c.nome + ", sem estoque próprio." : "Estoque de " + p.nome + " na cor " + c.nome + ": " + c.estoque + ".") + " Total do produto: " + p.estoque + ".";
+    if (c.estoque == null) return "A cor " + c.nome + " usa o estoque total do produto: " + p.estoque + ".";
+    return "Estoque de " + p.nome + " na cor " + c.nome + ": " + c.estoque + ". Total do produto: " + p.estoque + ".";
   }
   /* corId: a cor escolhida no quadro. Em produto com cores, o botão da linha só abre ou fecha o quadro */
   function vendi(id, corId) {
@@ -203,7 +204,7 @@
     dataPassou: "Escolha hoje ou uma data depois de hoje.",
     corNome: "Dê um nome para a cor.", /* textos das cores: Nami, FARLO-213 */
     corRepetida: "Já existe uma cor com este nome.",
-    estAjuda: "Quantas peças tem agora.", /* estoque por cor (FARLO-212): A CONFIRMAR com a Nami */
+    estAjuda: "Quantas peças tem agora.", /* estoque por cor (FARLO-212) */
     estSoma: "Soma do estoque das cores. Para mudar, edite o estoque de cada cor.",
     salvoNaLoja: "Produto salvo. Já está na loja.",
     salvoEscondido: "Produto salvo e escondido da loja."
@@ -404,7 +405,7 @@
           '<div class="pcor__hex' + (c.hex ? "" : " pcor__hex--vazia") + '"><input id="' + id + '-hex" type="color" aria-describedby="' + id + '-hex-h" data-pc-hex value="' + (c.hex || "#cfcfcb") + '">' +
           '<span class="small" data-pc-hex-t>' + (c.hex ? "Escolhida" : "Sem amostra") + "</span>" +
           '<button class="link link--quiet pfoto__l" type="button" data-pc-hex-rm' + (c.hex ? "" : " hidden") + '>Tirar<span class="sr-only"> a amostra de ' + nome + '</span></button></div><p class="help" id="' + id + '-hex-h">Aparece como bolinha na vitrine e, na página do produto, enquanto a cor não tem foto.</p></div>' +
-        '<div class="pcor__est">' + campo(id + "-est", "Estoque desta cor" + OPC, "Vazio: usa o estoque total do produto.", "", '<input id="' + id + '-est" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-pc-est value="' + (c.estoque == null ? "" : c.estoque) + '"' + desc(id + "-est", 1, 0) + ">") + "</div>" +
+        '<div class="pcor__est">' + campo(id + "-est", "Estoque desta cor" + OPC, "Deixe em branco para usar o estoque total do produto.", "", '<input id="' + id + '-est" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-pc-est value="' + (c.estoque == null ? "" : c.estoque) + '"' + desc(id + "-est", 1, 0) + ">") + "</div>" +
       "</div>" +
       '<div class="pfotos-field"><div data-pf-fotos></div>' +
         '<label class="btn btn--sm btn--ghost pfotos__up"><input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" data-pf-foto><span data-pf-up-txt></span><span class="sr-only">: ' + nome + "</span></label>" +
