@@ -2170,8 +2170,10 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 @media (prefers-reduced-motion: reduce) { .cor { transition: none; } }
 /* o giro de 360° é da cor padrão: fora dela, a miniatura do giro sai */
 .pdp--cor-extra .fx-thumb-360, .pdp--cor-extra .fx-thumbs-360 { display: none; }
-/* celular: miniaturas em 4 colunas, para a 4ª foto não cair sozinha na linha de baixo (revisão da FARLO-197) */
+/* celular: miniaturas e cores em 4 colunas, para a 4ª não cair sozinha na linha de baixo (revisão da FARLO-197) */
 @media (max-width: 559px) {
+  .pdp:not(.pprev__pdp) .cores__l { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+  .pdp:not(.pprev__pdp) .cor { width: 100%; }
   .pdp:not(.pprev__pdp) .pdp__thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
   .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb { width: 100%; }
   .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb > img, .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb > .ph-img { width: 100%; height: 45px; }
@@ -2202,5 +2204,6 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .pcor__hex input[type="color"] { width: 56px; min-width: 56px; height: 44px; min-height: 44px; padding: 4px; cursor: pointer; }
 .pcor__hex--vazia input[type="color"] { opacity: .45; }
 .pcor__hex [hidden] { display: none; }
+.pcor .pfotos--ed { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 .pcor .check { align-items: center; min-height: 44px; }
 .pcor .pfotos__up { min-height: 44px; }
