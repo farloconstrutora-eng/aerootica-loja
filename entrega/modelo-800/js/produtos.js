@@ -14,7 +14,7 @@
   var TIPOS = A.TIPOS;
   var LINHAS = { propria: "Marca própria", grife: "Grife" };
   var FILTROS = [{ id: "", nome: "Todos" }, { id: "ativos", nome: "Ativos" }, { id: "inativos", nome: "Inativos" }, { id: "esgotados", nome: "Esgotados" }, { id: "acabando", nome: "Acabando" }];
-  var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", edit: null, entrada: null };
+  var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", edit: null, entrada: null, venda: null }; /* entrada e venda = id do produto com aquele quadro aberto */
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -59,8 +59,29 @@
       return true;
     });
   }
+  /* Produto com cores (FARLO-212): "Vendi na loja" e "Entrada de estoque" perguntam a cor. Só as cores à venda;
+     o estoque de uma cor escondida se muda no cadastro. Textos A CONFIRMAR com a Nami. */
+  function corEstoque(p, c) {
+    if (A.estoqueCor(p, c) === 0) return "esgotada";
+    return c.estoque == null ? "usa o total" : c.estoque + " em estoque";
+  }
+  function corAmostra(c) { var h = A.hex(c.hex); return h ? '<i class="pcesc__am" style="background:' + h + '" aria-hidden="true"></i>' : ""; }
+  function corTxt(p, c) { return corAmostra(c) + "<span>" + esc(c.nome) + "<small>" + corEstoque(p, c) + "</small></span>"; }
+  function vendaCores(p, cores, aberta) {
+    var id = esc(p.id);
+    return '<div class="prow__in" id="pv-' + id + '" role="group" aria-labelledby="pv-t-' + id + '"' + (aberta ? "" : " hidden") + ">" +
+      '<p class="pcesc__t" id="pv-t-' + id + '">Qual cor você vendeu?</p><div class="pcesc">' + cores.map(function (c) {
+        return '<button class="pcesc__op" type="button" data-p-vendi-cor="' + esc(c.id) + '" data-id="' + id + '"' + (A.estoqueCor(p, c) === 0 ? " disabled" : "") + ">" + corTxt(p, c) + "</button>";
+      }).join("") + "</div></div>";
+  }
+  function entradaCores(p, cores) {
+    var id = esc(p.id);
+    return '<fieldset class="pcesc__fs field"><legend class="pcesc__t">Qual cor chegou?</legend><div class="pcesc">' + cores.map(function (c, i) {
+      return '<label class="pcesc__op"><input type="radio" name="pe-c-' + id + '" value="' + esc(c.id) + '" data-p-entrada-cor' + (i ? "" : ' id="pe-c-' + id + '"') + ' aria-describedby="pe-ce-' + id + '">' + corTxt(p, c) + "</label>";
+    }).join("") + '</div><span class="err" id="pe-ce-' + id + '">Escolha a cor que chegou.</span></fieldset>';
+  }
   function linha(p) {
-    var s = situacao(p), aberta = S.entrada === p.id;
+    var s = situacao(p), aberta = S.entrada === p.id, cores = A.cores(p), venda = S.venda === p.id;
     return '<li class="prow prow--' + s + '" data-prow="' + esc(p.id) + '">' +
       '<span class="prow__img">' + miniatura(p) + "</span>" +
       '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + seloPromo(p) + "</p>" +
@@ -69,12 +90,13 @@
       '<p class="prow__price"><span class="prow__k">Preço </span>' + precoLinha(p) + "</p>" +
       '<p class="prow__qty"><span class="prow__k">Estoque </span><strong>' + p.estoque + "</strong></p>" +
       '<div class="prow__acts">' +
-        '<button class="btn btn--sm" type="button" data-p-vendi="' + esc(p.id) + '" aria-describedby="pv-h-' + esc(p.id) + '"' + (p.estoque === 0 ? ' aria-disabled="true"' : "") + ">Vendi na loja</button>" +
+        '<button class="btn btn--sm" type="button" data-p-vendi="' + esc(p.id) + '" aria-describedby="pv-h-' + esc(p.id) + '"' + (p.estoque === 0 ? ' aria-disabled="true"' : "") + (cores.length ? ' aria-expanded="' + venda + '" aria-controls="pv-' + esc(p.id) + '"' : "") + ">Vendi na loja</button>" +
         '<button class="btn btn--sm btn--light" type="button" data-p-entrada="' + esc(p.id) + '" aria-expanded="' + aberta + '" aria-controls="pe-' + esc(p.id) + '">Entrada de estoque</button>' +
         '<button class="btn btn--sm btn--light" type="button" data-p-edit="' + esc(p.id) + '">Editar<span class="sr-only"> ' + esc(p.nome) + "</span></button>" +
       "</div>" +
-      '<p class="sr-only" id="pv-h-' + esc(p.id) + '">Tira 1 do estoque. Use quando vender uma peça no balcão.</p>' +
-      '<div class="prow__in" id="pe-' + esc(p.id) + '"' + (aberta ? "" : " hidden") + ">" +
+      '<p class="sr-only" id="pv-h-' + esc(p.id) + '">' + (cores.length ? "Abre as cores. Escolha a cor vendida para tirar 1 do estoque." : "Tira 1 do estoque. Use quando vender uma peça no balcão.") + "</p>" +
+      (cores.length ? vendaCores(p, cores, venda) : "") +
+      '<div class="prow__in" id="pe-' + esc(p.id) + '"' + (aberta ? "" : " hidden") + ">" + (cores.length ? entradaCores(p, cores) : "") +
         '<div class="field"><label for="pe-q-' + esc(p.id) + '">Quantas peças chegaram?</label>' +
           '<div class="prow__inbox"><input id="pe-q-' + esc(p.id) + '" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-p-entrada-q="' + esc(p.id) + '" aria-describedby="pe-e-' + esc(p.id) + '">' +
           '<button class="btn btn--sm" type="button" data-p-entrada-ok="' + esc(p.id) + '">Registrar entrada</button></div>' +
@@ -128,24 +150,42 @@
     if (el) el.focus();
   }
 
-  function vendi(id) {
+  /* "Estoque de X: 3." ou, com cor, "Estoque de X na cor Azul: 1. Total do produto: 3." */
+  function estoqueTxt(p, corId) {
+    var c = corId && A.corExata(p, corId);
+    if (!c) return "Estoque de " + p.nome + ": " + p.estoque + ".";
+    return (c.estoque == null ? "Cor " + c.nome + ", sem estoque próprio." : "Estoque de " + p.nome + " na cor " + c.nome + ": " + c.estoque + ".") + " Total do produto: " + p.estoque + ".";
+  }
+  /* corId: a cor escolhida no quadro. Em produto com cores, o botão da linha só abre ou fecha o quadro */
+  function vendi(id, corId) {
     var p = acha(id); if (!p) return;
     if (p.estoque === 0) { linhaNova(id, "[data-p-vendi]", "Este produto já está sem estoque."); return; }
-    var b = $('[data-p-vendi="' + id + '"]'); b.disabled = true;
-    P().chamar(API.admin.ajustarEstoque(id, -1, "venda na loja")).then(function (np) {
-      trocar(np); linhaNova(id, "[data-p-vendi]", "Estoque de " + np.nome + ": " + np.estoque + ".");
+    if (A.cores(p).length && !corId) {
+      S.venda = S.venda === id ? null : id; S.entrada = null;
+      linhaNova(id, S.venda ? "[data-p-vendi-cor]:not([disabled])" : "[data-p-vendi]");
+      return;
+    }
+    var li = $('[data-prow="' + id + '"]'), bs = $$(corId ? "[data-p-vendi-cor]:not([disabled])" : "[data-p-vendi]", li);
+    bs.forEach(function (b) { b.disabled = true; });
+    P().chamar(API.admin.ajustarEstoque(id, -1, "venda na loja", corId)).then(function (np) {
+      trocar(np); S.venda = null; linhaNova(id, "[data-p-vendi]", (corId ? "Venda registrada. " : "") + estoqueTxt(np, corId));
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
-      b.disabled = false; $('[data-p-msg="' + id + '"]').textContent = P().msg(e);
+      bs.forEach(function (b) { b.disabled = false; }); $('[data-p-msg="' + id + '"]').textContent = P().msg(e);
     });
   }
   function entrada(id) {
-    var inp = $('[data-p-entrada-q="' + id + '"]'), q = +A.digits(inp.value);
-    if (!(q > 0)) { A.mark(inp, true); inp.focus(); return; }
+    var inp = $('[data-p-entrada-q="' + id + '"]'), q = +A.digits(inp.value), p = acha(id);
+    var li = $('[data-prow="' + id + '"]'), r1 = $("[data-p-entrada-cor]", li), r = $("[data-p-entrada-cor]:checked", li);
+    var semCor = !!(p && A.cores(p).length && !r), semQ = !(q > 0);
+    if (r1) A.mark(r1, semCor);
+    A.mark(inp, semQ);
+    if (semCor || semQ) { (semCor ? r1 : inp).focus(); return; }
+    var corId = r ? r.value : undefined;
     var b = $('[data-p-entrada-ok="' + id + '"]'); b.disabled = true; b.textContent = "Salvando…";
-    P().chamar(API.admin.ajustarEstoque(id, q, "entrada")).then(function (np) {
+    P().chamar(API.admin.ajustarEstoque(id, q, "entrada", corId)).then(function (np) {
       trocar(np); S.entrada = null;
-      linhaNova(id, "[data-p-entrada]", "Entrada registrada. Estoque de " + np.nome + ": " + np.estoque + ".");
+      linhaNova(id, "[data-p-entrada]", "Entrada registrada. " + estoqueTxt(np, corId));
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
       b.disabled = false; b.textContent = "Registrar entrada"; $('[data-p-msg="' + id + '"]').textContent = P().msg(e);
@@ -163,10 +203,12 @@
     dataPassou: "Escolha hoje ou uma data depois de hoje.",
     corNome: "Informe o nome da cor.", /* textos das cores (FARLO-208): A CONFIRMAR com a Nami */
     corRepetida: "Já existe uma cor com este nome.",
+    estAjuda: "Quantas peças tem agora.", /* estoque por cor (FARLO-212): A CONFIRMAR com a Nami */
+    estSoma: "Soma do estoque das cores. Para mudar, edite o estoque de cada cor.",
     salvoNaLoja: "Produto salvo. Já está na loja.",
     salvoEscondido: "Produto salvo e escondido da loja."
   };
-  var E = { aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
+  var E = { aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], estBase: 0, estManual: null, corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
 
   function reais(c) { return c ? (c / 100).toFixed(2).replace(".", ",") : ""; }
   function centavos(v) {
@@ -236,7 +278,7 @@
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-site-t">' +
             '<h2 class="ped__h" id="pf-site-t">Estoque e loja</h2>' +
-            campo("pf-est", "Estoque" + AST, "Quantas peças tem agora.", "Informe um número inteiro, de 0 para cima.", '<input id="pf-est" name="estoque" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required aria-required="true" value="' + (p.estoque || 0) + '"' + desc("pf-est", 1, 1) + ">") +
+            campo("pf-est", "Estoque" + AST, T.estAjuda, "Informe um número inteiro, de 0 para cima.", '<input id="pf-est" name="estoque" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required aria-required="true" value="' + (p.estoque || 0) + '"' + desc("pf-est", 1, 1) + ">") +
             '<div class="check-wrap"><label class="check"><input type="checkbox" name="ativo"' + (p.ativo ? " checked" : "") + ' aria-describedby="pf-ativo-h"><span>Mostrar no site</span></label>' +
               '<p class="help pform__h" id="pf-ativo-h">Desmarque para esconder a peça sem apagar.</p></div>' +
           "</section>" +
@@ -317,7 +359,29 @@
   function corK(k) { return E.cores.filter(function (c) { return c.k === k; })[0]; }
   function daTela(fotos) { return (fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { k: chave(), url: f.url, alt: f.alt || "" }; }); }
   function chaves(l) { return l.map(function (x) { return x.k; }); }
-  function dadosCor(c) { return { nome: c.nome.trim(), hex: c.hex || null, ativo: c.ativo }; }
+  function dadosCor(c) { return { nome: c.nome.trim(), hex: c.hex || null, ativo: c.ativo, estoque: c.estoque }; }
+  /* só o que mudou: mandar o estoque sem ter mexido nele desfaria uma venda feita com esta tela aberta */
+  function mudancasCor(c) {
+    var d = dadosCor(c), a = JSON.parse(c.salvo), r = {};
+    Object.keys(d).forEach(function (k) { if (d[k] !== a[k]) r[k] = d[k]; });
+    return r;
+  }
+  /* soma do estoque das cores à venda, ou null se não há cores ou se alguma usa o total do produto */
+  function somaCores(l) {
+    l = l.filter(function (c) { return c.ativo; });
+    if (!l.length || l.some(function (c) { return c.estoque == null; })) return null;
+    return l.reduce(function (n, c) { return n + (c.estoque || 0); }, 0);
+  }
+  /* o total é a soma (só leitura) ou o campo de sempre; ao voltar, volta o número que estava digitado */
+  function pintarTotal() {
+    var i = $("#pf-est"), soma = somaCores(E.cores);
+    if (soma != null) {
+      if (!i.readOnly) E.estManual = i.value;
+      i.value = soma; A.mark(i, false);
+    } else if (i.readOnly && E.estManual != null) i.value = E.estManual;
+    i.readOnly = soma != null;
+    $("#pf-est-h").textContent = soma != null ? T.estSoma : T.estAjuda;
+  }
   function corTela(c) {
     var f = daTela(c.fotos);
     var o = { k: chave(), id: c.id, nome: c.nome || "", hex: A.hex(c.hex) || null, ativo: c.ativo !== false, estoque: c.estoque == null ? null : c.estoque, fotos: f, servidor: chaves(f) };
@@ -340,6 +404,7 @@
           '<div class="pcor__hex' + (c.hex ? "" : " pcor__hex--vazia") + '"><input id="' + id + '-hex" type="color" data-pc-hex value="' + (c.hex || "#cfcfcb") + '">' +
           '<span class="small" data-pc-hex-t>' + (c.hex ? "Escolhida" : "Sem amostra") + "</span>" +
           '<button class="link link--quiet pfoto__l" type="button" data-pc-hex-rm' + (c.hex ? "" : " hidden") + '>Tirar<span class="sr-only"> a amostra de ' + nome + "</span></button></div></div>" +
+        '<div class="pcor__est">' + campo(id + "-est", "Estoque desta cor" + OPC, "Vazio: usa o estoque total do produto.", "", '<input id="' + id + '-est" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-pc-est value="' + (c.estoque == null ? "" : c.estoque) + '"' + desc(id + "-est", 1, 0) + ">") + "</div>" +
       "</div>" +
       '<div class="pfotos-field"><div data-pf-fotos></div>' +
         '<label class="btn btn--sm btn--ghost pfotos__up"><input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" data-pf-foto><span data-pf-up-txt></span><span class="sr-only">: ' + nome + "</span></label>" +
@@ -354,6 +419,7 @@
     var ad = $("[data-pc-add]"), cheio = E.cores.length >= MAX_CORES;
     ad.disabled = cheio; ad.textContent = cheio ? "Limite de " + MAX_CORES + " cores" : E.cores.length ? "Adicionar outra cor" : "Adicionar cor";
     $("[data-pc-msg]").textContent = msg || "";
+    pintarTotal();
     if (foco) { var el = $(foco); if (!el || el.disabled) el = ad; el.focus(); }
     previa();
   }
@@ -471,7 +537,7 @@
     E.servidor = chaves(E.fotos);
     E.cores = ((p && p.cores) || []).map(corTela);
     E.coresServidor = E.cores.map(function (c) { return c.id; });
-    E.corPrevia = "";
+    E.corPrevia = ""; E.estBase = p ? p.estoque : null; E.estManual = null;
     E.aba = "vitrine"; E.criado = false;
     var box = $("[data-ped]");
     box.innerHTML = tela(p);
@@ -574,7 +640,7 @@
           c.id = p.cores.filter(function (x) { return E.coresServidor.indexOf(x.id) < 0; }).pop().id;
           E.coresServidor.push(c.id); c.salvo = txt; trocar(p);
         });
-        else if (txt !== c.salvo) passo = P().chamar(API.admin.salvarCor(id, c.id, d)).then(function (p) { c.salvo = txt; trocar(p); });
+        else if (txt !== c.salvo) passo = P().chamar(API.admin.salvarCor(id, c.id, mudancasCor(c))).then(function (p) { c.salvo = txt; trocar(p); });
         return passo.then(function () {
           return gravarFotos(c, { enviar: function (a) { return API.admin.enviarFoto(id, a, c.id); },
             apagar: function (i) { return API.admin.apagarFoto(id, i, c.id); }, ordenar: function (o) { return API.admin.ordenarFotos(id, o, c.id); } });
@@ -593,7 +659,7 @@
     var d = ler();
     if (!validar(f, d)) { primeiroInvalido(); return; }
     var btn = f.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = "Salvando…";
-    var id = S.edit;
+    var id = S.edit, antes = JSON.parse(E.base).cores, mexeuCores = JSON.stringify(antes) !== JSON.stringify(JSON.parse(retrato()).cores);
     var inicio = id ? Promise.resolve() : P().chamar(API.admin.criarProduto(Object.assign({}, d, { ativo: false }))).then(function (p) {
       id = S.edit = p.id; E.criado = true; trocar(p);
       $("#ped-title").textContent = "Editar produto";
@@ -604,7 +670,13 @@
     }).then(function () {
       return gravarCores(id);
     }).then(function () {
-      return P().chamar(API.admin.salvarProduto(id, d));
+      /* total = soma das cores: vale a soma do que o servidor tem agora, não a de quando a tela abriu.
+         Sem soma e sem ninguém ter mexido em estoque ou cor, o campo não vai (preserva venda feita enquanto isso). */
+      var campos = Object.assign({}, d), soma = somaCores(E.cores);
+      if (soma != null) campos.estoque = somaCores((acha(id) || {}).cores || []);
+      else if (!mexeuCores && d.estoque === E.estBase) delete campos.estoque;
+      if (campos.estoque == null) delete campos.estoque;
+      return P().chamar(API.admin.salvarProduto(id, campos));
     }).then(function (p) {
       trocar(p);
       E.base = retrato();
@@ -695,6 +767,10 @@
         c.hex = t.value; $("[data-pc-hex-t]", li).textContent = "Escolhida"; $("[data-pc-hex-rm]", li).hidden = false;
         $(".pcor__hex", li).classList.remove("pcor__hex--vazia");
       }
+      if (c && t.matches("[data-pc-est]")) {
+        var ne = A.digits(t.value).slice(0, 3); if (ne !== t.value) t.value = ne;
+        c.estoque = ne === "" ? null : +ne; pintarTotal();
+      }
       if (t.name === "estoque") { var v = A.digits(t.value).slice(0, 3); if (v !== t.value) t.value = v; }
       if (t.name === "preco" || t.name === "precoPromocional") { var w = t.value.replace(/[^\d.,]/g, ""); if (w !== t.value) t.value = w; }
       previa();
@@ -719,14 +795,15 @@
       var t = e.target, b;
       if ((b = t.closest("[data-p-f]"))) { S.f = b.getAttribute("data-p-f"); render(); $('[data-p-f="' + S.f + '"]').focus(); return; }
       if (t.closest("[data-p-retry]")) { carregar(); return; }
+      if ((b = t.closest("[data-p-vendi-cor]"))) { vendi(b.getAttribute("data-id"), b.getAttribute("data-p-vendi-cor")); return; }
       if ((b = t.closest("[data-p-vendi]"))) { vendi(b.getAttribute("data-p-vendi")); return; }
       if ((b = t.closest("[data-p-entrada-ok]"))) { entrada(b.getAttribute("data-p-entrada-ok")); return; }
       if ((b = t.closest("[data-p-entrada]"))) {
         var id = b.getAttribute("data-p-entrada");
-        S.entrada = S.entrada === id ? null : id;
+        S.entrada = S.entrada === id ? null : id; S.venda = null;
         render();
         var li = $('[data-prow="' + id + '"]');
-        var f = S.entrada ? li.querySelector("[data-p-entrada-q]") : li.querySelector("[data-p-entrada]");
+        var f = S.entrada ? li.querySelector("[data-p-entrada-cor]") || li.querySelector("[data-p-entrada-q]") : li.querySelector("[data-p-entrada]");
         if (f) f.focus();
         return;
       }
@@ -735,6 +812,7 @@
     box.addEventListener("input", function (e) {
       var t = e.target;
       if (t.matches("[data-prod-search]")) { S.q = t.value; render(); $("[data-prod-search]").focus(); }
+      if (t.matches("[data-p-entrada-cor]")) A.mark($("[data-p-entrada-cor]", t.closest("[data-prow]")), false);
       if (t.matches("[data-p-entrada-q]")) { var v = A.digits(t.value).slice(0, 3); if (v !== t.value) t.value = v; A.mark(t, false); }
     });
     box.addEventListener("keydown", function (e) {

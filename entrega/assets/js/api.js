@@ -102,7 +102,8 @@
       salvarCor: function (id, cor, d) { return http("PATCH", rotaCor(id, cor), d).then(umaAdmin); },
       apagarCor: function (id, cor) { return http("DELETE", rotaCor(id, cor)).then(umaAdmin); },
       ordenarCores: function (id, ordem) { return http("PUT", rotaCor(id) + "/ordem", { ordem: ordem }).then(umaAdmin); },
-      ajustarEstoque: function (id, ajuste, motivo) { return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/estoque", { ajuste: ajuste, motivo: motivo }).then(umaAdmin); },
+      /* corId (opcional, FARLO-212): a cor com estoque próprio e o total mudam juntos */
+      ajustarEstoque: function (id, ajuste, motivo, corId) { return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/estoque", { ajuste: ajuste, motivo: motivo, corId: corId || undefined }).then(umaAdmin); },
       clientes: function (f) { return http("GET", "/admin/clientes" + qs(f || {})); },
       resumoClientes: function () { return http("GET", "/admin/clientes/resumo"); },
       cliente: function (id) { return http("GET", "/admin/clientes/" + encodeURIComponent(id)); },
@@ -315,6 +316,11 @@
   /* cor pedida do produto (ativa ou não), ou null; o estoque sai do produto e, se a cor tiver limite próprio, dela também */
   function corDe(p, id) { return (p.cores || []).filter(function (c) { return c.id === id; })[0] || null; }
   function mexeEstoque(p, c, n) { p.estoque += n; if (c && c.estoque != null) c.estoque += n; }
+  /* todas as cores ativas com estoque próprio: o total do produto é a soma delas (FARLO-212) */
+  function somarCores(p) {
+    var l = (p.cores || []).filter(function (c) { return c.ativo; });
+    if (l.length && l.every(function (c) { return c.estoque != null; })) p.estoque = l.reduce(function (n, c) { return n + c.estoque; }, 0);
+  }
   /* produto ativo precisa de foto: a dele ou a de alguma cor ativa */
   function temFoto(p) { return p.fotos.length > 0 || (p.cores || []).some(function (c) { return c.ativo && c.fotos.length > 0; }); }
   var ORDEM = ["pago", "separado", "enviado"];
@@ -392,11 +398,12 @@
     return { cliente: c, pedidos: comFotos(ler("pedidos", []).filter(function (o) { return o.cliente.id === id; })) };
   }
 
-  function gravarProduto(p) { if (!temFoto(p)) p.ativo = false; /* sem foto não fica na loja (contrato §7) */ p.atualizadoEm = agora(); return salvarLista("produtos", ler("produtos", []), p); }
+  function gravarProduto(p) { somarCores(p); if (!temFoto(p)) p.ativo = false; /* sem foto não fica na loja (contrato §7) */ p.atualizadoEm = agora(); return salvarLista("produtos", ler("produtos", []), p); }
   function achaCor(p, id) { var c = corDe(p, id); if (!c) throw falha(404, "nao_encontrado", "Cor não encontrada."); return c; }
   function validarCor(d, nova) {
     var c = {};
     if ((nova || d.nome !== undefined) && !String(d.nome || "").trim()) c.nome = "Informe o nome da cor.";
+    if (d.estoque != null && !(Number.isInteger(+d.estoque) && +d.estoque >= 0)) c.estoque = "Estoque não pode ser negativo.";
     if (d.hex && !/^#[0-9a-f]{6}$/i.test(d.hex)) c.hex = "Cor inválida.";
     if (Object.keys(c).length) throw falha(422, "validacao", "Confira os campos marcados.", c);
   }
@@ -636,6 +643,7 @@
         if (pr.promocaoAte !== undefined) p.promocaoAte = pr.promocaoAte;
         p.preco = preco;
         if (d.estoque !== undefined) p.estoque = Math.max(0, Math.floor(+d.estoque));
+        somarCores(p);
         p.atualizadoEm = agora();
         return salvarLista("produtos", ler("produtos", []), p);
       }); },
@@ -702,9 +710,10 @@
         o.fotos = ordemFotos(o.fotos, ordem);
         return gravarProduto(p);
       }); },
-      ajustarEstoque: function (id, ajuste) { return resposta(function () {
-        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");
-        p.estoque = Math.max(0, p.estoque + Math.round(+ajuste || 0)); p.atualizadoEm = agora();
+      ajustarEstoque: function (id, ajuste, motivo, corId) { return resposta(function () {
+        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado."), c = corId ? achaCor(p, corId) : null, n = Math.round(+ajuste || 0);
+        if (c && c.estoque != null) { n = Math.max(n, -c.estoque); c.estoque += n; }
+        p.estoque = Math.max(0, p.estoque + n); somarCores(p); p.atualizadoEm = agora();
         return salvarLista("produtos", ler("produtos", []), p);
       }); },
       clientes: function (f) { return resposta(function () {

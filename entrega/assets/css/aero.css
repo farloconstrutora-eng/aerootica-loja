@@ -2207,3 +2207,26 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .pcor .pfotos--ed { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 .pcor .check { align-items: center; min-height: 44px; }
 .pcor .pfotos__up { min-height: 44px; }
+
+/* ---------- FARLO-212: estoque por cor no painel ---------- */
+.pcor__est { max-width: 20rem; }
+.pcor__est input { max-width: 7rem; }
+@media (min-width: 560px) { .pcor__est { grid-column: 1 / -1; } }
+.ped__form input[readonly] { background: var(--paper); color: var(--ink-2); border-style: dashed; }
+.prow__in > * + * { margin-top: 1rem; }
+.pcesc__fs { border: 0; margin: 0; padding: 0; min-width: 0; }
+.pcesc__t { margin: 0 0 .5rem; padding: 0; font-size: .9rem; font-weight: 500; }
+.pcesc { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pcesc__op {
+  display: inline-flex; align-items: center; gap: .6rem; min-height: 48px; padding: .4rem .9rem; text-align: left; cursor: pointer;
+  border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--white); color: var(--ink); font: inherit; font-size: .9rem; line-height: 1.25;
+}
+.pcesc .pcesc__op { font-weight: 500; }
+.pcesc__op:hover { border-color: var(--ink); }
+.pcesc__op small { display: block; font-weight: 400; font-size: .78rem; color: var(--mute); }
+.pcesc__op:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.pcesc__op:focus-visible, .pcesc__op:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pcesc__op[disabled] { cursor: not-allowed; background: var(--paper); color: var(--mute); border-color: var(--line); }
+.pcesc__op input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; accent-color: var(--ink); }
+.pcesc__am { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1px solid rgba(17, 17, 18, .25); }
+@media (max-width: 559px) { .pcesc { display: grid; grid-template-columns: 1fr 1fr; } .pcesc__op { padding: .4rem .7rem; } }
