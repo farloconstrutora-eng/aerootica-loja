@@ -5,6 +5,7 @@ import { COLS_PRODUTO, COLS_PEDIDO, COLS_USUARIO, produto as mapProduto, comCore
 import { exigeAdmin } from "../sessao.js";
 import { analisar, falha, validacao, naoEncontrado, idNovo, digitos, paginar, regiaoLocal, semAcento } from "../util.js";
 import { filtroBusca } from "./loja.js";
+import { totalPelasCores } from "../pedidos.js";
 
 const PAGOS = ["pago", "separado", "enviado"];
 const dataISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.");
@@ -71,20 +72,6 @@ async function temFoto(q, id) {
 async function desativarSemFoto(q, id) {
   if (!(await temFoto(q, id))) await q.query("update produtos set ativo = false where id = $1", [id]);
   await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
-}
-
-/* Estoque por cor (FARLO-211): quando todas as cores ativas têm estoque próprio, o total do produto é a soma delas.
-   Chamado depois de criar, editar ou apagar uma cor. Com alguma cor ativa sem estoque (null), o total fica como está. */
-async function totalPelasCores(q, id, usuarioId) {
-  const { rows } = await q.query(
-    `select count(*)::int as n, count(estoque)::int as com, coalesce(sum(estoque), 0)::int as soma
-     from produto_cores where produto_id = $1 and ativo`, [id]);
-  const { n, com, soma } = rows[0];
-  if (!n || com < n) return;
-  const p = (await q.query("select estoque from produtos where id = $1 for update", [id])).rows[0];
-  if (p.estoque === soma) return;
-  await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, soma]);
-  await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, 'soma do estoque das cores', $3)", [id, soma - p.estoque, usuarioId]);
 }
 
 /* Foto da armação nos itens do pedido (só no painel): a primeira foto da cor do item, senão a do produto, ou null quando ele
@@ -377,19 +364,26 @@ export async function rotasAdmin(api) {
     let motivo = String(req.body?.motivo || "ajuste").slice(0, 80);
     const corId = req.body?.corId ? String(req.body.corId) : null;
     await db.tx(async (q) => {
-      const { rows } = await q.query("select estoque from produtos where id = $1 for update", [id]);
-      if (!rows[0]) throw naoEncontrado("Produto não encontrado.");
-      // com corId: a cor com estoque próprio e o total mudam juntos, pelo mesmo tanto; nenhum fica negativo
+      // trava a cor antes do produto, na mesma ordem da compra e do PATCH da cor (evita deadlock)
       let cor = null;
       if (corId) {
         cor = (await q.query("select nome, estoque from produto_cores where id = $1 and produto_id = $2 for update", [corId, id])).rows[0];
-        if (!cor) throw naoEncontrado("Cor não encontrada.");
-        motivo = `${motivo} (cor ${cor.nome})`.slice(0, 120);
       }
-      const delta = Math.max(ajuste, -rows[0].estoque, cor?.estoque != null ? -cor.estoque : -Infinity);
-      if (cor?.estoque != null) await q.query("update produto_cores set estoque = estoque + $2 where id = $1", [corId, delta]);
-      await q.query("update produtos set estoque = estoque + $2, atualizado_em = now() where id = $1", [id, delta]);
-      await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, $3, $4)", [id, delta, motivo, req._usuario.id]);
+      const { rows } = await q.query("select estoque from produtos where id = $1 for update", [id]);
+      if (!rows[0]) throw naoEncontrado("Produto não encontrado.");
+      if (corId && !cor) throw naoEncontrado("Cor não encontrada.");
+      if (cor) motivo = `${motivo} (cor ${cor.nome})`.slice(0, 120);
+      // a cor com estoque próprio manda no tanto que muda; nenhum fica negativo
+      let delta = ajuste;
+      if (cor?.estoque != null) {
+        delta = Math.max(ajuste, -cor.estoque);
+        await q.query("update produto_cores set estoque = estoque + $2 where id = $1", [corId, delta]);
+      }
+      const novo = Math.max(0, rows[0].estoque + delta);
+      await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, novo]);
+      await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, $3, $4)", [id, novo - rows[0].estoque, motivo, req._usuario.id]);
+      // cor desativada não entra na soma: o total volta a ser a soma das cores ativas
+      if (cor) await totalPelasCores(q, id, req._usuario.id);
     });
     return produtoCompleto(db, id);
   });

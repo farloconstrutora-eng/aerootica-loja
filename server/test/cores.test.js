@@ -237,3 +237,29 @@ test("pedido com o mesmo produto sem corId e com a cor padrão: vira um item só
   assert.deepEqual(ok.json.itens.map((i) => [i.corId, i.quantidade]), [[c.id, 2]]);
   assert.equal(await estoqueCor(c.id), 0);
 });
+
+test("estoque por cor: cor desativada não mexe no total (ajuste, edição e devolução do pedido refazem a soma)", async () => {
+  const pid = "a054";
+  await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 9 } });
+  const azul = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 2 } })).json.cores[0];
+  const preto = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Preto", estoque: 3 } })).json.cores[1];
+  assert.equal(await estoqueProd(pid), 5);
+  const o = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: pid, corId: preto.id, quantidade: 1 }], entrega: ENT } });
+  assert.equal(o.status, 201, JSON.stringify(o.json));
+  await req("PATCH", `/api/admin/produtos/${pid}/cores/${preto.id}`, { cookie: adm, corpo: { ativo: false } });
+  assert.equal(await estoqueProd(pid), 2);
+  const aj = (corpo) => req("POST", `/api/admin/produtos/${pid}/estoque`, { cookie: adm, corpo });
+
+  assert.equal((await aj({ ajuste: 4, motivo: "entrada", corId: preto.id })).status, 200);
+  assert.deepEqual([await estoqueCor(preto.id), await estoqueProd(pid)], [6, 2]);
+  await req("PATCH", `/api/admin/produtos/${pid}/cores/${azul.id}`, { cookie: adm, corpo: { nome: "Azul claro" } });
+  assert.equal(await estoqueProd(pid), 2);
+  const canc = await req("PATCH", `/api/admin/pedidos/${o.json.id}`, { cookie: adm, corpo: { status: "cancelado" } });
+  assert.equal(canc.status, 200, JSON.stringify(canc.json));
+  assert.deepEqual([await estoqueCor(preto.id), await estoqueProd(pid)], [7, 2]);
+  assert.equal((await aj({ ajuste: -2, motivo: "vendi na loja", corId: preto.id })).status, 200);
+  assert.deepEqual([await estoqueCor(preto.id), await estoqueCor(azul.id), await estoqueProd(pid)], [5, 2, 2]);
+  // o site vende os 2 azuis
+  const r = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: pid, corId: azul.id, quantidade: 2 }], entrega: ENT } });
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+});
