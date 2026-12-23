@@ -2199,7 +2199,7 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .pcor__t { margin: 0; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .pcor__mv { display: flex; gap: .25rem; margin-left: auto; }
 .pcor__dados { display: grid; gap: 1rem; }
-@media (min-width: 560px) { .pcor__dados { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } }
+@media (min-width: 560px) { .pcor__dados { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); align-items: start; } }
 .pcor__hex { display: flex; align-items: center; gap: .75rem; min-height: 48px; }
 .pcor__hex input[type="color"] { width: 56px; min-width: 56px; height: 44px; min-height: 44px; padding: 4px; cursor: pointer; }
 .pcor__hex--vazia input[type="color"] { opacity: .45; }
