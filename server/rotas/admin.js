@@ -40,7 +40,8 @@ async function produtoCompleto(db, id) {
 const camposCor = {
   nome: z.string().trim().min(1, "Informe o nome da cor.").max(60),
   hex: z.union([z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use o formato #RRGGBB."), z.null(), z.literal("").transform(() => null)]).optional(),
-  estoque: z.union([z.coerce.number().int().min(0, "Estoque não pode ser negativo.").max(100000), z.null(), z.literal("").transform(() => null)]).optional(),
+  // null e "" antes do número: o coerce transforma null e "" em 0 (cor esgotada em vez de usar o total)
+  estoque: z.union([z.null(), z.literal("").transform(() => null), z.coerce.number().int().min(0, "Estoque não pode ser negativo.").max(100000)]).optional(),
   ativo: z.boolean().optional(),
 };
 const corNova = z.object(camposCor);

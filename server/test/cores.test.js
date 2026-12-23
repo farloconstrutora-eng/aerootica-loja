@@ -263,3 +263,22 @@ test("estoque por cor: cor desativada não mexe no total (ajuste, edição e dev
   const r = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: pid, corId: azul.id, quantidade: 2 }], entrega: ENT } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
 });
+
+test("estoque da cor: null e \"\" gravam null no POST e no PATCH (usa o total do produto)", async () => {
+  const pid = "a055";
+  const criar = async (corpo) => (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo })).json.cores.at(-1);
+  const a = await criar({ nome: "Nulo", estoque: null });
+  const b = await criar({ nome: "Vazio", estoque: "" });
+  const c = await criar({ nome: "Sem campo" });
+  assert.deepEqual([await estoqueCor(a.id), await estoqueCor(b.id), await estoqueCor(c.id)], [null, null, null]);
+  for (const v of [null, ""]) {
+    await req("PATCH", `/api/admin/produtos/${pid}/cores/${a.id}`, { cookie: adm, corpo: { estoque: 2 } });
+    assert.equal(await estoqueCor(a.id), 2);
+    const r = await req("PATCH", `/api/admin/produtos/${pid}/cores/${a.id}`, { cookie: adm, corpo: { estoque: v } });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(await estoqueCor(a.id), null);
+  }
+  // 0 continua sendo 0
+  await req("PATCH", `/api/admin/produtos/${pid}/cores/${a.id}`, { cookie: adm, corpo: { estoque: 0 } });
+  assert.equal(await estoqueCor(a.id), 0);
+});
