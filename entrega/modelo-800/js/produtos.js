@@ -1,6 +1,7 @@
 /* Aero Ótica — aba Produtos do painel (etapa 6, FARLO-55). Substitui a aba Estoque da demo v5.
    FARLO-70: foto obrigatória (capa e ordem), preço promocional e tela própria Criar/Editar produto com prévia da loja.
-   Dados só pelo AeroAPI.admin: produtos, criarProduto, salvarProduto, apagarProduto, enviarFoto, apagarFoto, ordenarFotos, ajustarEstoque.
+   Dados só pelo AeroAPI.admin: produtos, criarProduto, salvarProduto, apagarProduto, enviarFoto, apagarFoto, ordenarFotos, ajustarEstoque
+   e, para as cores (FARLO-208), criarCor, salvarCor, apagarCor e ordenarCores (as fotos da cor usam as mesmas chamadas de foto, com a cor no fim).
    Preço em centavos (contrato §1). Textos: .site-build/copy/textos-entrega.md §3.4. Usa A.painel (js/painel.js) para 401/403 e confirmação. */
 (function () {
   "use strict";
@@ -42,7 +43,7 @@
     return '<span class="ph-img" style="--ph-ratio: 1100 / 512" role="img" aria-label="Espaço para imagem: este produto ainda não tem foto, paisagem"><span class="ph-img__txt">Espaço para imagem<br><small>Sem foto ainda · paisagem</small></span></span>';
   }
   function miniatura(p) {
-    var f = p.fotos && p.fotos[0];
+    var f = A.foto(p, 0) || A.foto(A.cor(p), 0);
     return f && f.url ? '<img src="' + esc(f.url) + '" width="80" height="37" alt="" loading="lazy" decoding="async">' : semFoto();
   }
 
@@ -63,7 +64,8 @@
     return '<li class="prow prow--' + s + '" data-prow="' + esc(p.id) + '">' +
       '<span class="prow__img">' + miniatura(p) + "</span>" +
       '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + seloPromo(p) + "</p>" +
-        '<p class="prow__meta">' + (TIPOS[p.categoria] ? esc(TIPOS[p.categoria]) + " · " : "") + esc(LINHAS[p.linha] || p.linha) + (p.marca ? " · " + esc(p.marca) : "") + "</p></div>" +
+        '<p class="prow__meta">' + (TIPOS[p.categoria] ? esc(TIPOS[p.categoria]) + " · " : "") + esc(LINHAS[p.linha] || p.linha) + (p.marca ? " · " + esc(p.marca) : "") +
+        ((p.cores || []).length ? " · " + plural(p.cores.length, "cor", "cores") : "") + "</p></div>" +
       '<p class="prow__price"><span class="prow__k">Preço </span>' + precoLinha(p) + "</p>" +
       '<p class="prow__qty"><span class="prow__k">Estoque </span><strong>' + p.estoque + "</strong></p>" +
       '<div class="prow__acts">' +
@@ -153,16 +155,18 @@
   /* ---------- tela Criar produto / Editar produto, com prévia ao vivo (FARLO-70) ----------
      A tela troca a lista dentro do painel. Fotos, campos e promoção ficam só na tela até "Salvar produto";
      a prévia usa as mesmas peças da loja (aero.js: A.card, A.galeria, A.pdpCabeca, A.preco) e o mesmo CSS. */
-  var MAX_FOTOS = 8;
+  var MAX_FOTOS = 8, MAX_CORES = 30; /* limites do servidor */
   var T = { /* textos novos: .site-build/copy/textos-entrega.md §3.4 (tela do produto) */
     fotoFalta: "Adicione pelo menos uma foto.",
     promoErro: "O preço promocional precisa ser maior que zero e menor que o preço normal.",
     dataSemPromo: "Preencha o preço promocional ou apague a data.",
     dataPassou: "Escolha hoje ou uma data depois de hoje.",
+    corNome: "Informe o nome da cor.", /* textos das cores (FARLO-208): A CONFIRMAR com a Nami */
+    corRepetida: "Já existe uma cor com este nome.",
     salvoNaLoja: "Produto salvo. Já está na loja.",
     salvoEscondido: "Produto salvo e escondido da loja."
   };
-  var E = { aberta: false, fotos: [], servidor: [], seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
+  var E = { aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
 
   function reais(c) { return c ? (c / 100).toFixed(2).replace(".", ",") : ""; }
   function centavos(v) {
@@ -204,6 +208,13 @@
               '<span class="err" id="pf-fotos-e">' + T.fotoFalta + "</span>" +
               '<p class="cf__msg" role="status" data-pf-foto-msg></p>' +
             "</div>" +
+          "</section>" +
+          '<section class="ped__sec" aria-labelledby="pf-cores-t">' +
+            '<div class="pcores__cab"><h2 class="ped__h" id="pf-cores-t">Cores' + OPC + "</h2>" +
+              '<p class="help">Para o mesmo modelo em mais de uma cor. Na loja, ao escolher a cor, as fotos trocam. A primeira é a padrão, a que aparece na vitrine.</p></div>' +
+            '<ol class="pcores" data-pc-lista></ol>' +
+            '<button class="btn btn--sm btn--ghost pcores__add" type="button" data-pc-add>Adicionar cor</button>' +
+            '<p class="cf__msg pcores__msg" role="status" data-pc-msg></p>' +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-dados-t">' +
             '<h2 class="ped__h" id="pf-dados-t">Sobre a peça</h2>' +
@@ -251,48 +262,138 @@
 
   /* ----- fotos da tela: { k, url, alt, file? }. E.servidor espelha a lista de fotos que o servidor tem (chaves k) ----- */
   function chave() { return "f" + (++E.seq); }
-  function fotosHTML() {
-    var l = E.fotos;
-    if (!l.length) return '<div class="pfotos__ph">' + semFoto() + '<p class="help">A loja mostra o espaço para imagem até a peça ter foto. Para salvar, adicione pelo menos uma.</p></div>';
+  /* As fotos do produto e as de cada cor usam a mesma lista e os mesmos botões. "Dono" = quem guarda a lista:
+     { fotos, servidor, box }, com box = o pedaço da tela dele. */
+  function donoDe(el) {
+    var li = el.closest("[data-pc]"), c = li && corK(li.getAttribute("data-pc"));
+    return c ? { fotos: c.fotos, servidor: c.servidor, box: li, cor: c } : { fotos: E.fotos, servidor: E.servidor, box: $("[data-pf-fotos-field]"), cor: null };
+  }
+  function fotosHTML(l, cor) {
+    if (!l.length && cor) return "";
+    if (!l.length) return '<div class="pfotos__ph">' + semFoto() + '<p class="help">A loja mostra o espaço para imagem até a peça ter foto. Para salvar, adicione pelo menos uma, aqui ou em uma cor.</p></div>';
     return '<ul class="pfotos pfotos--ed">' + l.map(function (f, i) {
       var n = i + 1;
       return '<li class="pfoto' + (i ? "" : " pfoto--capa") + '">' +
-        '<span class="pfoto__img"><img src="' + esc(f.url) + '" width="1100" height="512" alt="Foto ' + n + (i ? "" : ", capa") + '">' +
-          (i ? "" : '<span class="pfoto__capa" aria-hidden="true">Capa</span>') + "</span>" +
+        '<span class="pfoto__img"><img src="' + esc(f.url) + '" width="1100" height="512" alt="Foto ' + n + (i ? "" : cor ? ", principal" : ", capa") + '">' +
+          (i ? "" : '<span class="pfoto__capa" aria-hidden="true">' + (cor ? "Principal" : "Capa") + "</span>") + "</span>" +
         '<span class="pfoto__b">' +
           '<button class="icon-btn pfoto__mv" type="button" data-pf-mv="-1" data-i="' + i + '" aria-label="Mover foto ' + n + ' para a esquerda"' + (i ? "" : " disabled") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>' +
           '<button class="icon-btn pfoto__mv" type="button" data-pf-mv="1" data-i="' + i + '" aria-label="Mover foto ' + n + ' para a direita"' + (i < l.length - 1 ? "" : " disabled") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>' +
         "</span>" +
-        (i ? '<button class="link link--quiet pfoto__l" type="button" data-pf-capa="' + i + '">Usar como capa<span class="sr-only"> (foto ' + n + ")</span></button>" : '<span class="pfoto__l pfoto__l--on">Capa da vitrine</span>') +
+        (i ? '<button class="link link--quiet pfoto__l" type="button" data-pf-capa="' + i + '">' + (cor ? "Usar como principal" : "Usar como capa") + '<span class="sr-only"> (foto ' + n + ")</span></button>" : '<span class="pfoto__l pfoto__l--on">' + (cor ? "Principal da cor" : "Capa da vitrine") + "</span>") +
         '<button class="link link--quiet pfoto__l" type="button" data-pf-rm="' + i + '">Remover<span class="sr-only"> foto ' + n + "</span></button>" +
       "</li>";
     }).join("") + "</ul>";
   }
-  function pintarFotos(foco) {
-    $("[data-pf-fotos]").innerHTML = fotosHTML();
-    var up = $("[data-pf-foto]");
-    up.disabled = E.fotos.length >= MAX_FOTOS;
-    $("[data-pf-up-txt]").textContent = E.fotos.length >= MAX_FOTOS ? "Limite de " + MAX_FOTOS + " fotos" : E.fotos.length ? "Adicionar mais fotos" : "Adicionar fotos";
-    if (E.fotos.length) marca("pf-fotos", false);
-    if (foco) { var el = $(foco); if (el && !el.disabled) el.focus(); else up.focus(); }
+  function pintarFotos(d, foco) {
+    var n = d.fotos.length;
+    $("[data-pf-fotos]", d.box).innerHTML = fotosHTML(d.fotos, d.cor);
+    var up = $("[data-pf-foto]", d.box);
+    up.disabled = n >= MAX_FOTOS;
+    $("[data-pf-up-txt]", d.box).textContent = n >= MAX_FOTOS ? "Limite de " + MAX_FOTOS + " fotos" : n ? "Adicionar mais fotos" : d.cor ? "Adicionar fotos desta cor" : "Adicionar fotos";
+    if (n) marca("pf-fotos", false);
+    if (foco) { var el = $(foco, d.box); if (el && !el.disabled) el.focus(); else up.focus(); }
     previa();
   }
   function addFotos(inp) {
-    var m = $("[data-pf-foto-msg]"), arqs = Array.prototype.slice.call(inp.files || []), erros = [], n = 0;
+    var d = donoDe(inp), m = $("[data-pf-foto-msg]", d.box), arqs = Array.prototype.slice.call(inp.files || []), erros = [], n = 0;
     arqs.forEach(function (a) {
-      if (E.fotos.length >= MAX_FOTOS) { erros.push("Limite de " + MAX_FOTOS + " fotos."); return; }
+      if (d.fotos.length >= MAX_FOTOS) { erros.push("Limite de " + MAX_FOTOS + " fotos."); return; }
       if (!/^image\/(jpeg|png|webp)$/.test(a.type)) { erros.push(a.name + ": use JPG, PNG ou WebP."); return; }
       if (a.size > 5 * 1024 * 1024) { erros.push(a.name + ": a foto passa de 5 MB."); return; }
-      E.fotos.push({ k: chave(), url: URL.createObjectURL(a), alt: "", file: a }); n++;
+      d.fotos.push({ k: chave(), url: URL.createObjectURL(a), alt: "", file: a }); n++;
     });
     inp.value = "";
     m.textContent = (n ? (n === 1 ? "Foto adicionada." : n + " fotos adicionadas.") + " Elas vão para a loja quando você salvar. " : "") + erros.filter(function (e, i, l) { return l.indexOf(e) === i; }).join(" ");
-    pintarFotos("[data-pf-foto]");
+    pintarFotos(d, "[data-pf-foto]");
   }
-  function moverFoto(de, para) {
-    if (para < 0 || para >= E.fotos.length) return;
-    var f = E.fotos.splice(de, 1)[0];
-    E.fotos.splice(para, 0, f);
+  function mover(l, de, para) {
+    if (para < 0 || para >= l.length) return;
+    l.splice(para, 0, l.splice(de, 1)[0]);
+  }
+
+  /* ----- cores da tela (FARLO-208): { k, id?, nome, hex, ativo, estoque, fotos, servidor, salvo }.
+     Como as fotos, só vão para o servidor no "Salvar produto". E.coresServidor = ids que o servidor tem, na ordem dele. ----- */
+  function corK(k) { return E.cores.filter(function (c) { return c.k === k; })[0]; }
+  function daTela(fotos) { return (fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { k: chave(), url: f.url, alt: f.alt || "" }; }); }
+  function chaves(l) { return l.map(function (x) { return x.k; }); }
+  function dadosCor(c) { return { nome: c.nome.trim(), hex: c.hex || null, ativo: c.ativo }; }
+  function corTela(c) {
+    var f = daTela(c.fotos);
+    var o = { k: chave(), id: c.id, nome: c.nome || "", hex: A.hex(c.hex) || null, ativo: c.ativo !== false, estoque: c.estoque == null ? null : c.estoque, fotos: f, servidor: chaves(f) };
+    o.salvo = JSON.stringify(dadosCor(o));
+    return o;
+  }
+  function corRotulo(c, i) { return c.nome.trim() || "cor " + (i + 1); }
+  function corHTML(c, i) {
+    var id = "pc-" + c.k, nome = esc(corRotulo(c, i)), ult = i === E.cores.length - 1;
+    var padrao = E.cores.filter(function (x) { return x.ativo; })[0] === c;
+    return '<li class="pcor' + (c.ativo ? "" : " pcor--off") + '" data-pc="' + c.k + '">' +
+      '<div class="pcor__cab"><p class="pcor__t"><span data-pc-rot>' + nome + "</span>" + (padrao ? ' <span class="psit">Padrão</span>' : "") + (c.ativo ? "" : ' <span class="psit psit--inativo">Escondida</span>') + "</p>" +
+        '<span class="pcor__mv">' +
+          '<button class="icon-btn pfoto__mv" type="button" data-pc-mv="-1" aria-label="Subir ' + nome + '"' + (i ? "" : " disabled") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button>' +
+          '<button class="icon-btn pfoto__mv" type="button" data-pc-mv="1" aria-label="Descer ' + nome + '"' + (ult ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
+        "</span></div>" +
+      '<div class="pcor__dados">' +
+        campo(id, "Nome da cor" + AST, "", T.corNome, '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" aria-required="true" data-pc-nome placeholder="Preto e dourado" value="' + esc(c.nome) + '"' + desc(id, 0, 1) + ">") +
+        '<div class="field"><label for="' + id + '-hex">Amostra' + OPC + "</label>" +
+          '<div class="pcor__hex' + (c.hex ? "" : " pcor__hex--vazia") + '"><input id="' + id + '-hex" type="color" data-pc-hex value="' + (c.hex || "#cfcfcb") + '">' +
+          '<span class="small" data-pc-hex-t>' + (c.hex ? "Escolhida" : "Sem amostra") + "</span>" +
+          '<button class="link link--quiet pfoto__l" type="button" data-pc-hex-rm' + (c.hex ? "" : " hidden") + '>Tirar<span class="sr-only"> a amostra de ' + nome + "</span></button></div></div>" +
+      "</div>" +
+      '<div class="pfotos-field"><div data-pf-fotos></div>' +
+        '<label class="btn btn--sm btn--ghost pfotos__up"><input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" data-pf-foto><span data-pf-up-txt></span><span class="sr-only">: ' + nome + "</span></label>" +
+        '<p class="cf__msg" role="status" data-pf-foto-msg></p></div>' +
+      '<div class="pcor__pe"><label class="check"><input type="checkbox" data-pc-ativo' + (c.ativo ? " checked" : "") + "><span>Mostrar esta cor na loja</span></label>" +
+        '<button class="link link--quiet pfoto__l" type="button" data-pc-rm>Remover cor<span class="sr-only"> ' + nome + "</span></button></div>" +
+    "</li>";
+  }
+  function pintarCores(foco, msg) {
+    $("[data-pc-lista]").innerHTML = E.cores.map(corHTML).join("");
+    $$("[data-pc]").forEach(function (li) { pintarFotos(donoDe(li)); });
+    var ad = $("[data-pc-add]"), cheio = E.cores.length >= MAX_CORES;
+    ad.disabled = cheio; ad.textContent = cheio ? "Limite de " + MAX_CORES + " cores" : E.cores.length ? "Adicionar outra cor" : "Adicionar cor";
+    $("[data-pc-msg]").textContent = msg || "";
+    if (foco) { var el = $(foco); if (!el || el.disabled) el = ad; el.focus(); }
+    previa();
+  }
+  function noCor(k, s) { return '[data-pc="' + k + '"] ' + s; }
+  /* cliques da seção; devolve true se tratou */
+  function cliqueCor(t) {
+    if (t.closest("[data-pc-add]")) {
+      var nova = { k: chave(), id: null, nome: "", hex: null, ativo: true, estoque: null, fotos: [], servidor: [], salvo: "" };
+      E.cores.push(nova); E.corPrevia = nova.k;
+      pintarCores(noCor(nova.k, "[data-pc-nome]"), "Cor nova. Dê um nome e adicione as fotos.");
+      return true;
+    }
+    var li = t.closest("[data-pc]"), c = li && corK(li.getAttribute("data-pc")), b;
+    if (!c) return false;
+    var i = E.cores.indexOf(c), nome = corRotulo(c, i);
+    if ((b = t.closest("[data-pc-mv]"))) {
+      var d = +b.getAttribute("data-pc-mv");
+      mover(E.cores, i, i + d);
+      var alvo = i + d === 0 || i + d === E.cores.length - 1 ? -d : d; /* chegou na ponta: o foco vai para o outro botão */
+      pintarCores(noCor(c.k, '[data-pc-mv="' + alvo + '"]'), nome + " agora é a " + (i + d + 1) + "ª cor" + (i + d === 0 ? ", a padrão." : "."));
+      return true;
+    }
+    if (t.closest("[data-pc-hex-rm]")) { c.hex = null; pintarCores(noCor(c.k, "[data-pc-hex]"), "Amostra tirada."); return true; }
+    if (t.closest("[data-pc-rm]")) {
+      E.cores.splice(i, 1);
+      c.fotos.forEach(function (f) { if (f.file) URL.revokeObjectURL(f.url); });
+      var viz = E.cores[Math.min(i, E.cores.length - 1)];
+      pintarCores(viz ? noCor(viz.k, "[data-pc-rm]") : "[data-pc-add]", nome + " removida." + (c.id ? " Ela sai da loja quando você salvar." : ""));
+      return true;
+    }
+    return false;
+  }
+  function validarCores() {
+    var ok = true, vistos = {};
+    E.cores.forEach(function (c) {
+      var n = sem(c.nome.trim()), erro = !n ? T.corNome : vistos[n] ? T.corRepetida : "";
+      vistos[n] = true;
+      ok = marca("pc-" + c.k, !!erro, erro) && ok;
+    });
+    return ok;
   }
 
   /* ----- leitura do formulário (também alimenta a prévia) ----- */
@@ -307,7 +408,7 @@
       estoque: f.estoque.value.trim() === "" ? NaN : +A.digits(f.estoque.value), ativo: f.ativo.checked
     };
   }
-  function retrato() { var d = ler(); d.fotos = E.fotos.map(function (f) { return f.k; }); return JSON.stringify(d); }
+  function retrato() { var d = ler(); d.fotos = chaves(E.fotos); d.cores = E.cores.map(function (c) { return [c.k, dadosCor(c), chaves(c.fotos)]; }); return JSON.stringify(d); }
   function mudou() { return E.aberta && retrato() !== E.base; }
 
   /* ----- prévia ----- */
@@ -321,7 +422,8 @@
     var d = ler(), n = d.estoque >= 0 ? d.estoque : 0, fora = n === 0;
     var p = { id: "previa", nome: d.nome || "Nome do produto", categoria: d.categoria, linha: d.linha, marca: d.marca,
       preco: d.preco > 0 ? d.preco : 0, precoPromocional: d.precoPromocional > 0 ? d.precoPromocional : null, promocaoAte: d.promocaoAte,
-      fotos: E.fotos.map(function (f) { return { url: f.url, alt: d.nome || "Foto do produto" }; }) };
+      fotos: E.fotos.map(function (f) { return { url: f.url, alt: d.nome || "Foto do produto" }; }),
+      estoque: n, cores: E.cores.map(function (c, i) { return { id: c.k, nome: corRotulo(c, i), hex: c.hex, ativo: c.ativo, estoque: c.estoque, fotos: c.fotos }; }) };
     $$("[data-pprev-aba]").forEach(function (b) {
       var on = b.getAttribute("data-pprev-aba") === E.aba;
       b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1;
@@ -330,10 +432,12 @@
     $("[data-pprev-hid]").hidden = d.ativo;
     $("[data-pprev]").classList.toggle("pprev--hid", !d.ativo);
     if (E.aba === "vitrine") {
-      st.innerHTML = '<ul class="grid pprev__grid">' + A.card(p, { estoque: n, previa: true }) + "</ul>";
+      st.innerHTML = '<ul class="grid pprev__grid">' + A.card(p, { estoque: A.estoqueTotal(p), previa: true }) + "</ul>";
     } else {
-      st.innerHTML = '<div class="pdp pprev__pdp">' + A.galeria(p, 0, 'loading="eager"') +
-        '<div class="pdp__info">' + A.pdpCabeca(p, fora, "h3") +
+      var cor = A.cor(p, E.corPrevia); /* a cor em edição, ou a padrão */
+      n = A.estoqueCor(p, cor); fora = n === 0;
+      st.innerHTML = '<div class="pdp pprev__pdp">' + A.galeria(A.naCor(p, cor), 0, 'loading="eager"') +
+        '<div class="pdp__info">' + A.pdpCabeca(p, fora, "h3") + A.seletorCor(p, cor, { previa: true }) +
           (fora ? '<div class="pdp__buy"><p class="stock-out-msg">Esta peça esgotou. Fale com a gente e avisamos quando voltar.</p><button class="btn btn--block" type="button" disabled aria-disabled="true">Esgotado</button></div>'
             : '<div class="pdp__buy">' + (n <= A.ACABANDO ? '<p class="stock-few">' + (n === 1 ? "Última unidade em estoque." : "Últimas " + n + " unidades em estoque.") + "</p>" : '<p class="stock-ok">' + plural(n, "peça", "peças") + " em estoque</p>") +
               '<button class="btn btn--block" type="button" tabindex="-1">Adicionar ao carrinho</button></div>') +
@@ -363,15 +467,19 @@
   function abrirTela(id) {
     var p = id ? acha(id) : null;
     S.edit = p ? p.id : null;
-    E.fotos = ((p && p.fotos) || []).filter(function (f) { return f && f.url; }).map(function (f) { return { k: chave(), url: f.url, alt: f.alt || "" }; });
-    E.servidor = E.fotos.map(function (f) { return f.k; });
+    E.fotos = daTela(p && p.fotos);
+    E.servidor = chaves(E.fotos);
+    E.cores = ((p && p.cores) || []).map(corTela);
+    E.coresServidor = E.cores.map(function (c) { return c.id; });
+    E.corPrevia = "";
     E.aba = "vitrine"; E.criado = false;
     var box = $("[data-ped]");
     box.innerHTML = tela(p);
     E.aberta = true;
     $("[data-dash]").classList.add("is-ped");
     box.hidden = false;
-    pintarFotos();
+    pintarFotos(donoDe($("[data-pf-fotos-field]")));
+    pintarCores();
     pintarPrevia();
     E.base = retrato();
     document.title = (p ? "Editar produto" : "Criar produto") + " | Painel | Aero Ótica";
@@ -383,8 +491,8 @@
     if (!E.aberta) return;
     fecharPrevia(true);
     E.aberta = false;
-    E.fotos.forEach(function (f) { if (f.file) URL.revokeObjectURL(f.url); });
-    E.fotos = []; E.servidor = []; S.edit = null;
+    E.cores.reduce(function (l, c) { return l.concat(c.fotos); }, E.fotos).forEach(function (f) { if (f.file) URL.revokeObjectURL(f.url); });
+    E.fotos = []; E.servidor = []; E.cores = []; E.coresServidor = []; S.edit = null;
     var box = $("[data-ped]");
     box.hidden = true; box.innerHTML = "";
     $("[data-dash]").classList.remove("is-ped");
@@ -414,7 +522,8 @@
   }
   function validar(f, d) {
     var ok = true;
-    ok = marca("pf-fotos", !E.fotos.length) && ok;
+    ok = marca("pf-fotos", !E.fotos.length && !E.cores.some(function (c) { return c.ativo && c.fotos.length; })) && ok;
+    ok = validarCores() && ok;
     ok = marca("pf-nome", !d.nome) && ok;
     ok = marca("pf-tipo", !TIPOS[d.categoria]) && ok;
     ok = marca("pf-linha", !d.linha) && ok;
@@ -434,8 +543,51 @@
     inv.focus();
   }
 
-  /* Salvar: cria escondido (se novo) → envia fotos novas → apaga as removidas → ordena → grava os campos (com "Mostrar no site").
-     Cada passo atualiza E.servidor, então "Salvar" de novo depois de um erro continua de onde parou. */
+  function emFila(l, fn) { return l.reduce(function (pr, x) { return pr.then(function () { return fn(x); }); }, Promise.resolve()); }
+  /* Deixa as fotos do servidor iguais às da tela: envia as novas, apaga as removidas e ordena.
+     o = { fotos, servidor } (produto ou cor); api = { enviar(arquivo), apagar(i), ordenar(ordem) }, cada um devolve o Produto */
+  function gravarFotos(o, api) {
+    return emFila(o.fotos.filter(function (x) { return o.servidor.indexOf(x.k) < 0; }), function (x) {
+      return P().chamar(api.enviar(x.file)).then(function (p) { o.servidor.push(x.k); trocar(p); });
+    }).then(function () {
+      var ficam = chaves(o.fotos), sai = o.servidor.filter(function (k) { return ficam.indexOf(k) < 0; }).reverse();
+      return emFila(sai, function (k) {
+        var i = o.servidor.indexOf(k);
+        return P().chamar(api.apagar(i)).then(function (p) { o.servidor.splice(i, 1); trocar(p); });
+      });
+    }).then(function () {
+      var ordem = o.fotos.map(function (x) { return o.servidor.indexOf(x.k); });
+      if (ordem.every(function (v, i) { return v === i; })) return null;
+      return P().chamar(api.ordenar(ordem)).then(function (p) { o.servidor.splice.apply(o.servidor, [0, o.servidor.length].concat(chaves(o.fotos))); trocar(p); });
+    });
+  }
+  /* Cores: apaga as removidas → cria ou grava cada uma, com as fotos dela → ordena */
+  function gravarCores(id) {
+    var ficam = E.cores.map(function (c) { return c.id; });
+    return emFila(E.coresServidor.filter(function (x) { return ficam.indexOf(x) < 0; }), function (x) {
+      return P().chamar(API.admin.apagarCor(id, x)).then(function (p) { E.coresServidor.splice(E.coresServidor.indexOf(x), 1); trocar(p); });
+    }).then(function () {
+      return emFila(E.cores, function (c) {
+        var d = dadosCor(c), txt = JSON.stringify(d), passo = Promise.resolve();
+        if (!c.id) passo = P().chamar(API.admin.criarCor(id, d)).then(function (p) {
+          /* a cor nova é a que ainda não conhecíamos */
+          c.id = p.cores.filter(function (x) { return E.coresServidor.indexOf(x.id) < 0; }).pop().id;
+          E.coresServidor.push(c.id); c.salvo = txt; trocar(p);
+        });
+        else if (txt !== c.salvo) passo = P().chamar(API.admin.salvarCor(id, c.id, d)).then(function (p) { c.salvo = txt; trocar(p); });
+        return passo.then(function () {
+          return gravarFotos(c, { enviar: function (a) { return API.admin.enviarFoto(id, a, c.id); },
+            apagar: function (i) { return API.admin.apagarFoto(id, i, c.id); }, ordenar: function (o) { return API.admin.ordenarFotos(id, o, c.id); } });
+        });
+      });
+    }).then(function () {
+      var ordem = E.cores.map(function (c) { return c.id; });
+      if (ordem.join("\n") === E.coresServidor.join("\n")) return null;
+      return P().chamar(API.admin.ordenarCores(id, ordem)).then(function (p) { E.coresServidor = ordem; trocar(p); });
+    });
+  }
+  /* Salvar: cria escondido (se novo) → fotos → cores (com as fotos de cada uma) → grava os campos (com "Mostrar no site").
+     Cada passo atualiza E.servidor (e o de cada cor), então "Salvar" de novo depois de um erro continua de onde parou. */
   function salvar(f) {
     var al = $("[data-pf-alert]"); al.hidden = true;
     var d = ler();
@@ -447,25 +599,10 @@
       $("#ped-title").textContent = "Editar produto";
     });
     inicio.then(function () {
-      var novas = E.fotos.filter(function (x) { return E.servidor.indexOf(x.k) < 0; });
-      return novas.reduce(function (pr, x) {
-        return pr.then(function () {
-          return P().chamar(API.admin.enviarFoto(id, x.file)).then(function (p) { E.servidor.push(x.k); trocar(p); });
-        });
-      }, Promise.resolve());
+      return gravarFotos(E, { enviar: function (a) { return API.admin.enviarFoto(id, a); },
+        apagar: function (i) { return API.admin.apagarFoto(id, i); }, ordenar: function (o) { return API.admin.ordenarFotos(id, o); } });
     }).then(function () {
-      var ficam = E.fotos.map(function (x) { return x.k; });
-      var sai = E.servidor.filter(function (k) { return ficam.indexOf(k) < 0; });
-      sai.sort(function (a, b) { return E.servidor.indexOf(b) - E.servidor.indexOf(a); });
-      return sai.reduce(function (pr, k) {
-        return pr.then(function () {
-          return P().chamar(API.admin.apagarFoto(id, E.servidor.indexOf(k))).then(function (p) { E.servidor.splice(E.servidor.indexOf(k), 1); trocar(p); });
-        });
-      }, Promise.resolve());
-    }).then(function () {
-      var ordem = E.fotos.map(function (x) { return E.servidor.indexOf(x.k); });
-      if (ordem.every(function (v, i) { return v === i; })) return null;
-      return P().chamar(API.admin.ordenarFotos(id, ordem)).then(function (p) { E.servidor = E.fotos.map(function (x) { return x.k; }); trocar(p); });
+      return gravarCores(id);
     }).then(function () {
       return P().chamar(API.admin.salvarProduto(id, d));
     }).then(function (p) {
@@ -507,27 +644,29 @@
       var t = e.target, b;
       if (t.closest("[data-ped-back]") || t.closest("[data-pf-cancel]")) { sair(false); return; }
       if (t.closest("[data-pf-del]")) { apagar(); return; }
+      if (cliqueCor(t)) return;
+      var o = donoDe(t), fmsg = $("[data-pf-foto-msg]", o.box);
       if (t.closest("[data-pprev-open]")) { abrirPrevia(); return; }
       if (t.closest("[data-pprev-close]")) { fecharPrevia(); return; }
       if ((b = t.closest("[data-pprev-aba]"))) { E.aba = b.getAttribute("data-pprev-aba"); pintarPrevia(); b.focus(); return; }
       if ((b = t.closest("[data-pf-mv]"))) {
         var i = +b.getAttribute("data-i"), para = i + +b.getAttribute("data-pf-mv");
-        moverFoto(i, para);
-        $("[data-pf-foto-msg]").textContent = "Foto " + (i + 1) + " agora é a " + (para + 1) + "ª" + (para === 0 ? ", a capa." : ".");
-        pintarFotos('[data-pf-mv="' + b.getAttribute("data-pf-mv") + '"][data-i="' + para + '"]');
+        mover(o.fotos, i, para);
+        fmsg.textContent = "Foto " + (i + 1) + " agora é a " + (para + 1) + "ª" + (para === 0 ? (o.cor ? ", a principal." : ", a capa.") : ".");
+        pintarFotos(o, '[data-pf-mv="' + b.getAttribute("data-pf-mv") + '"][data-i="' + para + '"]');
         return;
       }
       if ((b = t.closest("[data-pf-capa]"))) {
-        moverFoto(+b.getAttribute("data-pf-capa"), 0);
-        $("[data-pf-foto-msg]").textContent = "Essa foto agora é a capa.";
-        pintarFotos('[data-pf-rm="0"]');
+        mover(o.fotos, +b.getAttribute("data-pf-capa"), 0);
+        fmsg.textContent = o.cor ? "Essa foto agora é a principal da cor." : "Essa foto agora é a capa.";
+        pintarFotos(o, '[data-pf-rm="0"]');
         return;
       }
       if ((b = t.closest("[data-pf-rm]"))) {
-        var k = +b.getAttribute("data-pf-rm"), f = E.fotos.splice(k, 1)[0];
+        var k = +b.getAttribute("data-pf-rm"), f = o.fotos.splice(k, 1)[0];
         if (f && f.file) URL.revokeObjectURL(f.url);
-        $("[data-pf-foto-msg]").textContent = "Foto removida." + (E.servidor.indexOf(f.k) >= 0 ? " Ela sai da loja quando você salvar." : "");
-        pintarFotos(E.fotos.length ? '[data-pf-rm="' + Math.min(k, E.fotos.length - 1) + '"]' : "[data-pf-foto]");
+        fmsg.textContent = "Foto removida." + (o.servidor.indexOf(f.k) >= 0 ? " Ela sai da loja quando você salvar." : "");
+        pintarFotos(o, o.fotos.length ? '[data-pf-rm="' + Math.min(k, o.fotos.length - 1) + '"]' : "[data-pf-foto]");
       }
     });
     box.addEventListener("keydown", function (e) {
@@ -538,15 +677,33 @@
     box.addEventListener("change", function (e) {
       var t = e.target;
       if (t.matches("[data-pf-foto]")) { addFotos(t); return; }
+      if (t.matches("[data-pc-ativo]")) {
+        var c = corK(t.closest("[data-pc]").getAttribute("data-pc"));
+        c.ativo = t.checked;
+        pintarCores(noCor(c.k, "[data-pc-ativo]"), corRotulo(c, E.cores.indexOf(c)) + (c.ativo ? " aparece" : " não aparece") + " na loja quando você salvar.");
+        return;
+      }
       if (t.name === "linha") $("[data-pf-marca]").hidden = t.value !== "grife";
       if (t.name === "ativo" || t.name === "linha" || t.name === "promocaoAte") previa();
     });
     box.addEventListener("input", function (e) {
       var t = e.target;
       if (t.getAttribute("aria-invalid") === "true") A.mark(t, false);
+      var li = t.closest("[data-pc]"), c = li && corK(li.getAttribute("data-pc"));
+      if (c && t.matches("[data-pc-nome]")) { c.nome = t.value; $("[data-pc-rot]", li).textContent = corRotulo(c, E.cores.indexOf(c)); }
+      if (c && t.matches("[data-pc-hex]")) {
+        c.hex = t.value; $("[data-pc-hex-t]", li).textContent = "Escolhida"; $("[data-pc-hex-rm]", li).hidden = false;
+        $(".pcor__hex", li).classList.remove("pcor__hex--vazia");
+      }
       if (t.name === "estoque") { var v = A.digits(t.value).slice(0, 3); if (v !== t.value) t.value = v; }
       if (t.name === "preco" || t.name === "precoPromocional") { var w = t.value.replace(/[^\d.,]/g, ""); if (w !== t.value) t.value = w; }
       previa();
+    });
+    /* a prévia "Na página do produto" acompanha a cor em edição */
+    box.addEventListener("focusin", function (e) {
+      var li = e.target.closest("[data-pc]"), k = li ? li.getAttribute("data-pc") : "";
+      if (!k || k === E.corPrevia) return;
+      E.corPrevia = k; previa();
     });
     window.addEventListener("popstate", function () {
       if (E.voltarPop) { E.voltarPop = false; return; }

@@ -2145,3 +2145,62 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 }
 /* Histórico entre 900 e 1199 px: a coluna Itens tem 50 a 140 px; a miniatura sai e o texto dos itens fica inteiro */
 @media (min-width: 900px) and (max-width: 1199px) { .hrow__itens .minis { display: none; } }
+
+/* ===== FARLO-208: cores do mesmo modelo ===== */
+/* página do produto: "Cor: nome" e uma miniatura por cor; a escolhida com contorno */
+.cores { display: grid; gap: .6rem; }
+.cores__t { margin: 0; font-size: .95rem; color: var(--ink-2); }
+.cores__t strong { font-weight: 600; color: var(--ink); }
+.cores__l { display: flex; flex-wrap: wrap; gap: .6rem; }
+.cores__nota { margin: 0; }
+.cores__nota[hidden] { display: none; }
+.cor {
+  position: relative; width: 88px; height: 48px; padding: 3px; border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: var(--white); overflow: hidden; cursor: pointer; transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.cor img, .cor__hex { display: block; width: 100%; height: 100%; border-radius: calc(var(--radius) - 1px); }
+.cor img { object-fit: contain; background: var(--paper); }
+.cor__hex { display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); font-weight: 600; }
+.cor:hover { border-color: var(--ink); }
+.cor[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.cor:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* cor esgotada: continua dando para ver, com um risco */
+.cor--fora img, .cor--fora .cor__hex { opacity: .45; }
+.cor--fora::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--mute) calc(50% - 1px), var(--mute) calc(50% + 1px), transparent calc(50% + 1px)); }
+@media (prefers-reduced-motion: reduce) { .cor { transition: none; } }
+/* o giro de 360° é da cor padrão: fora dela, a miniatura do giro sai */
+.pdp--cor-extra .fx-thumb-360, .pdp--cor-extra .fx-thumbs-360 { display: none; }
+/* celular: miniaturas em 4 colunas, para a 4ª foto não cair sozinha na linha de baixo (revisão da FARLO-197) */
+@media (max-width: 559px) {
+  .pdp:not(.pprev__pdp) .pdp__thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+  .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb { width: 100%; }
+  .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb > img, .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb > .ph-img { width: 100%; height: 45px; }
+  .pdp--cor-extra:not(.pprev__pdp) .fx-thumbs-360 { display: none; }
+}
+/* vitrine: amostras das cores no cartão */
+.card__cores { margin: .15rem 0 0; }
+.card__cores-v { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--mute); }
+.card__cores-v i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(17, 17, 18, .25); }
+.card__cores-v span { margin-left: .2rem; }
+/* carrinho, resumo do checkout, "Meus pedidos" e pedido no painel */
+.item-cor { display: block; font-size: .85rem; color: var(--ink-2); }
+/* painel: seção "Cores (opcional)" do cadastro */
+.pcores__cab { display: grid; gap: .35rem; }
+.pcores__cab .help { margin: 0; font-size: .8rem; color: var(--mute); }
+.pcores { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.pcores:empty, .pcores__msg:empty { display: none; }
+.pcores__msg { margin: 0; font-size: .85rem; color: var(--ink-2); }
+.pcores__add { justify-self: start; border-style: dashed; }
+.pcor { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--line-2); border-radius: var(--radius-lg); }
+.pcor--off { background: var(--paper); }
+.pcor__cab, .pcor__pe { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.pcor__t { margin: 0; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.pcor__mv { display: flex; gap: .25rem; margin-left: auto; }
+.pcor__dados { display: grid; gap: 1rem; }
+@media (min-width: 560px) { .pcor__dados { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } }
+.pcor__hex { display: flex; align-items: center; gap: .75rem; min-height: 48px; }
+.pcor__hex input[type="color"] { width: 56px; min-width: 56px; height: 44px; min-height: 44px; padding: 4px; cursor: pointer; }
+.pcor__hex--vazia input[type="color"] { opacity: .45; }
+.pcor__hex [hidden] { display: none; }
+.pcor .check { align-items: center; min-height: 44px; }
+.pcor .pfotos__up { min-height: 44px; }

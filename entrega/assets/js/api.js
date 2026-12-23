@@ -37,6 +37,27 @@
     return p.length ? "?" + p.join("&") : "";
   }
 
+  /* ---------- Cores do mesmo modelo (FARLO-208, contrato na FARLO-206) ----------
+     cor = { id, nome, hex, fotos: [{ url, alt }], estoque, ativo }. No demo a foto de exemplo é só a url: ganha o alt aqui.
+     Na loja só passam as cores ativas, e a foto do produto é a da cor padrão (a primeira), se ela tiver foto. */
+  function comCores(p, loja) {
+    if (!p) return p;
+    var l = Array.isArray(p.cores) ? p.cores : [];
+    if (loja) l = l.filter(function (c) { return c && c.ativo !== false; });
+    p.cores = l.map(function (c) {
+      return { id: String(c.id), nome: c.nome || "", hex: c.hex || null, estoque: c.estoque == null ? null : c.estoque, ativo: c.ativo !== false,
+        fotos: (c.fotos || []).map(function (f) { return typeof f === "string" ? { url: f, alt: p.nome + ", cor " + c.nome } : f; }).filter(function (f) { return f && f.url; }) };
+    });
+    if (loja && p.cores.length && p.cores[0].fotos.length) p.fotos = p.cores[0].fotos;
+    return p;
+  }
+  function listaCores(r, loja) { ((r && r.itens) || []).forEach(function (p) { comCores(p, loja); }); return r; }
+  function umaLoja(p) { return comCores(p, true); }
+  function umaAdmin(p) { return comCores(p, false); }
+  function rotaCor(id, cor) { return "/admin/produtos/" + encodeURIComponent(id) + "/cores" + (cor == null ? "" : "/" + encodeURIComponent(cor)); }
+  /* fotos do produto; com cor, as daquela cor (?cor=<id>) */
+  function rotaFotos(id, fim, cor) { return "/admin/produtos/" + encodeURIComponent(id) + "/fotos" + fim + (cor ? qs({ cor: cor }) : ""); }
+
   var real = {
     auth: {
       cadastro: function (d) { return http("POST", "/auth/cadastro", d); },
@@ -55,8 +76,8 @@
       pedido: function (id) { return http("GET", "/conta/pedidos/" + encodeURIComponent(id)); }
     },
     loja: {
-      produtos: function (f) { return http("GET", "/produtos" + qs(f || {})); },
-      produto: function (id) { return http("GET", "/produtos/" + encodeURIComponent(id)); },
+      produtos: function (f) { return http("GET", "/produtos" + qs(f || {})).then(function (r) { return listaCores(r, true); }); },
+      produto: function (id) { return http("GET", "/produtos/" + encodeURIComponent(id)).then(umaLoja); },
       frete: function (cep) { return http("GET", "/frete" + qs({ cep: cep })); }
     },
     pedidos: {
@@ -68,14 +89,20 @@
       pedidos: function (f) { return http("GET", "/admin/pedidos" + qs(f || {})); },
       pedido: function (id) { return http("GET", "/admin/pedidos/" + encodeURIComponent(id)); },
       atualizarPedido: function (id, d) { return http("PATCH", "/admin/pedidos/" + encodeURIComponent(id), d); },
-      produtos: function (f) { return http("GET", "/admin/produtos" + qs(f || {})); },
-      criarProduto: function (d) { return http("POST", "/admin/produtos", d); },
-      salvarProduto: function (id, d) { return http("PATCH", "/admin/produtos/" + encodeURIComponent(id), d); },
+      produtos: function (f) { return http("GET", "/admin/produtos" + qs(f || {})).then(function (r) { return listaCores(r, false); }); },
+      criarProduto: function (d) { return http("POST", "/admin/produtos", d).then(umaAdmin); },
+      salvarProduto: function (id, d) { return http("PATCH", "/admin/produtos/" + encodeURIComponent(id), d).then(umaAdmin); },
       apagarProduto: function (id) { return http("DELETE", "/admin/produtos/" + encodeURIComponent(id)); },
-      enviarFoto: function (id, arquivo) { var f = new FormData(); f.append("foto", arquivo); return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/fotos", f); },
-      apagarFoto: function (id, i) { return http("DELETE", "/admin/produtos/" + encodeURIComponent(id) + "/fotos/" + i); },
-      ordenarFotos: function (id, ordem) { return http("PUT", "/admin/produtos/" + encodeURIComponent(id) + "/fotos/ordem", { ordem: ordem }); },
-      ajustarEstoque: function (id, ajuste, motivo) { return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/estoque", { ajuste: ajuste, motivo: motivo }); },
+      /* cor (opcional): mexe nas fotos daquela cor, e não nas do produto */
+      enviarFoto: function (id, arquivo, cor) { var f = new FormData(); f.append("foto", arquivo); return http("POST", rotaFotos(id, "", cor), f).then(umaAdmin); },
+      apagarFoto: function (id, i, cor) { return http("DELETE", rotaFotos(id, "/" + i, cor)).then(umaAdmin); },
+      ordenarFotos: function (id, ordem, cor) { return http("PUT", rotaFotos(id, "/ordem", cor), { ordem: ordem }).then(umaAdmin); },
+      /* cores: toda chamada responde o Produto inteiro */
+      criarCor: function (id, d) { return http("POST", rotaCor(id), d).then(umaAdmin); },
+      salvarCor: function (id, cor, d) { return http("PATCH", rotaCor(id, cor), d).then(umaAdmin); },
+      apagarCor: function (id, cor) { return http("DELETE", rotaCor(id, cor)).then(umaAdmin); },
+      ordenarCores: function (id, ordem) { return http("PUT", rotaCor(id) + "/ordem", { ordem: ordem }).then(umaAdmin); },
+      ajustarEstoque: function (id, ajuste, motivo) { return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/estoque", { ajuste: ajuste, motivo: motivo }).then(umaAdmin); },
       clientes: function (f) { return http("GET", "/admin/clientes" + qs(f || {})); },
       resumoClientes: function () { return http("GET", "/admin/clientes/resumo"); },
       cliente: function (id) { return http("GET", "/admin/clientes/" + encodeURIComponent(id)); },
@@ -161,15 +188,16 @@
   }
 
   function semear() {
-    if (ler("versao", 0) === 9) return;
+    if (ler("versao", 0) === 10) return;
     var base = (window.AERO_PRODUTOS || []);
     /* PROVISÓRIO: estoque inicial da demo. O estoque real vem da cliente. */
     /* Pedro, 16/12: sem a quantidade real por enquanto, 1 unidade de cada armação */
     function estoqueDemo() { return 1; }
-    var est = window.AERO_ESTOQUE_INICIAL || {};
+    var est = window.AERO_ESTOQUE_INICIAL || {}, coresEx = window.AERO_CORES_EXEMPLO || {};
     var produtos = base.map(function (p) {
       return { id: p.id, nome: p.nome, categoria: p.categoria, linha: p.linha, marca: p.marca || null, preco: Math.round(p.preco * 100),
         descricao: p.desc || "", fotos: (p.fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { url: f.url, alt: f.alt || p.nome }; }),
+        cores: comCores({ nome: p.nome, cores: copia(coresEx[p.id] || []) }).cores,
         precoPromocional: null, promocaoAte: null, estoque: est[p.id] != null ? est[p.id] : estoqueDemo(p.id), ativo: true, criadoEm: diasAtras(30), atualizadoEm: diasAtras(30) };
     });
     var end = { cep: "74000000", rua: "Rua Exemplo", numero: "100", complemento: "", bairro: "Setor Exemplo", cidade: "Goiânia", uf: "GO" };
@@ -196,11 +224,14 @@
         pagamento: { metodo: num % 2 ? "pix" : "cartao", parcelas: num % 2 ? 1 : 3, status: pgSt, pagoEm: pago ? diasAtras(dias) : null },
         historico: hist };
     }
-    function it(id, q) { var p = produtos.filter(function (x) { return x.id === id; })[0]; return { produtoId: id, nome: p ? p.nome : id, quantidade: q, precoUnit: p ? p.preco : 0 }; }
+    function it(id, q, cor) {
+      var p = produtos.filter(function (x) { return x.id === id; })[0], c = p && corDe(p, cor);
+      return { produtoId: id, nome: p ? p.nome : id, corId: c ? c.id : null, corNome: c ? c.nome : null, quantidade: q, precoUnit: p ? p.preco : 0 };
+    }
     /* PROVISÓRIO [EXEMPLO] (FARLO-71): pedidos que mostram todos os estados e cores do painel:
        2 atrasados, 1 que vence hoje, pagos, separados e enviados, 1 pagamento recusado e 1 Pix expirado */
     var pedidos = produtos.length ? [
-      ped(100112, usuarios[1], 0, "pago", [it("a002", 1)], "local", null, 2),
+      ped(100112, usuarios[1], 0, "pago", [it("a056", 1, "azul"), it("a056", 1, "vermelho")], "local", null, 2),
       ped(100111, usuarios[2], 0, "pago", [it("a001", 1)], "correio", null, 6),
       ped(100110, usuarios[1], 1, "pago", [it("a017", 1)], "local", null, 0),
       ped(100109, usuarios[2], 2, "separado", [it("a031", 1)], "correio", null, 4),
@@ -229,7 +260,7 @@
       if (o.pagamento.status === "estorno_falhou") notificacoes.unshift(notifEstorno(o, "estorno_falhou"));
     });
     gravar("produtos", produtos); gravar("usuarios", usuarios); gravar("pedidos", pedidos);
-    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 9);
+    gravar("notificacoes", notificacoes); gravar("sessao", null); gravar("versao", 10);
   }
   function fmt(c) { return "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function notif(o) {
@@ -281,10 +312,15 @@
     if (!d.aceiteLgpd) c.aceiteLgpd = "É preciso aceitar a política de privacidade.";
     if (Object.keys(c).length) throw falha(422, "validacao", "Confira os campos marcados.", c);
   }
+  /* cor pedida do produto (ativa ou não), ou null; o estoque sai do produto e, se a cor tiver limite próprio, dela também */
+  function corDe(p, id) { return (p.cores || []).filter(function (c) { return c.id === id; })[0] || null; }
+  function mexeEstoque(p, c, n) { p.estoque += n; if (c && c.estoque != null) c.estoque += n; }
+  /* produto ativo precisa de foto: a dele ou a de alguma cor ativa */
+  function temFoto(p) { return p.fotos.length > 0 || (p.cores || []).some(function (c) { return c.ativo && c.fotos.length > 0; }); }
   var ORDEM = ["pago", "separado", "enviado"];
   function devolveEstoque(o) {
     var ps = ler("produtos", []);
-    o.itens.forEach(function (i) { ps.forEach(function (p) { if (p.id === i.produtoId) p.estoque += i.quantidade; }); });
+    o.itens.forEach(function (i) { ps.forEach(function (p) { if (p.id === i.produtoId) mexeEstoque(p, corDe(p, i.corId), i.quantidade); }); });
     gravar("produtos", ps);
   }
   function confirmarPagamento(id) {
@@ -338,12 +374,15 @@
         ultimoPedidoEm: meus.length ? meus[0].criadoEm : null, etiquetas: u.etiquetas || [], aceitaNovidades: !!u.aceitaNovidades, criadoEm: u.criadoEm };
     });
   }
-  /* Foto da armação nos itens do pedido, só no painel (FARLO-199): a 1ª foto do produto, ou null (sem foto ou apagado) */
+  /* Foto da armação nos itens do pedido, só no painel (FARLO-199): a 1ª foto da cor ou, sem ela, do produto; null sem foto ou apagado */
   function comFotos(l) {
     var f = {};
-    ler("produtos", []).forEach(function (p) { var x = p.fotos && p.fotos[0]; if (x && x.url) f[p.id] = x.url; });
+    ler("produtos", []).forEach(function (p) {
+      var x = p.fotos && p.fotos[0]; if (x && x.url) f[p.id] = x.url;
+      (p.cores || []).forEach(function (c) { if (c.fotos[0]) f[p.id + "~" + c.id] = c.fotos[0].url; });
+    });
     return copia(l).map(function (o) {
-      o.itens = (o.itens || []).map(function (i) { i.foto = f[i.produtoId] || null; return i; });
+      o.itens = (o.itens || []).map(function (i) { i.foto = f[i.produtoId + "~" + i.corId] || f[i.produtoId] || null; return i; });
       return o;
     });
   }
@@ -351,6 +390,20 @@
     var c = publico(acha("usuarios", id, "Cliente não encontrado."));
     delete c.cpf; c.observacoes = c.observacoes || ""; c.etiquetas = c.etiquetas || []; c.aceitaNovidades = !!c.aceitaNovidades;
     return { cliente: c, pedidos: comFotos(ler("pedidos", []).filter(function (o) { return o.cliente.id === id; })) };
+  }
+
+  function gravarProduto(p) { if (!temFoto(p)) p.ativo = false; /* sem foto não fica na loja (contrato §7) */ p.atualizadoEm = agora(); return salvarLista("produtos", ler("produtos", []), p); }
+  function achaCor(p, id) { var c = corDe(p, id); if (!c) throw falha(404, "nao_encontrado", "Cor não encontrada."); return c; }
+  function validarCor(d, nova) {
+    var c = {};
+    if ((nova || d.nome !== undefined) && !String(d.nome || "").trim()) c.nome = "Informe o nome da cor.";
+    if (d.hex && !/^#[0-9a-f]{6}$/i.test(d.hex)) c.hex = "Cor inválida.";
+    if (Object.keys(c).length) throw falha(422, "validacao", "Confira os campos marcados.", c);
+  }
+  function ordemFotos(fotos, ordem) {
+    var ok = Array.isArray(ordem) && ordem.length === fotos.length && ordem.slice().sort(function (a, b) { return a - b; }).every(function (v, i) { return +v === i; });
+    if (!ok) throw falha(422, "validacao", "Ordem das fotos inválida.", { ordem: "Mande todos os índices atuais, sem repetir." });
+    return ordem.map(function (i) { return fotos[+i]; });
   }
 
   var demo = {
@@ -429,12 +482,12 @@
           if (b && !peloNum && sem(p.nome + " " + (p.marca || "")).indexOf(b) < 0) return false;
           return true;
         });
-        return f.pagina ? pagina(l, f) : { itens: l };
+        return listaCores(copia(f.pagina ? pagina(l, f) : { itens: l }), true);
       }); },
       produto: function (id) { return resposta(function () {
         var p = acha("produtos", id, "Produto não encontrado.");
         if (!p.ativo) throw falha(404, "nao_encontrado", "Produto não encontrado.");
-        return p;
+        return umaLoja(copia(p));
       }); },
       frete: function (cep) { return resposta(function () { return fretePara(cep); }); }
     },
@@ -448,15 +501,18 @@
         var e = d.entrega || {}, c = {};
         ["cep", "rua", "numero", "bairro", "cidade", "uf"].forEach(function (k) { if (!e[k]) c["entrega." + k] = "Campo obrigatório."; });
         if (Object.keys(c).length) throw falha(422, "validacao", "Confira o endereço.", c);
-        var ps = ler("produtos", []), falta = [], itens = [];
+        var ps = copia(ler("produtos", [])), falta = [], itens = [];
         d.itens.forEach(function (i) {
           var p = ps.filter(function (x) { return x.id === i.produtoId && x.ativo; })[0];
           var q = Math.max(1, Math.floor(+i.quantidade || 1));
-          if (!p || p.estoque < q) falta.push({ produtoId: i.produtoId, disponivel: p ? p.estoque : 0 });
-          else itens.push({ produtoId: p.id, nome: p.nome, quantidade: q, precoUnit: precoVigente(p) });
+          /* produto com cores: vale a cor pedida (ativa); sem corId, a padrão */
+          var ativas = p ? (p.cores || []).filter(function (c) { return c.ativo; }) : [];
+          var cor = !ativas.length ? null : i.corId ? ativas.filter(function (c) { return c.id === i.corId; })[0] : ativas[0];
+          var tem = !p || (ativas.length && !cor) ? 0 : cor && cor.estoque != null ? Math.min(p.estoque, cor.estoque) : p.estoque;
+          if (tem < q) falta.push({ produtoId: i.produtoId, corId: i.corId || null, disponivel: tem });
+          else { mexeEstoque(p, cor, -q); itens.push({ produtoId: p.id, nome: p.nome, corId: cor ? cor.id : null, corNome: cor ? cor.nome : null, quantidade: q, precoUnit: precoVigente(p) }); }
         });
         if (falta.length) { var er = falha(409, "estoque_insuficiente", "Alguns itens não têm estoque suficiente."); er.itens = falta; throw er; }
-        itens.forEach(function (i) { ps.forEach(function (p) { if (p.id === i.produtoId) p.estoque -= i.quantidade; }); });
         gravar("produtos", ps);
         if (d.cpf) { u.cpf = digitos(d.cpf); salvarLista("usuarios", ler("usuarios", []), u); }
         var fr = fretePara(e.cep), sub = itens.reduce(function (s, i) { return s + i.quantidade * i.precoUnit; }, 0);
@@ -562,7 +618,7 @@
         if (Object.keys(c).length) throw falha(422, "validacao", "Confira os campos marcados.", c);
         var p = { id: idNovo("p_"), nome: d.nome, categoria: d.categoria, linha: d.linha, marca: d.marca || null, preco: Math.round(+d.preco),
           precoPromocional: pr.precoPromocional || null, promocaoAte: pr.promocaoAte || null,
-          descricao: d.descricao || "", fotos: [], estoque: Math.max(0, Math.floor(+d.estoque || 0)), ativo: false, criadoEm: agora(), atualizadoEm: agora() };
+          descricao: d.descricao || "", fotos: [], cores: [], estoque: Math.max(0, Math.floor(+d.estoque || 0)), ativo: false, criadoEm: agora(), atualizadoEm: agora() };
         return salvarLista("produtos", ler("produtos", []), p);
       }); },
       salvarProduto: function (id, d) { return resposta(function () {
@@ -573,7 +629,7 @@
         if (d.categoria !== undefined && ["armacoes", "sol"].indexOf(d.categoria) < 0) c.categoria = "Escolha o tipo.";
         var pr = promoDe(d, preco, c);
         if (d.precoPromocional === undefined && p.precoPromocional && p.precoPromocional >= preco) c.precoPromocional = "O preço promocional precisa ser maior que zero e menor que o preço normal.";
-        if (d.ativo === true && !p.fotos.length) c.fotos = "Adicione pelo menos uma foto.";
+        if (d.ativo === true && !temFoto(p)) c.fotos = "Adicione pelo menos uma foto.";
         if (Object.keys(c).length) throw falha(422, "validacao", "Confira os campos marcados.", c);
         ["nome", "categoria", "linha", "marca", "descricao", "ativo"].forEach(function (k) { if (d[k] !== undefined) p[k] = d[k]; });
         if (pr.precoPromocional !== undefined) p.precoPromocional = pr.precoPromocional;
@@ -587,7 +643,31 @@
         exigeAdmin(); acha("produtos", id, "Produto não encontrado.");
         gravar("produtos", ler("produtos", []).filter(function (p) { return p.id !== id; })); return null;
       }); },
-      enviarFoto: function (id, arquivo) {
+      criarCor: function (id, d) { return resposta(function () {
+        exigeAdmin(); d = d || {}; var p = acha("produtos", id, "Produto não encontrado.");
+        validarCor(d, true); p.cores = p.cores || [];
+        p.cores.push({ id: idNovo("c_"), nome: String(d.nome).trim(), hex: d.hex || null, fotos: [], estoque: d.estoque == null ? null : +d.estoque, ativo: d.ativo !== false });
+        return gravarProduto(p);
+      }); },
+      salvarCor: function (id, cor, d) { return resposta(function () {
+        exigeAdmin(); d = d || {}; var p = acha("produtos", id, "Produto não encontrado."), c = achaCor(p, cor);
+        validarCor(d, false);
+        if (d.nome !== undefined) c.nome = String(d.nome).trim();
+        ["hex", "ativo", "estoque"].forEach(function (k) { if (d[k] !== undefined) c[k] = d[k]; });
+        return gravarProduto(p);
+      }); },
+      apagarCor: function (id, cor) { return resposta(function () {
+        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado."); achaCor(p, cor);
+        p.cores = p.cores.filter(function (c) { return c.id !== cor; });
+        return gravarProduto(p);
+      }); },
+      ordenarCores: function (id, ordem) { return resposta(function () {
+        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");
+        if (!Array.isArray(ordem) || ordem.length !== p.cores.length || !p.cores.every(function (c) { return ordem.indexOf(c.id) >= 0; })) throw falha(422, "validacao", "Ordem das cores inválida.");
+        p.cores = ordem.map(function (x) { return achaCor(p, x); });
+        return gravarProduto(p);
+      }); },
+      enviarFoto: function (id, arquivo, cor) {
         /* Demo: guarda a foto como data URL (só neste navegador; limite do localStorage ~5 MB no total). */
         return new Promise(function (ok, nok) {
           try { exigeAdmin(); } catch (e) { return nok(e); }
@@ -598,7 +678,9 @@
             reduzirFoto(r.result).then(function (url) {
               try {
                 var p = acha("produtos", id, "Produto não encontrado.");
-                p.fotos.push({ url: url, alt: p.nome }); p.atualizadoEm = agora();
+                if (cor) { var c = achaCor(p, cor); c.fotos.push({ url: url, alt: p.nome + ", cor " + c.nome }); }
+                else p.fotos.push({ url: url, alt: p.nome });
+                p.atualizadoEm = agora();
                 /* gravar() engole erro de cota; aqui a gravação direta avisa quando a foto não cabe */
                 localStorage.setItem(P + "produtos", JSON.stringify(ler("produtos", []).map(function (x) { return x.id === p.id ? p : x; })));
                 salvarLista("produtos", ler("produtos", []), p); ok(copia(p));
@@ -609,18 +691,16 @@
           r.readAsDataURL(arquivo);
         });
       },
-      apagarFoto: function (id, i) { return resposta(function () {
+      apagarFoto: function (id, i, cor) { return resposta(function () {
         exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");
-        p.fotos.splice(+i, 1);
-        if (!p.fotos.length) p.ativo = false; /* sem foto não fica na loja (contrato §7) */
-        return salvarLista("produtos", ler("produtos", []), p);
+        (cor ? achaCor(p, cor) : p).fotos.splice(+i, 1);
+        return gravarProduto(p);
       }); },
-      ordenarFotos: function (id, ordem) { return resposta(function () {
+      ordenarFotos: function (id, ordem, cor) { return resposta(function () {
         exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");
-        var ok = Array.isArray(ordem) && ordem.length === p.fotos.length && ordem.slice().sort(function (a, b) { return a - b; }).every(function (v, i) { return +v === i; });
-        if (!ok) throw falha(422, "validacao", "Ordem das fotos inválida.", { ordem: "Mande todos os índices atuais, sem repetir." });
-        p.fotos = ordem.map(function (i) { return p.fotos[+i]; }); p.atualizadoEm = agora();
-        return salvarLista("produtos", ler("produtos", []), p);
+        var o = cor ? achaCor(p, cor) : p;
+        o.fotos = ordemFotos(o.fotos, ordem);
+        return gravarProduto(p);
       }); },
       ajustarEstoque: function (id, ajuste) { return resposta(function () {
         exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");

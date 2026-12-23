@@ -63,6 +63,66 @@
       (idx ? ", detalhe" : "") + '" ' + (extra || 'loading="lazy" decoding="async"') + ">";
   };
 
+  /* ---------- Cores do mesmo modelo (FARLO-208, contrato na FARLO-206) ----------
+     p.cores = [{ id, nome, hex, fotos, estoque, ativo }], a primeira é a padrão. Sem cores, tudo segue como antes.
+     O estoque do produto é o total do modelo; o da cor (opcional, null = sem) é um limite a mais, só daquela cor. */
+  A.cores = function (p) { return ((p && p.cores) || []).filter(function (c) { return c && c.ativo !== false; }); };
+  /* a cor pedida, a padrão quando id vem vazio ou não existe mais, ou null quando o produto não tem cores */
+  A.cor = function (p, id) {
+    var l = A.cores(p);
+    return l.filter(function (c) { return c.id === id; })[0] || l[0] || null;
+  };
+  A.corExata = function (p, id) { return A.cores(p).filter(function (c) { return c.id === id; })[0] || null; };
+  /* o produto visto numa cor: as fotos são as dela (sem foto própria, ficam as do produto) */
+  A.naCor = function (p, cor) {
+    if (!cor || !A.foto(cor, 0)) return p;
+    var o = {}; for (var k in p) o[k] = p[k];
+    o.fotos = cor.fotos;
+    return o;
+  };
+  A.estoqueCor = function (p, cor) {
+    var n = Math.max(0, p.estoque | 0);
+    return cor && cor.estoque != null ? Math.min(n, Math.max(0, cor.estoque | 0)) : n;
+  };
+  /* o que dá para vender do modelo: o total do produto, até onde as cores à venda deixam */
+  A.estoqueTotal = function (p) {
+    var l = A.cores(p), n = 0;
+    if (!l.length) return A.estoqueCor(p, null);
+    l.forEach(function (c) { n += A.estoqueCor(p, c); });
+    return Math.min(A.estoqueCor(p, null), n);
+  };
+  A.hex = function (h) { return /^#[0-9a-f]{6}$/i.test(h || "") ? h : ""; };
+  /* nome do item de carrinho ou pedido com a cor, numa linha só: "Armação X (cor Preto)" */
+  A.nomeItem = function (i) { return i.nome + (i.corNome ? " (cor " + i.corNome + ")" : ""); };
+  /* miniatura da cor: a foto principal dela, a amostra ou, sem as duas, a inicial do nome */
+  function corAmostra(c) {
+    var f = A.foto(c, 0), h = A.hex(c.hex);
+    if (f) return '<img src="' + A.esc(f.url) + '" width="' + A.FOTO_W + '" height="' + A.FOTO_H + '" alt="" decoding="async">';
+    return '<span class="cor__hex"' + (h ? ' style="background:' + h + '"' : "") + ' aria-hidden="true">' + (h ? "" : A.esc(String(c.nome || "").charAt(0))) + "</span>";
+  }
+  /* seletor da página do produto. o.previa: sem botões vivos (prévia do painel) */
+  A.seletorCor = function (p, atual, o) {
+    var l = A.cores(p);
+    if (!l.length) return "";
+    return '<div class="cores" role="group" aria-label="Cor">' +
+      '<p class="cores__t" aria-live="polite">Cor: <strong data-cor-nome>' + A.esc(atual.nome) + "</strong></p>" +
+      '<div class="cores__l">' + l.map(function (c) {
+        var fora = A.estoqueCor(p, c) === 0;
+        return '<button type="button" class="cor' + (fora ? " cor--fora" : "") + '" data-cor="' + A.esc(c.id) + '" aria-pressed="' + (c.id === atual.id) + '"' +
+          ' aria-label="' + A.esc(c.nome) + (fora ? ", esgotada" : "") + '" title="' + A.esc(c.nome) + '"' + (o && o.previa ? ' tabindex="-1"' : "") + ">" + corAmostra(c) + "</button>";
+      }).join("") + "</div>" +
+      '<p class="cores__nota small muted" data-cor-nota' + (A.foto(atual, 0) ? " hidden" : "") + ">Ainda não temos foto desta cor. A foto mostra o mesmo modelo em outra cor.</p>" +
+    "</div>";
+  };
+  /* bolinhas do cartão da vitrine: até 5 amostras e "+N"; o leitor de tela ouve os nomes */
+  function corBolinhas(p) {
+    var l = A.cores(p), com = l.filter(function (c) { return A.hex(c.hex); });
+    if (l.length < 2) return "";
+    return '<p class="card__cores"><span class="sr-only">Cores: ' + A.esc(l.map(function (c) { return c.nome; }).join(", ")) + "</span>" +
+      '<span class="card__cores-v" aria-hidden="true">' + com.slice(0, 5).map(function (c) { return '<i style="background:' + A.hex(c.hex) + '"></i>'; }).join("") +
+      "<span>" + l.length + " cores</span></span></p>";
+  }
+
   /* ---------- Peças da vitrine usadas pela loja (m800.js) e pela prévia do painel (produtos.js) ----------
      Uma fonte só para o cliente e a Daniella verem a mesma coisa. Dinheiro em centavos (contrato §1). */
   A.ACABANDO = 2; /* PROVISÓRIO: "Acabando" = 1 ou 2 peças (a confirmar com a cliente) */
@@ -108,10 +168,12 @@
   /* Cartão da vitrine. o.estoque: peças disponíveis; o.wa: link "Avise-me" (só na loja); o.previa: sem links nem botões vivos */
   A.card = function (p, o) {
     o = o || {};
-    var n = Math.max(0, o.estoque | 0), fora = n === 0, href = o.previa ? null : "produto.html?id=" + encodeURIComponent(p.id);
+    /* com cores: o cartão mostra e põe no carrinho a cor padrão; se só ela esgotou, leva à página para escolher outra */
+    var cor = A.cor(p), total = Math.max(0, o.estoque | 0), n = cor ? A.estoqueCor(p, cor) : total, fora = total === 0, soOutras = !fora && n === 0;
+    var pf = A.naCor(p, cor), href = o.previa ? null : "produto.html?id=" + encodeURIComponent(p.id);
     var link = function (txt, attrs) { return href ? '<a href="' + href + '"' + (attrs || "") + ">" + txt + "</a>" : txt; };
     return '<li class="card' + (fora ? " card--out" : "") + '">' +
-      '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(p, 0, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(p, 0, "320px")) +
+      '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(pf, 0, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(pf, 0, "320px")) +
         (A.promo(p) ? '<span class="promo-tag">Promoção</span>' : "") +
         (fora ? '<span class="stock-tag">Esgotado</span>' : "") +
       "</div>" +
@@ -119,13 +181,15 @@
         '<p class="card__meta">' + meta(p) + "</p>" +
         '<h3 class="card__name">' + link(A.esc(p.nome)) + "</h3>" +
         A.preco(p, "card") +
-        (!fora && n <= A.ACABANDO ? '<p class="stock-few">' + (n === 1 ? "Última unidade" : "Últimas " + n + " unidades") + "</p>" : "") +
+        corBolinhas(p) +
+        (!fora && !soOutras && n <= A.ACABANDO ? '<p class="stock-few">' + (n === 1 ? "Última unidade" : "Últimas " + n + " unidades") + "</p>" : "") +
       "</div>" +
       '<div class="card__actions">' +
         (fora
           ? '<button class="btn" type="button" disabled aria-disabled="true">Esgotado</button>' +
             (o.wa ? '<a class="link link--quiet" href="' + o.wa + '" target="_blank" rel="noopener">Avise-me pelo WhatsApp</a>' : '<span class="link link--quiet">Avise-me pelo WhatsApp</span>')
-          : A.botaoAdd("btn", href ? ' data-add="' + A.esc(p.id) + '"' : ' tabindex="-1"') +
+          : (soOutras ? (href ? '<a class="btn" href="' + href + '">Ver outras cores</a>' : '<span class="btn">Ver outras cores</span>')
+              : A.botaoAdd("btn", href ? ' data-add="' + A.esc(p.id + (cor ? "~" + cor.id : "")) + '"' : ' tabindex="-1"')) +
             (href ? '<a class="link link--quiet" href="' + href + '">Ver detalhes</a>' : '<span class="link link--quiet">Ver detalhes</span>')) +
       "</div>" +
     "</li>";
@@ -369,7 +433,7 @@
     var e = o.entrega || {}, pg = o.pagamento || {};
     return "Olá, Aero Ótica! Acabei de pagar um pedido pelo site.\n\n" +
       "Pedido nº " + o.numero + "\n\n" +
-      "Itens:\n" + o.itens.map(function (i) { return "• " + i.quantidade + "x " + i.nome + " — " + okMoney(i.quantidade * i.precoUnit); }).join("\n") + "\n\n" +
+      "Itens:\n" + o.itens.map(function (i) { return "• " + i.quantidade + "x " + A.nomeItem(i) + " — " + okMoney(i.quantidade * i.precoUnit); }).join("\n") + "\n\n" +
       "Subtotal: " + okMoney(o.subtotal) + "\n" +
       "Frete: " + (o.frete === null ? "a combinar" : o.frete === 0 ? "Grátis" : okMoney(o.frete)) + "\n" +
       "Total: " + okMoney(o.total) + "\n" +
@@ -388,7 +452,7 @@
     cartao.hidden = pg.metodo !== "cartao";
     cartao.textContent = "Pagamento aprovado no cartão em " + (pg.parcelas || 1) + "x.";
     el.querySelector("[data-ok-list]").innerHTML =
-      row("Itens", o.itens.map(function (i) { return i.quantidade + "x " + A.esc(i.nome); }).join("<br>")) +
+      row("Itens", o.itens.map(function (i) { return i.quantidade + "x " + A.esc(A.nomeItem(i)); }).join("<br>")) +
       row("Entrega para", A.esc(e.rua + ", " + e.numero + (e.complemento ? " " + e.complemento : "")) + "<br>" + A.esc(e.bairro + ", " + e.cidade + " - " + e.uf) + ', <span style="white-space:nowrap">CEP ' + A.esc(A.maskCep(e.cep || "")) + "</span>") +
       row("Telefone", A.esc(A.maskPhone(o.cliente.telefone || ""))) +
       row("Frete", o.frete === null ? "Frete a combinar pelo WhatsApp" : okFrete(o.frete)) +
