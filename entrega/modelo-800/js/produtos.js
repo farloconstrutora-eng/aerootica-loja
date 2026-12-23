@@ -670,12 +670,10 @@
     }).then(function () {
       return gravarCores(id);
     }).then(function () {
-      /* total = soma das cores: vale a soma do que o servidor tem agora, não a de quando a tela abriu.
-         Sem soma e sem ninguém ter mexido em estoque ou cor, o campo não vai (preserva venda feita enquanto isso). */
-      var campos = Object.assign({}, d), soma = somaCores(E.cores);
-      if (soma != null) campos.estoque = somaCores((acha(id) || {}).cores || []);
-      else if (!mexeuCores && d.estoque === E.estBase) delete campos.estoque;
-      if (campos.estoque == null) delete campos.estoque;
+      /* O total não vai quando é a soma das cores (o servidor recalcula ao gravar uma cor) nem quando ninguém mexeu
+         em estoque ou cor: mandar o número de quando a tela abriu desfaria uma venda feita enquanto isso. */
+      var campos = Object.assign({}, d);
+      if (somaCores(E.cores) != null || (!mexeuCores && d.estoque === E.estBase)) delete campos.estoque;
       return P().chamar(API.admin.salvarProduto(id, campos));
     }).then(function (p) {
       trocar(p);
