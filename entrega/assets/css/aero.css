@@ -137,7 +137,7 @@ ul { margin: 0; padding: 0; }
 .btn--ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn--ghost:hover { background: var(--ink); color: var(--white); border-color: var(--ink); }
 .btn--light { background: var(--white); color: var(--ink); border-color: var(--line-2); }
-.btn--light:hover { border-color: var(--ink); background: var(--white); }
+.btn--light:hover { border-color: var(--ink); background: var(--white); color: var(--ink); }
 .btn--sm { --h: 44px; padding: 0 1.1rem; font-size: .72rem; }
 .btn--block { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
