@@ -63,7 +63,7 @@ export function criarServicoPedidos(db, pagador, cfg) {
     if (e.uf && !/^[A-Za-z]{2}$/.test(String(e.uf).trim())) c["entrega.uf"] = "Use a sigla do estado (ex.: GO).";
     if (d.cpf && !validarCpf(d.cpf)) c.cpf = "CPF inválido.";
     if (Object.keys(c).length) throw validacao(c, "Confira o endereço.");
-    const fr = fretePara(e.cep);
+    const fr = await fretePara(e.cep);
 
     // junta itens repetidos do mesmo produto
     const qtd = new Map();

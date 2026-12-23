@@ -69,11 +69,40 @@ export function regiaoLocal(cep) {
   const n = Number(digitos(cep).slice(0, 5));
   return n >= 74000 && n <= 76799;
 }
-export function fretePara(cep) {
+/* Frete. Goiânia e região: grátis. Fora: Correios (PAC ou SEDEX, o mais barato) cotado no Melhor Envio.
+   Sem MELHOR_ENVIO_TOKEN/CEP_ORIGEM, ou se a cotação falhar, volta ao "a combinar" (valor null). */
+const PACOTE = { height: 8, width: 12, length: 18, weight: 0.3 }; // caixa de 1 armação (cm, kg)
+const MANUSEIO_DIAS = 1; // dia útil para separar e postar
+
+export async function fretePara(cep, env = process.env) {
   const d = digitos(cep);
   if (d.length !== 8) throw validacao({ cep: "Informe os 8 números do CEP." }, "CEP inválido.");
-  const local = regiaoLocal(d);
-  return { tipo: local ? "local" : "correio", valor: local ? 0 : null, prazoDias: local ? 2 : 7, cidade: local ? "Goiânia" : null, uf: local ? "GO" : null };
+  if (regiaoLocal(d)) return { tipo: "local", valor: 0, prazoDias: 2, cidade: "Goiânia", uf: "GO" };
+  const combinar = { tipo: "correio", valor: null, prazoDias: 7, cidade: null, uf: null };
+  if (!env.MELHOR_ENVIO_TOKEN || !env.CEP_ORIGEM) return combinar;
+  try {
+    const r = await fetch(`${env.MELHOR_ENVIO_URL || "https://melhorenvio.com.br"}/api/v2/me/shipment/calculate`, {
+      method: "POST",
+      signal: AbortSignal.timeout(8000),
+      headers: {
+        Accept: "application/json", "Content-Type": "application/json",
+        Authorization: `Bearer ${env.MELHOR_ENVIO_TOKEN}`,
+        "User-Agent": `Aero Otica (${env.SMTP_USER || "contato"})`,
+      },
+      body: JSON.stringify({ from: { postal_code: digitos(env.CEP_ORIGEM) }, to: { postal_code: d }, package: PACOTE, services: "1,2" }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const ok = (await r.json()).filter((s) => !s.error && Number(s.custom_price ?? s.price) > 0);
+    if (!ok.length) throw new Error("nenhum serviço disponível");
+    const s = ok.sort((a, b) => Number(a.custom_price ?? a.price) - Number(b.custom_price ?? b.price))[0];
+    return {
+      tipo: "correio", valor: Math.round(Number(s.custom_price ?? s.price) * 100),
+      prazoDias: Number(s.custom_delivery_time ?? s.delivery_time) + MANUSEIO_DIAS, servico: s.name, cidade: null, uf: null,
+    };
+  } catch (e) {
+    console.error(`[frete] cotação falhou, frete a combinar: ${e.message}`);
+    return combinar;
+  }
 }
 
 export function validarCpf(cpf) {
