@@ -1,5 +1,5 @@
 // Loja pública (contrato §5) e as fotos enviadas pelo painel.
-import { COLS_PRODUTO, produto as mapProduto } from "../modelos.js";
+import { COLS_PRODUTO, produto as mapProduto, comCores } from "../modelos.js";
 import { falha, fretePara, digitos, semAcento, paginar } from "../util.js";
 
 /* Filtro de busca da vitrine: nome e marca sem acento/maiúscula; só número ("81", "081", "nº 81") acha a peça a081. */
@@ -35,20 +35,24 @@ export async function rotasLoja(api) {
     const where = onde.join(" and ");
     if (!f.pagina) {
       const { rows } = await db.query(`select ${COLS_PRODUTO} from produtos where ${where} order by ordem, id`, vals);
-      return { itens: rows.map((r) => mapProduto(r, { publico: true })) };
+      return { itens: await comCores(db, rows.map((r) => mapProduto(r, { publico: true })), { publico: true }) };
     }
     const pg = paginar(f, 12);
     const [lista, total] = await Promise.all([
       db.query(`select ${COLS_PRODUTO} from produtos where ${where} order by ordem, id limit ${pg.porPagina} offset ${pg.offset}`, vals),
       db.query(`select count(*)::int as n from produtos where ${where}`, vals),
     ]);
-    return { itens: lista.rows.map((r) => mapProduto(r, { publico: true })), total: total.rows[0].n, pagina: pg.pagina, porPagina: pg.porPagina };
+    return { itens: await comCores(db, lista.rows.map((r) => mapProduto(r, { publico: true })), { publico: true }), total: total.rows[0].n, pagina: pg.pagina, porPagina: pg.porPagina };
   });
 
   api.get("/produtos/:id", async (req) => {
     const { rows } = await db.query(`select ${COLS_PRODUTO} from produtos where id = $1 and ativo`, [req.params.id]);
     if (!rows[0]) throw falha(404, "nao_encontrado", "Produto não encontrado.");
-    return mapProduto(rows[0], { publico: true });
+    const [p] = await comCores(db, [mapProduto(rows[0], { publico: true })], { publico: true });
+    // ?cor=<id> abre na cor pedida; cor inexistente ou desativada cai na padrão (a primeira). Sem cores: null.
+    const pedida = p.cores.find((c) => c.id === req.query?.cor);
+    p.corSelecionada = (pedida || p.cores[0])?.id ?? null;
+    return p;
   });
 
   api.get("/frete", async (req) => fretePara(req.query?.cep));

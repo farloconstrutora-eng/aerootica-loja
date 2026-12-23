@@ -1,7 +1,7 @@
 // Painel da loja: /admin (contrato §7). Toda rota exige sessão de admin (401 sem sessão, 403 com conta de cliente).
 import { z } from "zod";
 import sharp from "sharp";
-import { COLS_PRODUTO, COLS_PEDIDO, COLS_USUARIO, produto as mapProduto, pedido as mapPedido, usuario as mapUsuario, notificacao as mapNotif } from "../modelos.js";
+import { COLS_PRODUTO, COLS_PEDIDO, COLS_USUARIO, produto as mapProduto, comCores, pedido as mapPedido, usuario as mapUsuario, notificacao as mapNotif } from "../modelos.js";
 import { exigeAdmin } from "../sessao.js";
 import { analisar, falha, validacao, naoEncontrado, idNovo, digitos, paginar, regiaoLocal, semAcento } from "../util.js";
 import { filtroBusca } from "./loja.js";
@@ -12,7 +12,7 @@ const centavos = z.coerce.number().int("Use centavos (número inteiro).").positi
 
 const camposProduto = {
   nome: z.string().trim().min(1, "Informe o nome.").max(160),
-  categoria: z.enum(["armacoes", "sol"], { error: "Escolha a categoria." }),
+  categoria: z.enum(["armacoes", "sol"], { error: "Escolha o tipo." }),
   linha: z.enum(["propria", "grife"], { error: "Escolha a linha." }),
   marca: z.string().trim().max(80).nullable().optional().transform((s) => s || null),
   preco: centavos,
@@ -29,6 +29,74 @@ async function produtoDoBanco(db, id, q = db) {
   const { rows } = await q.query(`select ${COLS_PRODUTO} from produtos where id = $1`, [id]);
   if (!rows[0]) throw naoEncontrado("Produto não encontrado.");
   return rows[0];
+}
+
+/* Produto do painel com todas as cores (inclusive as desativadas). */
+async function produtoCompleto(db, id) {
+  return (await comCores(db, [mapProduto(await produtoDoBanco(db, id))]))[0];
+}
+
+const camposCor = {
+  nome: z.string().trim().min(1, "Informe o nome da cor.").max(60),
+  hex: z.union([z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use o formato #RRGGBB."), z.null(), z.literal("").transform(() => null)]).optional(),
+  estoque: z.union([z.coerce.number().int().min(0, "Estoque não pode ser negativo.").max(100000), z.null(), z.literal("").transform(() => null)]).optional(),
+  ativo: z.boolean().optional(),
+};
+const corNova = z.object(camposCor);
+const corPatch = z.object({ ...camposCor, nome: camposCor.nome.optional() });
+const jsonb = (v) => (typeof v === "string" ? JSON.parse(v) : v);
+const idDaFoto = (url) => /^\/api\/fotos\/(.+)\.webp$/.exec(url || "")?.[1];
+
+/* Onde ficam as fotos: ?cor=<id> são as fotos daquela cor; sem ?cor, as do produto (as de antes das cores). */
+async function alvoFotos(q, produtoId, corId) {
+  if (!corId) {
+    const p = await produtoDoBanco(null, produtoId, q);
+    return { tabela: "produtos", id: produtoId, fotos: jsonb(p.fotos), alt: p.nome };
+  }
+  const { rows } = await q.query(
+    "select c.fotos, c.nome, p.nome as produto from produto_cores c join produtos p on p.id = c.produto_id where c.id = $1 and c.produto_id = $2",
+    [corId, produtoId]);
+  if (!rows[0]) throw naoEncontrado("Cor não encontrada.");
+  return { tabela: "produto_cores", id: corId, fotos: jsonb(rows[0].fotos), alt: `${rows[0].produto} ${rows[0].nome}` };
+}
+
+/* Produto ativo precisa de foto: a dele ou a de alguma cor ativa. Sem nenhuma, sai da loja (contrato §2). */
+async function temFoto(q, id) {
+  const { rows } = await q.query(
+    `select jsonb_array_length(fotos) > 0
+            or exists (select 1 from produto_cores where produto_id = $1 and ativo and jsonb_array_length(fotos) > 0) as ok
+     from produtos where id = $1`, [id]);
+  return !!rows[0]?.ok;
+}
+async function desativarSemFoto(q, id) {
+  if (!(await temFoto(q, id))) await q.query("update produtos set ativo = false where id = $1", [id]);
+  await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
+}
+
+/* Foto da armação nos itens do pedido (só no painel): a primeira foto da cor do item, senão a do produto, ou null quando ele
+   não tem foto ou não existe mais. O pedido guarda só produtoId e nome, então a foto vem do cadastro atual.
+   Nunca lança erro: no PATCH o pedido já foi gravado (e talvez estornado) antes daqui, então uma falha na
+   consulta das fotos não pode virar erro na tela. Se falhar, todos os itens saem com foto null. */
+export async function comFotos(db, lista) {
+  const ids = [...new Set(lista.flatMap((o) => o.itens.map((i) => i.produtoId)).filter(Boolean))];
+  const corIds = [...new Set(lista.flatMap((o) => o.itens.map((i) => i.corId)).filter(Boolean))];
+  const fotos = new Map();
+  if (ids.length) {
+    try {
+      const { rows } = await db.query("select id, fotos->0->>'url' as url from produtos where id = any($1)", [ids]);
+      for (const r of rows) if (r.url) fotos.set(r.id, r.url);
+      // item com cor: a primeira foto da cor; cor sem foto (ou apagada) cai na foto do produto
+      if (corIds.length) {
+        const cs = await db.query("select id, fotos->0->>'url' as url from produto_cores where id = any($1)", [corIds]);
+        for (const r of cs.rows) if (r.url) fotos.set(`cor:${r.id}`, r.url);
+      }
+    } catch (e) {
+      fotos.clear();
+      console.error("[painel] fotos dos itens do pedido:", e.message);
+    }
+  }
+  for (const o of lista) o.itens = o.itens.map((i) => ({ ...i, foto: (i.corId && fotos.get(`cor:${i.corId}`)) || fotos.get(i.produtoId) || null }));
+  return lista;
 }
 
 export async function rotasAdmin(api) {
@@ -62,14 +130,14 @@ export async function rotasAdmin(api) {
       db.query(`select ${COLS_PEDIDO} from pedidos where ${where} order by criado_em desc limit ${pg.porPagina} offset ${pg.offset}`, vals),
       db.query(`select count(*)::int as n from pedidos where ${where}`, vals),
     ]);
-    return { itens: lista.rows.map(mapPedido), total: total.rows[0].n, pagina: pg.pagina, porPagina: pg.porPagina };
+    return { itens: await comFotos(db, lista.rows.map(mapPedido)), total: total.rows[0].n, pagina: pg.pagina, porPagina: pg.porPagina };
   });
 
   api.get("/admin/pedidos/:id", async (req) => {
     await pedidos.processarSimulacoes();
     const { rows } = await db.query(`select ${COLS_PEDIDO} from pedidos where id = $1`, [req.params.id]);
     if (!rows[0]) throw naoEncontrado("Pedido não encontrado.");
-    return mapPedido(rows[0]);
+    return (await comFotos(db, [mapPedido(rows[0])]))[0];
   });
 
   api.patch("/admin/pedidos/:id", async (req) => {
@@ -77,7 +145,8 @@ export async function rotasAdmin(api) {
     if (d.status !== undefined && !["pago", "separado", "enviado", "cancelado"].includes(d.status)) {
       throw falha(409, "transicao_invalida", "Status inválido.");
     }
-    return pedidos.atualizarPeloPainel(req._usuario.id, req.params.id, { status: d.status, rastreio: d.rastreio });
+    const o = await pedidos.atualizarPeloPainel(req._usuario.id, req.params.id, { status: d.status, rastreio: d.rastreio });
+    return (await comFotos(db, [o]))[0];
   });
 
   /* ---------- Produtos ---------- */
@@ -90,7 +159,7 @@ export async function rotasAdmin(api) {
     const b = filtroBusca(f.busca, vals);
     if (b) onde.push(b);
     const { rows } = await db.query(`select ${COLS_PRODUTO} from produtos where ${onde.join(" and ")} order by ordem, id`, vals);
-    return { itens: rows.map((r) => mapProduto(r)) };
+    return { itens: await comCores(db, rows.map((r) => mapProduto(r))) };
   });
 
   function conferirPromocao(preco, promo, campos) {
@@ -112,7 +181,7 @@ export async function rotasAdmin(api) {
       );
       if (d.estoque) await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, 'cadastro do produto', $3)", [id, d.estoque, req._usuario.id]);
     });
-    return reply.status(201).send(mapProduto(await produtoDoBanco(db, id)));
+    return reply.status(201).send(await produtoCompleto(db, id));
   });
 
   api.patch("/admin/produtos/:id", async (req) => {
@@ -126,8 +195,7 @@ export async function rotasAdmin(api) {
       const preco = d.preco ?? atual.preco;
       const promo = d.precoPromocional !== undefined ? d.precoPromocional : atual.preco_promocional;
       conferirPromocao(preco, promo, campos);
-      const fotos = typeof atual.fotos === "string" ? JSON.parse(atual.fotos) : atual.fotos;
-      if (d.ativo === true && !fotos.length) campos.fotos = "Adicione pelo menos uma foto.";
+      if (d.ativo === true && !(await temFoto(q, id))) campos.fotos = "Adicione pelo menos uma foto.";
       if (Object.keys(campos).length) throw validacao(campos);
       const sets = ["atualizado_em = now()"];
       const vals = [id];
@@ -147,7 +215,7 @@ export async function rotasAdmin(api) {
       }
       await q.query(`update produtos set ${sets.join(", ")} where id = $1`, vals);
     });
-    return mapProduto(await produtoDoBanco(db, id));
+    return produtoCompleto(db, id);
   });
 
   api.delete("/admin/produtos/:id", async (req, reply) => {
@@ -167,7 +235,8 @@ export async function rotasAdmin(api) {
   /* ---------- Fotos ---------- */
   api.post("/admin/produtos/:id/fotos", async (req) => {
     const id = req.params.id;
-    const p = await produtoDoBanco(db, id);
+    const corId = req.query?.cor ? String(req.query.cor) : null;
+    const antes = await alvoFotos(db, id, corId);
     const arq = await req.file();
     if (!arq || arq.fieldname !== "foto") throw validacao({ foto: "Envie a foto no campo \"foto\"." }, "Envie uma foto.");
     if (!/^image\/(jpeg|png|webp)$/.test(arq.mimetype)) throw validacao({ foto: "Use JPG, PNG ou WebP." }, "Use JPG, PNG ou WebP.");
@@ -180,42 +249,107 @@ export async function rotasAdmin(api) {
       throw validacao({ foto: "Não deu para ler esta imagem." }, "Não deu para ler esta imagem.");
     }
     const fotoId = idNovo("f_");
-    const fotos = typeof p.fotos === "string" ? JSON.parse(p.fotos) : p.fotos;
-    if (fotos.length >= 8) throw validacao({ fotos: "Cada produto aceita até 8 fotos." }, "Cada produto aceita até 8 fotos.");
+    const limite = corId ? "Cada cor aceita até 8 fotos." : "Cada produto aceita até 8 fotos.";
+    if (antes.fotos.length >= 8) throw validacao({ fotos: limite }, limite);
     await db.tx(async (q) => {
+      const alvo = await alvoFotos(q, id, corId);
       await q.query("insert into fotos (id, produto_id, tipo, dados) values ($1, $2, 'image/webp', $3)", [fotoId, id, webp]);
-      await q.query("update produtos set fotos = fotos || $2::jsonb, atualizado_em = now() where id = $1", [id, JSON.stringify([{ url: `/api/fotos/${fotoId}.webp`, alt: p.nome }])]);
+      await q.query(`update ${alvo.tabela} set fotos = fotos || $2::jsonb where id = $1`, [alvo.id, JSON.stringify([{ url: `/api/fotos/${fotoId}.webp`, alt: alvo.alt }])]);
+      await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
     });
-    return mapProduto(await produtoDoBanco(db, id));
+    return produtoCompleto(db, id);
   });
 
   api.delete("/admin/produtos/:id/fotos/:indice", async (req) => {
     const id = req.params.id;
     const i = Number(req.params.indice);
+    const corId = req.query?.cor ? String(req.query.cor) : null;
     await db.tx(async (q) => {
-      const p = await produtoDoBanco(db, id, q);
-      const fotos = typeof p.fotos === "string" ? JSON.parse(p.fotos) : p.fotos;
+      const { tabela, id: alvoId, fotos } = await alvoFotos(q, id, corId);
       if (!Number.isInteger(i) || i < 0 || i >= fotos.length) throw naoEncontrado("Foto não encontrada.");
       const [tirada] = fotos.splice(i, 1);
-      const m = /^\/api\/fotos\/(.+)\.webp$/.exec(tirada.url || "");
-      if (m) await q.query("delete from fotos where id = $1", [m[1]]);
-      // sem foto nenhuma, o produto sai da loja (contrato §2)
-      await q.query(`update produtos set fotos = $2, ativo = case when $3 then false else ativo end, atualizado_em = now() where id = $1`, [id, JSON.stringify(fotos), fotos.length === 0]);
+      const fotoId = idDaFoto(tirada.url);
+      if (fotoId) await q.query("delete from fotos where id = $1", [fotoId]);
+      await q.query(`update ${tabela} set fotos = $2 where id = $1`, [alvoId, JSON.stringify(fotos)]);
+      await desativarSemFoto(q, id);
     });
-    return mapProduto(await produtoDoBanco(db, id));
+    return produtoCompleto(db, id);
   });
 
   api.put("/admin/produtos/:id/fotos/ordem", async (req) => {
     const id = req.params.id;
     const ordem = req.body?.ordem;
+    const corId = req.query?.cor ? String(req.query.cor) : null;
     await db.tx(async (q) => {
-      const p = await produtoDoBanco(db, id, q);
-      const fotos = typeof p.fotos === "string" ? JSON.parse(p.fotos) : p.fotos;
+      const { tabela, id: alvoId, fotos } = await alvoFotos(q, id, corId);
       const ok = Array.isArray(ordem) && ordem.length === fotos.length && [...ordem].map(Number).sort((a, b) => a - b).every((v, k) => v === k);
       if (!ok) throw validacao({ ordem: "Mande todos os índices atuais, sem repetir." }, "Ordem das fotos inválida.");
-      await q.query("update produtos set fotos = $2, atualizado_em = now() where id = $1", [id, JSON.stringify(ordem.map((k) => fotos[Number(k)]))]);
+      await q.query(`update ${tabela} set fotos = $2 where id = $1`, [alvoId, JSON.stringify(ordem.map((k) => fotos[Number(k)]))]);
+      await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
     });
-    return mapProduto(await produtoDoBanco(db, id));
+    return produtoCompleto(db, id);
+  });
+
+  /* ---------- Cores (FARLO-206). Fotos da cor: as rotas de fotos acima com ?cor=<id>. ---------- */
+  api.post("/admin/produtos/:id/cores", async (req, reply) => {
+    const id = req.params.id;
+    const d = analisar(corNova, req.body);
+    await produtoDoBanco(db, id);
+    await db.tx(async (q) => {
+      const { rows } = await q.query("select count(*)::int as n, coalesce(max(ordem), -1) + 1 as prox from produto_cores where produto_id = $1", [id]);
+      if (rows[0].n >= 30) throw validacao({ cores: "Cada produto aceita até 30 cores." }, "Cada produto aceita até 30 cores.");
+      await q.query("insert into produto_cores (id, produto_id, nome, hex, ordem, ativo, estoque) values ($1, $2, $3, $4, $5, $6, $7)",
+        [idNovo("c_"), id, d.nome, d.hex ?? null, rows[0].prox, d.ativo ?? true, d.estoque ?? null]);
+      await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
+    });
+    return reply.status(201).send(await produtoCompleto(db, id));
+  });
+
+  api.patch("/admin/produtos/:id/cores/:corId", async (req) => {
+    const { id, corId } = req.params;
+    const d = analisar(corPatch, req.body);
+    await db.tx(async (q) => {
+      const { rows } = await q.query("select id from produto_cores where id = $1 and produto_id = $2 for update", [corId, id]);
+      if (!rows[0]) throw naoEncontrado("Cor não encontrada.");
+      const sets = [];
+      const vals = [corId];
+      const por = (col, v) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
+      if (d.nome !== undefined) por("nome", d.nome);
+      if (d.hex !== undefined) por("hex", d.hex);
+      if (d.estoque !== undefined) por("estoque", d.estoque);
+      if (d.ativo !== undefined) por("ativo", d.ativo);
+      if (sets.length) await q.query(`update produto_cores set ${sets.join(", ")} where id = $1`, vals);
+      await desativarSemFoto(q, id);
+    });
+    return produtoCompleto(db, id);
+  });
+
+  // Pedidos antigos guardam corId e corNome, então continuam mostrando a cor; a foto do item volta a ser a do produto.
+  api.delete("/admin/produtos/:id/cores/:corId", async (req) => {
+    const { id, corId } = req.params;
+    await db.tx(async (q) => {
+      const { rows } = await q.query("delete from produto_cores where id = $1 and produto_id = $2 returning fotos", [corId, id]);
+      if (!rows[0]) throw naoEncontrado("Cor não encontrada.");
+      const fotoIds = jsonb(rows[0].fotos).map((f) => idDaFoto(f.url)).filter(Boolean);
+      if (fotoIds.length) await q.query("delete from fotos where id = any($1)", [fotoIds]);
+      await desativarSemFoto(q, id);
+    });
+    return produtoCompleto(db, id);
+  });
+
+  api.put("/admin/produtos/:id/cores/ordem", async (req) => {
+    const id = req.params.id;
+    const ordem = req.body?.ordem;
+    await db.tx(async (q) => {
+      await produtoDoBanco(db, id, q);
+      const { rows } = await q.query("select id from produto_cores where produto_id = $1", [id]);
+      const atuais = rows.map((r) => r.id).sort();
+      const ok = Array.isArray(ordem) && ordem.length === atuais.length && [...ordem].map(String).sort().every((v, k) => v === atuais[k]);
+      if (!ok) throw validacao({ ordem: "Mande os ids de todas as cores, sem repetir." }, "Ordem das cores inválida.");
+      for (const [k, c] of ordem.entries()) await q.query("update produto_cores set ordem = $2 where id = $1", [String(c), k]);
+      await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
+    });
+    return produtoCompleto(db, id);
   });
 
   /* ---------- Estoque ---------- */
@@ -231,7 +365,7 @@ export async function rotasAdmin(api) {
       await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, novo]);
       await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, $3, $4)", [id, novo - rows[0].estoque, motivo, req._usuario.id]);
     });
-    return mapProduto(await produtoDoBanco(db, id));
+    return produtoCompleto(db, id);
   });
 
   /* ---------- Clientes (dados pessoais: só admin; sem CPF, §7) ---------- */
@@ -298,7 +432,7 @@ export async function rotasAdmin(api) {
     const { rows } = await db.query(`select ${COLS_USUARIO} from usuarios where id = $1 and papel = 'cliente'`, [id]);
     if (!rows[0]) throw naoEncontrado("Cliente não encontrado.");
     const ps = await db.query(`select ${COLS_PEDIDO} from pedidos where usuario_id = $1 order by criado_em desc`, [id]);
-    return { cliente: mapUsuario(rows[0], { interno: true, semCpf: true }), pedidos: ps.rows.map(mapPedido) };
+    return { cliente: mapUsuario(rows[0], { interno: true, semCpf: true }), pedidos: await comFotos(db, ps.rows.map(mapPedido)) };
   }
 
   api.get("/admin/clientes/:id", async (req) => fichaCliente(req.params.id));

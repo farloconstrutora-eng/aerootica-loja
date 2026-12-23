@@ -35,7 +35,10 @@
     for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
     return null;
   };
-  A.cat = function (p) { return (window.AERO_CATEGORIAS || {})[p.categoria] || ""; };
+  /* Tipo da peça (FARLO-198): o campo "categoria" do contrato guarda armacoes | sol; na tela é sempre
+     "Óculos de grau" ou "Óculos de sol" (mesmo texto na vitrine, no painel e no endereço ?tipo=grau|sol). */
+  A.TIPOS = { armacoes: "Óculos de grau", sol: "Óculos de sol" };
+  A.cat = function (p) { return A.TIPOS[p.categoria] || ""; };
   A.linha = function (p) { return (window.AERO_LINHAS || {})[p.linha] || ""; };
 
   /* Espaço de imagem (spec-entrega §4): mesmo tamanho da foto que vai entrar, para nada pular quando ela chegar */
