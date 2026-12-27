@@ -37,8 +37,12 @@ export async function totalPelasCores(q, id, usuarioId = null) {
 }
 
 // trava a cor antes do produto, na mesma ordem da reserva (evita deadlock)
+// item de um registro desativado na junção das cores (FARLO-227): a peça volta para o produto e a cor que ficaram
 async function devolverEstoque(q, o, motivo) {
-  for (const i of o.itens) {
+  for (let i of o.itens) {
+    const r = (await q.query(`select r.produto_id, r.cor_id from produto_redirecionamentos r join produtos a on a.id = r.id_antigo
+      where r.id_antigo = $1 and not a.ativo`, [i.produtoId])).rows[0];
+    if (r) i = { ...i, produtoId: r.produto_id, corId: r.cor_id };
     if (i.corId) await q.query("update produto_cores set estoque = estoque + $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
     await q.query("update produtos set estoque = estoque + $2, atualizado_em = now() where id = $1", [i.produtoId, i.quantidade]);
     await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, i.quantidade, motivo, o.id]);
@@ -57,6 +61,7 @@ export async function reservarEstoque(q, o, motivo, { novo = false } = {}) {
   for (const i of o.itens) {
     if (!i.corId) continue;
     const { rows } = await q.query("select estoque from produto_cores where id = $1 for update", [i.corId]);
+    if (novo && !rows.length) { falta.push({ produtoId: i.produtoId, corId: i.corId, disponivel: 0 }); continue; } // cor apagada (volta da junção)
     const est = rows[0]?.estoque;
     if (est != null && est < i.quantidade) falta.push({ produtoId: i.produtoId, corId: i.corId, disponivel: est });
   }

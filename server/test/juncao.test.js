@@ -69,7 +69,7 @@ test("gravação trava os registros antes de ler estoque e pedidos", async () =>
 });
 
 test("simulação não grava; junção grava, a segunda execução não duplica e a volta desfaz", async () => {
-  await db.query("update produtos set estoque = 3 where id = 'a005'");
+  await db.query("update produtos set estoque = 4 where id = 'a005'");
   await db.query("update produtos set estoque = 2 where id = 'a130'");
   // mudado pelo painel: preço diferente num registro do grupo (pula o modelo) e nome trocado (não sobrescreve)
   await db.query("update produtos set preco = preco + 1000 where id = 'a181'");
@@ -82,6 +82,10 @@ test("simulação não grava; junção grava, a segunda execução não duplica 
   assert.equal((await req("PATCH", `/api/admin/pedidos/${pedidoAntigo}`, { cookie: adm, corpo: { status: "cancelado" } })).status, 200);
   const aberto = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: "a010", quantidade: 1 }], entrega: ENT } });
   assert.equal(aberto.status, 201);
+  // pedido pago com a a005 (reserva 1: a005 fica com 3), cancelado depois da junção
+  const pago = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: "a005", quantidade: 1 }], entrega: ENT } });
+  assert.equal(pago.status, 201);
+  await db.query("update pedidos set status = 'pago' where id = $1", [pago.json.id]);
 
   const antes = await um("select count(*)::int as n from produtos where ativo");
   const sim = await analisar(db, plano);
@@ -161,6 +165,16 @@ test("simulação não grava; junção grava, a segunda execução não duplica 
   const falta = await db.tx((q) => reservarEstoque(q, { id: "o_x", itens: [{ produtoId: "a005", quantidade: 1 }, { produtoId: "a004", corId: null, quantidade: 1 }] }, "teste", { novo: true }));
   assert.deepEqual(falta.map((f) => f.produtoId), ["a005", "a004"]);
   assert.equal((await um("select estoque from produtos where id = 'a004'")).estoque, 3);
+  // cor que não existe mais (apagada pela volta) vira falta, não reserva no produto
+  const semCor = await db.tx((q) => reservarEstoque(q, { id: "o_y", itens: [{ produtoId: "a004", corId: "jn-a004-9", quantidade: 1 }] }, "teste", { novo: true }));
+  assert.deepEqual(semCor.map((f) => f.corId), ["jn-a004-9"]);
+  assert.equal((await um("select estoque from produtos where id = 'a004'")).estoque, 3);
+
+  // pedido pago com a a005 cancelado depois da junção: a peça volta para a cor que ficou, não para o registro desativado
+  assert.equal((await req("PATCH", `/api/admin/pedidos/${pago.json.id}`, { cookie: adm, corpo: { status: "cancelado" } })).status, 200);
+  assert.equal((await um("select estoque from produto_cores where id = 'jn-a004-2'")).estoque, 3);
+  assert.equal((await um("select estoque from produtos where id = 'a004'")).estoque, 4);
+  assert.equal((await um("select estoque from produtos where id = 'a005'")).estoque, 3);
 
   // volta com pedido em aberto numa cor da junção: o modelo fica juntado e vai para a lista
   const v1 = await voltar(db);
@@ -180,7 +194,7 @@ test("simulação não grava; junção grava, a segunda execução não duplica 
   const v86 = await um("select nome, categoria from produtos where id = 'a086'");
   assert.deepEqual([v86.nome, v86.categoria], ["Óculos de sol 086", "armacoes"]);
   assert.equal(v4.estoque, 1);
-  assert.equal((await um("select estoque from produtos where id = 'a005'")).estoque, 2, "a venda da cor depois da junção fica no a005");
+  assert.equal((await um("select estoque from produtos where id = 'a005'")).estoque, 3, "a venda e a devolução da cor depois da junção ficam no a005");
   assert.equal((await um("select fotos from produtos where id = 'a002'")).fotos[0].url, "../assets/img/produtos/a002.webp");
   assert.equal((await req("GET", "/api/produtos/a005")).json.id, "a005");
   assert.deepEqual(await busca("a005"), ["a005"]);
