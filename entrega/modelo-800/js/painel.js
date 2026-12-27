@@ -11,7 +11,7 @@
   if (!A || !API) return;
 
   var TITULO = "Painel | Aero Ótica";
-  var REDE = "Sem conexão com o servidor. Confira a internet e tente de novo.";
+  var REDE = "Sem conexão. Confira a internet e tente de novo.";   /* textos do painel compacto: Nami, FARLO-243 */
   var URL_RASTREIO = "https://rastreamento.correios.com.br/app/index.php?objeto=";
   var STATUS_TXT = { aguardando_pagamento: "Aguardando pagamento", pago: "Pago", separado: "Separado", enviado: "Enviado",
     cancelado: "Cancelado", pagamento_recusado: "Pagamento recusado", expirado: "Expirado" };
@@ -27,7 +27,8 @@
   ];
   /* Problema do pedido (FARLO-233): marca da loja por cima do status, um aberto por vez. O cliente não vê. */
   var MOTIVOS = { atraso: "Atrasou", nao_chegou: "Não chegou", pedido_errado: "Pedido errado", defeito: "Veio com defeito", outro: "Outro" };
-  var VISTAS = [{ id: "quadro", nome: "Quadro" }, { id: "lista", nome: "Lista por dia" }];
+  var MOTIVO_SELO = { defeito: "Defeito" };   /* no selo cabe menos; na lista do formulário fica o nome inteiro */
+  var VISTAS = [{ id: "quadro", nome: "Quadro" }, { id: "lista", nome: "Lista" }];
   var SEM_CURTA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   var ST_ENTREGAS = ["pago", "separado", "enviado"];
   var ST_HISTORICO = ["aguardando_pagamento", "pago", "separado", "enviado", "cancelado", "pagamento_recusado", "expirado"];
@@ -35,7 +36,9 @@
   var POLL = 30000;
   /* Histórico (FARLO-88): período da compra em chips ("Personalizado" abre De/Até), ordem pelo cabeçalho, 50 por vez */
   var LIM = 50;
-  var PERIODOS = [{ id: "", nome: "Tudo" }, { id: "hoje", nome: "Hoje" }, { id: "7", nome: "7 dias" }, { id: "30", nome: "30 dias" }, { id: "mes", nome: "Este mês" }, { id: "custom", nome: "Personalizado" }];
+  var PERIODOS = [{ id: "", nome: "Tudo" }, { id: "hoje", nome: "Hoje" }, { id: "7", nome: "7 dias" }, { id: "30", nome: "30 dias" }, { id: "mes", nome: "Este mês" }, { id: "custom", nome: "Escolher datas" }];
+  /* chips de status do Histórico: nome curto (no selo do pedido fica o nome inteiro) */
+  var ST_CURTO = { aguardando_pagamento: "Aguardando", pagamento_recusado: "Recusado" };
   var ORDENS = { data: "Data", cliente: "Cliente", total: "Total", status: "Status" };
   var ST_ORDEM = { aguardando_pagamento: 0, pago: 1, separado: 2, enviado: 3, pagamento_recusado: 4, expirado: 5, cancelado: 6 };
 
@@ -119,7 +122,7 @@
       semlogin: ["Entre para abrir o painel", "Entre com a conta da loja para ver pedidos, produtos e clientes.", entrar + "Entrar</a>"],
       semacesso: ["Esta conta não tem acesso ao painel", "O painel é só para a conta da loja. Você está logado com " + esc(extra || "outra conta") + ".",
         '<a class="btn btn--block" href="index.html">Voltar para a loja</a><button class="btn btn--block btn--light" type="button" data-gate-sair>Sair desta conta</button>'],
-      expirou: ["Sua sessão acabou", "Por segurança, o painel fecha depois de um tempo sem uso. Entre de novo para continuar. O que você estava fazendo não foi enviado.", entrar + "Entrar de novo</a>"],
+      expirou: ["Sua sessão acabou", "Entre de novo para continuar. O que estava sem salvar não foi enviado.", entrar + "Entrar de novo</a>"],
       erro: ["Não deu para abrir o painel", "Confira a conexão e tente de novo.", '<button class="btn btn--block" type="button" data-gate-retry>Tentar de novo</button>'],
       saiu: ["", "Você saiu do painel.", ""]
     }[tipo];
@@ -170,7 +173,7 @@
     if (aba === "notificacoes") carregarNotificacoes();
     resumo();
     iniciarPoll();
-    $("#dash-title").focus();
+    $("#dash-title").focus({ preventScroll: true });   /* título só para leitor de tela (FARLO-244) */
   }
 
   /* ---------- datas ---------- */
@@ -245,14 +248,14 @@
   function chip(st) { return '<span class="st st--' + esc(st) + '">' + esc(STATUS_TXT[st] || st) + "</span>"; }
   /* Estorno automático ao cancelar pedido pago (contrato v1.5 §7): etiqueta ao lado do status.
      Cores do FARLO-71: grafite = estornado, âmbar = em andamento, vermelho = falhou (a loja faz pelo app do Asaas). */
-  var ESTORNO = { estornado: ["ok", "Estornado"], estorno_pendente: ["pend", "Estorno em andamento"], estorno_falhou: ["falhou", "Estorno falhou"] };
+  var ESTORNO = { estornado: ["ok", "Estornado"], estorno_pendente: ["pend", "Estornando"], estorno_falhou: ["falhou", "Estorno falhou"] };
   function estorno(o) { return (o && o.pagamento && ESTORNO[o.pagamento.status]) || null; }
   function estTag(o) { var e = estorno(o); return e ? '<span class="est est--' + e[0] + '">' + e[1] + "</span>" : ""; }
   function probAberto(o) { return !!(o.problema && !o.problema.resolvidoEm); }
   function motivoTxt(m) { return MOTIVOS[m] || "Outro"; }
   function probTag(o) {
-    return probAberto(o) ? '<span class="est est--falhou">' + esc(motivoTxt(o.problema.motivo)) + "</span>"
-      : o.problema ? '<span class="est est--ok">Problema resolvido</span>' : "";
+    return probAberto(o) ? '<span class="est est--falhou">' + esc(MOTIVO_SELO[o.problema.motivo] || motivoTxt(o.problema.motivo)) + "</span>"
+      : o.problema ? '<span class="est est--ok">Resolvido</span>' : "";
   }
   function foiPago(o) { return ENTREGA.indexOf(o.status) >= 0 || (o.pagamento && o.pagamento.status === "confirmado"); }
   /* Cores do painel (FARLO-71): vermelho = atrasado, âmbar = vence hoje. O selo sempre leva o texto. */
@@ -336,25 +339,29 @@
   }
 
   /* ---------- telas ---------- */
+  /* FARLO-244: o nome da aba já está na barra; o título fica só para leitor de tela e a explicação vai para o ⓘ */
   var TXT = {
-    inicio: ["Entregas", "Uma coluna por dia da compra, do mais recente ao mais antigo. Pedido com problema fica na primeira coluna até ser resolvido. Prazo vencido leva o selo vermelho. Toque no pedido para abrir."],
-    historico: ["Histórico", "Todos os pedidos, um por linha. Clique no título da coluna para ordenar e na linha para abrir o pedido."],
-    produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
-    clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
-    notificacoes: ["Notificações", "Avisos de pedido pago, de estorno e de peça acabando. Esta lista se atualiza sozinha."]
+    inicio: ["Entregas", "Cada coluna é um dia de compra, do mais novo ao mais antigo. Pedido com problema fica na primeira coluna até ser resolvido. Prazo vencido ganha o selo vermelho. Toque no pedido para abrir."],
+    historico: ["Histórico", "Clique no título da coluna para ordenar. Clique na linha para abrir o pedido."],
+    produtos: ["Produtos", ""],
+    clientes: ["Clientes", ""],
+    notificacoes: ["Notificações", ""]
   };
+  var FERRAMENTAS = { inicio: "ped", historico: "ped", produtos: "prod", clientes: "cli", notificacoes: "not" };
   function render() {
     var ped = aba === "inicio" || aba === "historico";
+    popFechar(false);
     $$("[data-tab]").forEach(function (b) {
       var on = b.getAttribute("data-tab") === aba;
       b.setAttribute("aria-selected", on ? "true" : "false");
       b.tabIndex = on ? 0 : -1;
     });
+    $$("[data-tools]").forEach(function (t) { t.hidden = t.getAttribute("data-tools") !== FERRAMENTAS[aba]; });
     $("[data-orders-wrap]").hidden = !ped;
+    $("[data-orders-wrap]").setAttribute("data-aba", aba);
     $("[data-prod-wrap]").hidden = aba !== "produtos";
     $("[data-cli-wrap]").hidden = aba !== "clientes";
     $("[data-not-wrap]").hidden = aba !== "notificacoes";
-    $("[data-prod-new]").hidden = aba !== "produtos";
     $("[data-not-all]").hidden = aba !== "notificacoes" || !N.naoLidas;
     $("[data-tab-title]").textContent = TXT[aba][0];
     $("[data-tab-help]").textContent = TXT[aba][1];
@@ -376,11 +383,22 @@
     if (foco) $('[data-tab="' + a + '"]').focus();
   }
 
+  /* número da linha de resumo. filtro = o clique liga esse filtro (aria-pressed); cor = alerta quando > 0 */
+  function num(n, rotulo, cor, filtro, ligado) {
+    var c = "pnum" + (cor && n > 0 ? " pnum--" + cor : "");
+    var dentro = '<strong class="pnum__n">' + n + '</strong> <span class="pnum__l">' + rotulo + "</span>";
+    return "<li>" + (filtro ? '<button class="' + c + ' pnum--btn" type="button" ' + filtro + ' aria-pressed="' + !!ligado + '">' + dentro + "</button>" : '<span class="' + c + '">' + dentro + "</span>") + "</li>";
+  }
+  function periodoTxt(f) {
+    if (f.per !== "custom") return (PERIODOS.filter(function (p) { return p.id === f.per; })[0] || {}).nome;
+    if (f.de && f.ate) return ddmm(f.de) + " a " + ddmm(f.ate);
+    return f.de ? "Desde " + ddmm(f.de) : f.ate ? "Até " + ddmm(f.ate) : "Escolher datas";
+  }
   function renderPedidos() {
     var stats = $("[data-stats]"), box = $("[data-orders]"), conta = $("[data-count]");
-    var filtros = $("[data-orders-filters]");
+    var filtros = $("[data-orders-filters]"), ativosEl = $('[data-ativos="ped"]');
     if (P.estado === "erro") {
-      stats.innerHTML = ""; conta.textContent = ""; filtros.hidden = true;
+      stats.innerHTML = ""; $("[data-stats-x]").innerHTML = ""; conta.textContent = ""; ativosEl.innerHTML = ""; filtros.hidden = true;
       box.innerHTML = '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">Não deu para carregar os pedidos.</p><p class="cstate__p">' + esc(P.erro) + '</p><button class="btn btn--sm" type="button" data-orders-retry>Tentar de novo</button></div>';
       return;
     }
@@ -392,35 +410,43 @@
     var all = ok ? P.lista : [], ativos = all.filter(function (o) { return ENTREGA.indexOf(o.status) >= 0; });
     var atrasados = ativos.filter(function (o) { return o.sit === "atrasado"; }).length;
     var problemas = all.filter(probAberto).length;
-    function nTxt(n) { return ok ? n : '<span aria-hidden="true">–</span><span class="sr-only">carregando</span>'; }
-    stats.innerHTML = ST_ENTREGAS.map(function (s) {
-      var n = ativos.filter(function (o) { return o.status === s; }).length;
-      return '<li class="stat stat--' + s + '"><span class="stat__n">' + nTxt(n) + '</span><span class="stat__l">' + STATUS_TXT[s] + "</span></li>";
-    }).join("") +
-      '<li class="stat' + (atrasados ? " stat--alert" : "") + '"><span class="stat__n">' + nTxt(atrasados) + '</span><span class="stat__l">Atrasados</span></li>' +
-      '<li class="stat' + (problemas ? " stat--alert" : "") + '"><span class="stat__n">' + nTxt(problemas) + '</span><span class="stat__l">Problemas</span></li>' +
-      '<li class="stat"><span class="stat__n">' + nTxt(money(ativos.reduce(function (s, o) { return s + o.total; }, 0))) + '</span><span class="stat__l">Vendido</span></li>';
+    var f = F[aba], ent = aba === "inicio", busca = $("[data-search]"), b = buscaDe(f.q), sumEl = $("[data-tab-sum]");
+    var aEnviar = all.filter(function (o) { return o.status === "pago" || o.status === "separado"; }).length;
+    function nn(n) { return ok ? n : "–"; }
 
-    var f = F[aba], sumEl = $("[data-tab-sum]");
-    if (!ok) {
-      if (aba === "inicio") sumEl.innerHTML = "&nbsp;";
-    } else if (aba === "inicio") {
+    /* Entregas (Chrollo, FARLO-243): à vista só A enviar, Problemas e Atrasados. Pago, Separado, Enviado e Vendido em "Ver números". */
+    if (ent) {
+      var vendido = money(ativos.reduce(function (s, o) { return s + o.total; }, 0));
+      var numsPop = ST_ENTREGAS.map(function (s) {
+        return '<span class="pnumx__i"><span>' + STATUS_TXT[s] + "</span><strong>" + nn(ativos.filter(function (o) { return o.status === s; }).length) + "</strong></span>";
+      }).join("") + '<span class="pnumx__i"><span>Vendido</span><strong>' + (ok ? vendido : "–") + "</strong></span>";
+      stats.innerHTML = num(nn(aEnviar), "a enviar", "", 'data-sit="aberto"', f.sit === "aberto") +
+        num(nn(problemas), problemas === 1 ? "problema" : "problemas", "alerta", 'data-sit="problema"', f.sit === "problema") +
+        num(nn(atrasados), atrasados === 1 ? "atrasado" : "atrasados", "alerta");
+      $("[data-stats-x]").innerHTML = info("Ver números", numsPop, "pp--nums").replace('<span class="sr-only">Ver números</span>', '<span class="pnumx__t">Ver números</span>');
+    } else { stats.innerHTML = ""; $("[data-stats-x]").innerHTML = ""; }
+
+    if (!ok) sumEl.innerHTML = ent ? "&nbsp;" : "";
+    else if (ent) {
+      /* prazo: hoje e depois (o atrasado já está nos números, em vermelho). Zero não aparece. */
       var abertos = ativos.filter(function (o) { return o.sit !== "enviado"; });
       var hj = ymd(new Date().toISOString());
-      var nAtr = abertos.filter(function (o) { return o.sit === "atrasado"; }).length;
       var nHoje = abertos.filter(function (o) { return o.sit !== "atrasado" && ymd(o.entrega.prazo) === hj; }).length;
-      sumEl.innerHTML = (nAtr ? '<span class="late">' + plural(nAtr, "atrasado", "atrasados") + "</span>" : "0 atrasados") +
-        " · " + (nHoje ? '<span class="soon">' + nHoje + " para hoje</span>" : "0 para hoje") + " · " + (abertos.length - nAtr - nHoje) + " a entregar depois";
-    }
-    var ent = aba === "inicio", busca = $("[data-search]"), b = buscaDe(f.q);
+      var nDepois = abertos.length - atrasados - nHoje;
+      sumEl.innerHTML = [nHoje ? '<span class="soon">' + nHoje + " hoje</span>" : "", nDepois ? nDepois + " depois" : ""].filter(Boolean).join(" · ");
+    } else sumEl.textContent = "";
+
     $("[data-sit-box]").hidden = !ent;
     $("[data-view-box]").hidden = !ent;
     $("[data-st-box]").hidden = ent;
     $("[data-sit-filter]").innerHTML = chips(SITUACOES, f.sit, "data-sit", ok ? function (id) {
       return all.filter(function (o) { return naEntrega(o) && passaSit(o, id) && bate(o, b); }).length;
     } : null);
-    $("[data-view-filter]").innerHTML = chips(VISTAS, vista, "data-vista");
-    $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(ST_HISTORICO.map(function (s) { return { id: s, nome: STATUS_TXT[s] }; })).concat([{ id: "estornados", nome: "Estornados" }, { id: "problema", nome: "Com problema" }]), f.st, "data-st");
+    /* Quadro × Lista: dois ícones */
+    $("[data-view-filter]").innerHTML = VISTAS.map(function (v) {
+      return '<button class="pseg__b" type="button" data-vista="' + v.id + '" aria-pressed="' + (vista === v.id) + '" aria-label="Ver como ' + v.nome.toLowerCase() + '" title="' + v.nome + '">' + (v.id === "quadro" ? ICO_QUADRO : ICO_LISTA) + "</button>";
+    }).join("");
+    $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(ST_HISTORICO.map(function (s) { return { id: s, nome: ST_CURTO[s] || STATUS_TXT[s] }; })).concat([{ id: "estornados", nome: "Estornados" }, { id: "problema", nome: "Com problema" }]), f.st, "data-st");
     $("[data-per-box]").hidden = ent;
     $("[data-per-filter]").innerHTML = chips(PERIODOS, f.per, "data-per");
     $("[data-dates-box]").hidden = ent || f.per !== "custom";
@@ -428,6 +454,13 @@
     $("[data-date-ate]").value = f.ate;
     if (busca.value !== f.q) busca.value = f.q;
     $("[data-search-clear]").hidden = !f.q;
+    /* filtros ativos: chip removível; "Filtros" mostra quantos estão ligados lá dentro */
+    var on = [];
+    if (ent && f.sit !== "aberto") on.push(ativo("Mostrando: " + SITUACOES.filter(function (s) { return s.id === f.sit; })[0].nome, 'data-sit="aberto"', "Voltar para A enviar"));
+    if (!ent && f.st) on.push(ativo("Status: " + (f.st === "estornados" ? "Estornados" : f.st === "problema" ? "Com problema" : ST_CURTO[f.st] || STATUS_TXT[f.st]), 'data-st=""'));
+    if (!ent && f.per) on.push(ativo("Período: " + periodoTxt(f), 'data-per=""'));
+    ativosEl.innerHTML = on.join("");
+    $('[data-fn="ped"]').textContent = (ent ? f.sit !== "aberto" : !!f.st) ? "1" : "";
 
     if (!ok) {
       conta.innerHTML = "&nbsp;";
@@ -435,29 +468,32 @@
       return;
     }
     var l = filtrar(all);
-    conta.textContent = b.q ? plural(l.length, "pedido encontrado", "pedidos encontrados") + " para “" + b.txt + "”" : plural(l.length, "pedido", "pedidos");
+    conta.textContent = b.q ? l.length + " para “" + b.txt + "”" : plural(l.length, "pedido", "pedidos");
     if (!l.length) {
       if (b.q) {
         var fora = ent && f.sit ? filtrar(all, true).length : 0;
-        box.innerHTML = '<div class="empty empty--busca" role="status"><p>Nenhum pedido encontrado para “' + esc(b.txt) + "”" +
+        box.innerHTML = '<div class="empty empty--busca" role="status"><p>Nada para “' + esc(b.txt) + "”" +
           (fora ? " em " + esc(SITUACOES.filter(function (s) { return s.id === f.sit; })[0].nome) : "") + ".</p>" +
           '<div class="empty__acts"><button class="btn btn--sm btn--light" type="button" data-search-clear>Limpar busca</button>' +
-          (fora ? '<button class="btn btn--sm" type="button" data-sit="">Procurar em Todos (' + fora + ")</button>" : "") + "</div></div>";
+          (fora ? '<button class="btn btn--sm" type="button" data-sit="">Ver em Todos (' + fora + ")</button>" : "") + "</div></div>";
         return;
       }
-      box.innerHTML = '<p class="empty">' + (all.length ? "Nenhum pedido com esses filtros." : "Nenhum pedido ainda. Quando alguém comprar na loja, o pedido aparece aqui.") + "</p>";
+      box.innerHTML = '<p class="empty">' + (all.length ? "Nenhum pedido com esses filtros." : "Nenhum pedido ainda. As compras da loja aparecem aqui.") + "</p>";
       return;
     }
     /* lista refeita (ex.: consulta de avisos): o foco volta ao mesmo pedido */
     var fo = document.activeElement && box.contains(document.activeElement) ? document.activeElement.getAttribute("data-open") : null;
     /* com os mesmos filtros, o quadro volta à coluna em que estava */
     var kbAntes = $("[data-kb]", box), visao = [aba, vista, f.sit, f.q].join("|"), x = kbAntes && box.__visao === visao ? kbAntes.scrollLeft : 0;
+    if (pop.el && box.contains(pop.el)) popFechar(false);
     box.innerHTML = ent ? quadro(l, b) : historico(l, b, f);
     box.__visao = visao;
     if (x) $("[data-kb]", box).scrollLeft = x;
     if (fo) { var nf = box.querySelector('[data-open="' + fo + '"]'); if (nf) nf.focus({ preventScroll: true }); }
     if (ent) kbNav();
   }
+  var ICO_QUADRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4.5" width="5" height="15" rx="1"/><rect x="9.5" y="4.5" width="5" height="10" rx="1"/><rect x="15.5" y="4.5" width="5" height="12.5" rx="1"/></svg>';
+  var ICO_LISTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>';
 
   /* ---------- Entregas: quadro por dia da compra (FARLO-88; Alexandre, 18/12/2026: o dia é o da compra, não o prazo) ----------
      Colunas: Problemas (abertos, de qualquer dia) · Hoje · Ontem · um dia por coluna, do mais recente ao mais antigo · Enviados (quando o filtro mostra).
@@ -738,8 +774,8 @@
       desenharPedido(n, ok || "Pedido atualizado.");
       var f = $("[data-order-body] button:not([disabled]), [data-order-body] a[href]");
       $("#order-title").setAttribute("tabindex", "-1");
-      (f && f.closest(".od__acts") ? f : $("#order-title")).focus();
-      $("[data-od-msg]").scrollIntoView({ block: "nearest" });
+      (f || $("#order-title")).focus();
+      $("[data-order-body]").scrollTop = 0;
     }, function (e) {
       if (fechado) return;
       if (!naTela(o.id)) { $("[data-tab-msg]").textContent = "O pedido nº " + o.numero + " não foi atualizado. " + msg(e); return; }
@@ -850,7 +886,7 @@
       /* aviso novo = mudou a data do último. Só contar as não lidas perdia o que chega junto com outro sendo lido */
       var n = +r.naoLidas || 0, mudou = N.ultimaEm !== undefined && r.ultimaEm !== N.ultimaEm;
       N.naoLidas = n; N.ultimaEm = r.ultimaEm;
-      $("[data-not-tab]").innerHTML = n ? 'Notificações <span class="ncount">' + n + "</span>" : "Notificações";
+      $("[data-not-tab]").innerHTML = '<span class="ptab__txt">Notificações</span>' + (n ? ' <span class="ncount">' + n + "</span>" : "");
       $("[data-not-tab-sr]").textContent = n ? "Notificações, " + plural(n, "notificação não lida", "notificações não lidas") : "Notificações";
       titulo();
       $("[data-not-all]").hidden = aba !== "notificacoes" || !n;
@@ -920,9 +956,125 @@
     }, function (e) { btn.disabled = false; if (!fechado) $("[data-tab-msg]").textContent = msg(e); });
   }
 
+  /* ---------- ⓘ, "Filtros" e "⋯" (FARLO-244) ----------
+     Botão [data-pop] com aria-controls apontando para o [data-popup]. Abre com clique, toque e teclado (Enter/Espaço);
+     o ⓘ também abre com o mouse parado em cima. Esc ou clique fora fecha, e o foco volta ao botão.
+     Menu (role="menu"): setas, Home/End e Tab. A janela vai para position: fixed, então não é cortada pelo quadro
+     nem pela gaveta, que rolam. Rolar a página fecha (a janela não segue o botão). */
+  var pop = { btn: null, el: null, hover: false };
+  function popItens(el) { return $$('[role="menuitem"]:not([disabled])', el); }
+  function popPor(btn, el) {
+    var r = btn.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, m = 8;
+    el.style.position = "fixed"; el.style.top = "0px"; el.style.left = "0px"; el.style.right = "auto"; el.style.maxWidth = (vw - 2 * m) + "px";
+    var z = el.getBoundingClientRect();   /* desconto de um ancestral com transform (gaveta abrindo) */
+    var w = z.width, h = z.height;
+    var left = el.hasAttribute("data-popup-esq") || btn.closest(".pp--info") ? r.left : r.right - w;
+    left = Math.max(m, Math.min(left, vw - w - m));
+    var top = r.bottom + 6;
+    if (top + h > vh - m && r.top - 6 - h > m) top = r.top - 6 - h;   /* sem espaço embaixo: abre para cima */
+    el.style.top = (top - z.top) + "px"; el.style.left = (left - z.left) + "px";
+  }
+  function popAbrir(btn, viaHover) {
+    var el = document.getElementById(btn.getAttribute("aria-controls"));
+    if (!el) return;
+    if (pop.btn && pop.btn !== btn) popFechar(false);
+    pop.btn = btn; pop.el = el; pop.hover = !!viaHover;
+    el.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    popPor(btn, el);
+    if (!viaHover && el.getAttribute("role") === "menu") { var it = popItens(el)[0]; if (it) it.focus(); }
+  }
+  function popFechar(foco) {
+    var b = pop.btn, el = pop.el;
+    pop.btn = pop.el = null; pop.hover = false;
+    if (el) { el.hidden = true; el.style.top = el.style.left = ""; }
+    if (b) { b.setAttribute("aria-expanded", "false"); if (foco && document.contains(b)) b.focus(); }
+  }
+  /* item de menu escolhido: fecha antes de agir, com o foco de volta no "⋯" (a janela que abrir devolve o foco para ele) */
+  function popEscolheu() { if (pop.btn) popFechar(true); }
+  function popEventos() {
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pop]");
+      if (b) {
+        e.preventDefault();
+        if (pop.btn === b && !pop.hover) popFechar(true); else popAbrir(b);
+        return;
+      }
+      if (!pop.el) return;
+      if (!document.contains(pop.el) || pop.el.hidden) { pop.btn = pop.el = null; return; }
+      if (pop.el.contains(e.target)) {
+        if (e.target.closest('[role="menuitem"]')) popEscolheu();
+        return;
+      }
+      popFechar(false);
+    }, true);
+    document.addEventListener("keydown", function (e) {
+      if (!pop.el) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); popFechar(true); return; }
+      if (pop.el.getAttribute("role") !== "menu" || !pop.el.contains(document.activeElement)) return;
+      var it = popItens(pop.el), i = it.indexOf(document.activeElement), n = -1;
+      if (e.key === "ArrowDown") n = (i + 1) % it.length;
+      else if (e.key === "ArrowUp") n = (i - 1 + it.length) % it.length;
+      else if (e.key === "Home") n = 0;
+      else if (e.key === "End") n = it.length - 1;
+      else if (e.key === "Tab") { popFechar(false); return; }
+      if (n < 0) return;
+      e.preventDefault(); it[n].focus();
+    }, true);
+    /* ⓘ com o mouse: abre ao parar em cima, fecha ao sair (se não foi aberto pelo clique) */
+    document.addEventListener("mouseover", function (e) {
+      var b = e.target.closest && e.target.closest(".pinfo");
+      if (b && !pop.btn && window.matchMedia("(hover: hover)").matches) popAbrir(b, true);
+    });
+    document.addEventListener("mouseout", function (e) {
+      if (!pop.hover || !pop.btn) return;
+      var para = e.relatedTarget;
+      if (para && (pop.btn.contains(para) || pop.el.contains(para))) return;
+      if (e.target.closest && (e.target.closest(".pinfo") === pop.btn || pop.el.contains(e.target))) popFechar(false);
+    });
+    /* rolou (a página, a gaveta ou o quadro): a janelinha acompanha o botão; se o botão sair da tela, fecha */
+    var raf = 0;
+    window.addEventListener("scroll", function (e) {
+      if (!pop.el || (e.target !== document && pop.el.contains(e.target))) return;   /* rolar dentro da própria janela não mexe */
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function () {
+        if (!pop.el || !document.contains(pop.btn)) { popFechar(false); return; }
+        var r = pop.btn.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight || !r.width) popFechar(false); else popPor(pop.btn, pop.el);
+      });
+    }, true);
+    window.addEventListener("resize", function () { if (pop.el) popFechar(false); });
+  }
+  /* pedaços de HTML usados pelas abas */
+  var ICO_MAIS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
+  var ICO_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.4"/></svg>';
+  var ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+  var popSeq = 0;
+  /* menu "⋯": itens = [{ html, attrs, link, perigo }] */
+  function menu(rotulo, itens, cls) {
+    var id = "pm-" + (++popSeq);
+    return '<span class="pp' + (cls ? " " + cls : "") + '"><button class="pmais" type="button" data-pop aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '" aria-label="' + esc(rotulo) + '">' + ICO_MAIS + "</button>" +
+      '<span class="pmenu" id="' + id + '" role="menu" aria-label="' + esc(rotulo) + '" data-popup hidden>' + itens.filter(Boolean).map(function (it) {
+        if (it.nota) return '<span class="pmenu__nota" role="none">' + it.nota + "</span>";
+        return it.link
+          ? '<a class="pmenu__it" role="menuitem" tabindex="-1" ' + it.attrs + ">" + it.html + "</a>"
+          : '<button class="pmenu__it' + (it.perigo ? " pmenu__it--perigo" : "") + '" type="button" role="menuitem" tabindex="-1" ' + it.attrs + ">" + it.html + "</button>";
+      }).join("") + "</span></span>";
+  }
+  function info(rotulo, txt, cls) {
+    var id = "pi-" + (++popSeq);
+    return '<span class="pp pp--info' + (cls ? " " + cls : "") + '"><button class="pinfo" type="button" data-pop aria-expanded="false" aria-controls="' + id + '">' + ICO_INFO + '<span class="sr-only">' + esc(rotulo) + "</span></button>" +
+      '<span class="ppop" id="' + id + '" data-popup hidden>' + txt + "</span></span>";
+  }
+  /* filtro ativo: chip com ×. attrs = o que o clique faz (o painel e as abas tratam) */
+  function ativo(txt, attrs, rotulo) {
+    return '<button class="pchip-on" type="button" ' + attrs + ' aria-label="' + esc(rotulo || "Tirar o filtro " + txt) + '"><span>' + esc(txt) + "</span>" + ICO_X + "</button>";
+  }
+
   /* ---------- eventos ---------- */
   A.ready(function () {
     if (!$("[data-gate]")) return;
+    popEventos();
     verificar();
     document.addEventListener("click", function (e) {
       var t = e.target, b;
@@ -1046,6 +1198,10 @@
 
   /* usado por clientes.js e produtos.js */
   A.painel = {
+    menu: menu,
+    info: info,
+    ativo: ativo,
+    fecharPop: function () { popFechar(false); },
     chamar: chamar,
     todas: todas,
     confirmar: confirmar,
