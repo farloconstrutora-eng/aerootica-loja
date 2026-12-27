@@ -5,7 +5,7 @@ import { COLS_PRODUTO, COLS_PEDIDO, COLS_USUARIO, produto as mapProduto, comCore
 import { exigeAdmin } from "../sessao.js";
 import { analisar, falha, validacao, naoEncontrado, idNovo, digitosTelefone, paginar, regiaoLocal, semAcento } from "../util.js";
 import { filtroBusca } from "./loja.js";
-import { totalPelasCores } from "../pedidos.js";
+import { totalPelasCores, avisarAcabando } from "../pedidos.js";
 
 const PAGOS = ["pago", "separado", "enviado"];
 const pedidoInterno = (r) => mapPedido(r, { interno: true });
@@ -380,7 +380,7 @@ export async function rotasAdmin(api) {
       if (corId) {
         cor = (await q.query("select nome, estoque from produto_cores where id = $1 and produto_id = $2 for update", [corId, id])).rows[0];
       }
-      const { rows } = await q.query("select estoque from produtos where id = $1 for update", [id]);
+      const { rows } = await q.query("select nome, estoque from produtos where id = $1 for update", [id]);
       if (!rows[0]) throw naoEncontrado("Produto não encontrado.");
       if (corId && !cor) throw naoEncontrado("Cor não encontrada.");
       if (cor) motivo = `${motivo} (cor ${cor.nome})`.slice(0, 120);
@@ -399,6 +399,8 @@ export async function rotasAdmin(api) {
       await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, $3, $4)", [id, novo - rows[0].estoque, motivo, req._usuario.id]);
       // cor desativada não entra na soma: o total volta a ser a soma das cores ativas
       if (cor) await totalPelasCores(q, id, req._usuario.id);
+      if (cor?.estoque != null) await avisarAcabando(q, rows[0].nome, cor.nome, cor.estoque, cor.estoque + delta);
+      else await avisarAcabando(q, rows[0].nome, null, rows[0].estoque, novo);
     });
     return produtoCompleto(db, id);
   });
@@ -432,7 +434,7 @@ export async function rotasAdmin(api) {
       if (f.regiao && c.regiao !== f.regiao) return false;
       if (f.etiqueta && !c.etiquetas.includes(f.etiqueta)) return false;
       if (f.comprouEmDias && !(c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) <= Number(f.comprouEmDias) * 864e5)) return false;
-      if (f.semComprarDias && c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) <= Number(f.semComprarDias) * 864e5) return false;
+      if (f.semComprarDias && !(c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) > Number(f.semComprarDias) * 864e5)) return false; // quem nunca comprou não entra
       return true;
     });
     const ord = f.ordem || "ultimo";
