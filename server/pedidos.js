@@ -273,10 +273,22 @@ export function criarServicoPedidos(db, pagador, cfg) {
         acoes.push({ estornar: { cobrancaId: linha.asaas_cobranca_id, parcelamentoId: linha.asaas_parcelamento_id, pedidoId: id } });
         return "estornado_sem_estoque";
       }
+      if (o.status === "cancelado" && ["pendente", "recusado"].includes(o.pagamento.status)) {
+        // o cliente pagou enquanto a loja cancelava: devolve, senão o dinheiro fica retido sem ninguém saber
+        o.pagamento = { ...o.pagamento, status: "estorno_pendente", pagoEm: agora() };
+        await gravarPedido(q, o);
+        acoes.push({ estornar: { cobrancaId: linha.asaas_cobranca_id, parcelamentoId: linha.asaas_parcelamento_id, pedidoId: id } });
+        return "estorno_de_cancelado";
+      }
       return `ignorado(${o.status})`;
     });
     for (const a of acoes) {
-      try { await pagador.estornar(a.estornar); } catch (e) { console.error("[pagamento] estorno de pagamento tardio falhou", id, e.extra || e.message); }
+      try {
+        await pagador.estornar(a.estornar);
+      } catch (e) {
+        console.error("[pagamento] estorno de pagamento tardio falhou", id, e.extra || e.message);
+        await falhaEstorno(id);
+      }
     }
     return r;
   }
@@ -298,7 +310,8 @@ export function criarServicoPedidos(db, pagador, cfg) {
       const linha = await travarPedido(q, id);
       if (!linha) return "pedido_nao_encontrado";
       const o = mapPedido(linha);
-      if (o.pagamento.status !== "estorno_pendente") return "ignorado";
+      // depois de falhar, a loja faz o estorno pelo app do Asaas e a confirmação chega por aqui
+      if (!["estorno_pendente", "estorno_falhou"].includes(o.pagamento.status)) return "ignorado";
       o.pagamento = { ...o.pagamento, status: "estornado", estornadoEm: agora() };
       await gravarPedido(q, o);
       await notificar(q, "pedido_estornado", o, `Pedido nº ${o.numero} estornado`, quem(o));
@@ -311,8 +324,10 @@ export function criarServicoPedidos(db, pagador, cfg) {
       const linha = await travarPedido(q, id);
       if (!linha) return "pedido_nao_encontrado";
       const o = mapPedido(linha);
-      if (o.pagamento.status !== "estorno_pendente") return "ignorado";
-      o.pagamento = { ...o.pagamento, status: "estorno_falhou" };
+      // expirado + estornado = pagamento que chegou tarde: é marcado como devolvido antes de o Asaas aceitar (§6.1)
+      const tardio = o.status === "expirado" && o.pagamento.status === "estornado";
+      if (o.pagamento.status !== "estorno_pendente" && !tardio) return "ignorado";
+      o.pagamento = { ...o.pagamento, status: "estorno_falhou", estornadoEm: undefined };
       await gravarPedido(q, o);
       await notificar(q, "estorno_falhou", o, `Estorno do pedido nº ${o.numero} não foi feito`, `${quem(o)}. Faça o estorno pelo app do Asaas.`);
       return "estorno_falhou";

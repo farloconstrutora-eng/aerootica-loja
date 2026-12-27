@@ -131,6 +131,12 @@
   function agora() { return new Date().toISOString(); }
   function idNovo(pre) { return pre + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
   function digitos(s) { return String(s || "").replace(/\D/g, ""); }
+  /* busca do painel: só vira telefone quando o texto tem cara de telefone; o +55 sai (igual ao servidor) */
+  function telBusca(s) {
+    var t = String(s || "").trim(), d = digitos(t);
+    if (!/^\+?[\d\s().-]+$/.test(t)) return "";
+    return t.indexOf("+55") === 0 || /^55\d{10,11}$/.test(d) ? d.slice(2) : d;
+  }
   function falha(status, codigo, mensagem, campos) { return new Erro(status, codigo, mensagem, campos); }
   function resposta(fn) {
     return new Promise(function (ok, nok) {
@@ -572,7 +578,7 @@
           if (f.status && o.status !== f.status) return false;
           if (f.de && o.criadoEm.slice(0, 10) < f.de) return false;
           if (f.ate && o.criadoEm.slice(0, 10) > f.ate) return false;
-          return !b || sem(o.cliente.nome).indexOf(b) >= 0 || o.cliente.telefone.indexOf(digitos(f.busca) || "§") >= 0 || o.numero.indexOf(b) >= 0;
+          return !b || sem(o.cliente.nome).indexOf(b) >= 0 || o.cliente.telefone.indexOf(telBusca(f.busca) || "§") >= 0 || o.numero.indexOf(b) >= 0;
         }), f);
         r.itens = comFotos(r.itens);
         return r;
@@ -723,6 +729,7 @@
       }); },
       ajustarEstoque: function (id, ajuste, motivo, corId) { return resposta(function () {
         exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado."), c = corId ? achaCor(p, corId) : null, n = Math.round(+ajuste || 0);
+        if (n < 0 && (c && c.estoque != null ? c.estoque : p.estoque) === 0) throw falha(409, "sem_estoque", "Já está sem estoque: nada foi tirado. Confira se a peça não foi vendida pelo site.");
         if (c && c.estoque != null) { n = Math.max(n, -c.estoque); c.estoque += n; }
         p.estoque = Math.max(0, p.estoque + n); somarCores(p); p.atualizadoEm = agora();
         return salvarLista("produtos", ler("produtos", []), p);
@@ -730,7 +737,7 @@
       clientes: function (f) { return resposta(function () {
         exigeAdmin(); f = f || {}; var b = sem(f.busca), hoje = Date.now();
         var l = linhasClientes().filter(function (c) {
-          if (b && !(sem(c.nome).indexOf(b) >= 0 || sem(c.email).indexOf(b) >= 0 || c.telefone.indexOf(digitos(f.busca) || "§") >= 0)) return false;
+          if (b && !(sem(c.nome).indexOf(b) >= 0 || sem(c.email).indexOf(b) >= 0 || c.telefone.indexOf(telBusca(f.busca) || "§") >= 0)) return false;
           if (f.regiao && c.regiao !== f.regiao) return false;
           if (f.etiqueta && c.etiquetas.indexOf(f.etiqueta) < 0) return false;
           if (f.comprouEmDias && !(c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) <= f.comprouEmDias * 864e5)) return false;

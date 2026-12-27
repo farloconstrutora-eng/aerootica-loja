@@ -3,7 +3,7 @@ import { z } from "zod";
 import sharp from "sharp";
 import { COLS_PRODUTO, COLS_PEDIDO, COLS_USUARIO, produto as mapProduto, comCores, pedido as mapPedido, usuario as mapUsuario, notificacao as mapNotif } from "../modelos.js";
 import { exigeAdmin } from "../sessao.js";
-import { analisar, falha, validacao, naoEncontrado, idNovo, digitos, paginar, regiaoLocal, semAcento } from "../util.js";
+import { analisar, falha, validacao, naoEncontrado, idNovo, digitosTelefone, paginar, regiaoLocal, semAcento } from "../util.js";
 import { filtroBusca } from "./loja.js";
 import { totalPelasCores } from "../pedidos.js";
 
@@ -130,7 +130,7 @@ export async function rotasAdmin(api) {
     if (b) {
       vals.push(`%${semAcento(b)}%`);
       const cond = [`translate(lower(cliente->>'nome'), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn') like $${vals.length}`, `numero::text like $${vals.length}`];
-      const d = digitos(b);
+      const d = digitosTelefone(b);
       if (d) { vals.push(`%${d}%`); cond.push(`(cliente->>'telefone') like $${vals.length}`); }
       onde.push(`(${cond.join(" or ")})`);
     }
@@ -386,6 +386,10 @@ export async function rotasAdmin(api) {
       if (cor) motivo = `${motivo} (cor ${cor.nome})`.slice(0, 120);
       // a cor com estoque próprio manda no tanto que muda; nenhum fica negativo
       let delta = ajuste;
+      // nada para tirar (ex.: a última peça saiu pelo site): avisa, em vez de registrar uma saída de 0
+      if (ajuste < 0 && (cor?.estoque ?? rows[0].estoque) === 0) {
+        throw falha(409, "sem_estoque", "Já está sem estoque: nada foi tirado. Confira se a peça não foi vendida pelo site.");
+      }
       if (cor?.estoque != null) {
         delta = Math.max(ajuste, -cor.estoque);
         await q.query("update produto_cores set estoque = estoque + $2 where id = $1", [corId, delta]);
@@ -421,7 +425,7 @@ export async function rotasAdmin(api) {
     const f = req.query || {};
     const { rows } = await db.query(SQL_CLIENTES, [PAGOS]);
     const b = semAcento(f.busca || "").trim();
-    const tel = digitos(f.busca);
+    const tel = digitosTelefone(f.busca);
     const hoje = Date.now();
     let l = rows.map(linhaCliente).filter((c) => {
       if (b && !(semAcento(c.nome).includes(b) || semAcento(c.email).includes(b) || (tel && c.telefone.includes(tel)))) return false;
