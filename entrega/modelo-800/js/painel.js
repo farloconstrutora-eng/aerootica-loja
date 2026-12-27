@@ -957,6 +957,7 @@
       $("[data-not-tab-sr]").textContent = n ? "Notificações, " + plural(n, "notificação não lida", "notificações não lidas") : "Notificações";
       titulo();
       $("[data-not-all]").hidden = aba !== "notificacoes" || !n;
+      notConta();
       /* chegou aviso novo (ex.: Pix pago na loja): atualiza a lista aberta e os pedidos */
       if (mudou && aba === "notificacoes") carregarNotificacoes();
       if (P.estado === "ok" && (mudou || P.velho)) carregarPedidos();
@@ -978,26 +979,31 @@
     });
   }
   function quandoNot(s) { return compraTxt(s) + ", " + hora(s); }
+  function notConta() {
+    $("[data-not-count]").textContent = N.estado === "ok" && N.lista.length ? plural(N.lista.length, "notificação", "notificações") + (N.naoLidas ? " · " + N.naoLidas + (N.naoLidas === 1 ? " não lida" : " não lidas") : "") : "";
+  }
   function renderNotificacoes() {
-    $("[data-not-filter]").innerHTML = chips([{ id: "todas", nome: "Todas" }, { id: "nao", nome: "Não lidas" }], N.soNaoLidas ? "nao" : "todas", "data-not-f");
-    var box = $("[data-not-list]");
+    $("[data-not-filter]").innerHTML = [{ id: "todas", nome: "Todas" }, { id: "nao", nome: "Não lidas" }].map(function (s) {
+      return '<button class="pseg__b pseg__b--txt" type="button" data-not-f="' + s.id + '" aria-pressed="' + ((N.soNaoLidas ? "nao" : "todas") === s.id) + '">' + s.nome + "</button>";
+    }).join("");
+    var box = $("[data-not-list]"), conta = $("[data-not-count]");
+    notConta();
     if (N.estado === "carregando" || N.estado === "inicio") { box.innerHTML = '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando notificações…</p></div>'; return; }
     if (N.estado === "erro") { box.innerHTML = '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">Não deu para carregar as notificações.</p><p class="cstate__p">' + esc(N.erro) + '</p><button class="btn btn--sm" type="button" data-not-retry>Tentar de novo</button></div>'; return; }
     if (!N.lista.length) {
-      box.innerHTML = '<div class="cstate"><p class="cstate__t">' + (N.soNaoLidas ? "Tudo lido. Nenhuma notificação nova." : "Nenhuma notificação por enquanto. Quando um pedido for pago, o aviso aparece aqui.") + "</p></div>";
+      box.innerHTML = '<div class="cstate"><p class="cstate__t">' + (N.soNaoLidas ? "Tudo lido." : "Nenhuma notificação ainda.") + "</p></div>";
       return;
     }
+    /* uma linha por notificação (FARLO-244): selo, título, texto, quando e as ações; a não lida tem fundo e faixa azul */
     box.innerHTML = '<ul class="nlist">' + N.lista.map(function (n) {
       return '<li class="nrow' + (n.lida ? "" : " nrow--new") + '" data-nrow="' + esc(n.id) + '">' +
-        '<div class="nrow__a">' +
-          '<p class="nrow__t">' + (n.lida ? "" : '<span class="nbadge">Nova</span> ') +
-            (n.tipo === "estorno_falhou" ? '<span class="est est--falhou">Estorno falhou</span>' : n.tipo === "pedido_estornado" ? '<span class="est est--ok">Estornado</span>' : "") + esc(n.titulo) + "</p>" +
-          '<p class="nrow__x">' + esc(n.texto) + "</p>" +
-          '<p class="nrow__d"><time datetime="' + esc(n.criadaEm) + '">' + quandoNot(n.criadaEm) + "</time></p>" +
-        "</div>" +
+        '<p class="nrow__t">' + (n.lida ? "" : '<span class="nbadge">Nova</span> ') +
+          (n.tipo === "estorno_falhou" ? '<span class="est est--falhou">Estorno falhou</span> ' : n.tipo === "pedido_estornado" ? '<span class="est est--ok">Estornado</span> ' : "") +
+          '<span class="nrow__tt">' + esc(n.titulo) + '</span> <span class="nrow__x">' + esc(n.texto) + "</span></p>" +
+        '<p class="nrow__d"><time datetime="' + esc(n.criadaEm) + '">' + quandoNot(n.criadaEm) + "</time></p>" +
         '<div class="nrow__b">' +
-          (n.pedidoId ? '<button class="btn btn--sm" type="button" data-not-open="' + esc(n.id) + '">Abrir pedido<span class="sr-only">: ' + esc(n.titulo) + "</span></button>" : "") +
-          (n.lida ? "" : '<button class="btn btn--sm btn--light" type="button" data-not-read="' + esc(n.id) + '">Marcar como lida<span class="sr-only">: ' + esc(n.titulo) + "</span></button>") +
+          (n.pedidoId ? '<button class="btn btn--sm btn--light" type="button" data-not-open="' + esc(n.id) + '">Ver pedido<span class="sr-only">: ' + esc(n.titulo) + "</span></button>" : "") +
+          (n.lida ? "" : '<button class="pbtn pbtn--ico" type="button" data-not-read="' + esc(n.id) + '" title="Marcar como lida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="pbtn__t">Lida</span><span class="sr-only">: marcar como lida, ' + esc(n.titulo) + "</span></button>") +
         "</div></li>";
     }).join("") + "</ul>";
   }
@@ -1202,8 +1208,10 @@
         var nid = b.getAttribute("data-not-open");
         var n = N.lista.filter(function (x) { return x.id === nid; })[0];
         if (!n) return;
-        abrirPedido(n.pedidoId);
-        if (!n.lida) marcarLida(n.id);
+        /* marca como lida antes de abrir: a lista é refeita, e o foco precisa estar no botão novo para voltar a ele ao fechar */
+        if (n.lida) { abrirPedido(n.pedidoId); return; }
+        b.disabled = true;
+        marcarLida(n.id, function () { var nb = $('[data-not-open="' + nid + '"]'); if (nb) nb.focus(); abrirPedido(n.pedidoId); }, b);
         return;
       }
       if ((b = t.closest("[data-not-all]"))) { marcarTodas(b); return; }
