@@ -464,7 +464,11 @@
       var c = el && el.closest && el.closest("li.card[data-card]");
       return c && c.parentNode === grid ? c : null;
     }
-    function teclado(c) { try { return !!c.querySelector(":focus-visible"); } catch (e) { return false; } }
+    var porTecla = false;
+    function teclado(c) {
+      if (!porTecla || !c.contains(document.activeElement)) return false;
+      try { return document.activeElement.matches(":focus-visible"); } catch (e) { return true; }
+    }
     function cancelar() { clearTimeout(timer); timer = 0; alvo = null; }
 
     /* posição na grade sem transform (o cartão pode estar no meio de uma animação) e o espaço livre da janela */
@@ -544,19 +548,52 @@
       /* vindo de um cartão aberto: o outro abre logo, sem a espera toda */
       agendar(c, aberto ? TROCA : ESPERA);
     });
+    /* O cartão aberto só fecha quando o mouse sai do lugar original dele E do cartão aumentado. Perto do cabeçalho
+       ou do fim da tela o cartão é empurrado para dentro e pode sair de baixo do mouse; sem isto ele fecharia,
+       voltaria para baixo do mouse e abriria de novo, sem parar. */
+    var mx = -1, my = -1;
+    function noRet(r, x, y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; }
+    function sobAberto(x, y) {
+      if (!aberto || x < 0) return false;
+      if (noRet(aberto.getBoundingClientRect(), x, y)) return true;
+      var gr = grid.getBoundingClientRect(), l = gr.left + aberto.offsetLeft, t = gr.top + aberto.offsetTop;
+      return noRet({ left: l, top: t, right: l + aberto.offsetWidth, bottom: t + aberto.offsetHeight }, x, y);
+    }
+    function sobMouse(c) { return c.matches(":hover") || (c === aberto && sobAberto(mx, my)); }
+    function sair(prox) {
+      fechar();
+      if (prox && prox !== dispensado) agendar(prox, TROCA);
+    }
+    document.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      mx = e.clientX; my = e.clientY;
+      if (!aberto || sobAberto(mx, my) || teclado(aberto)) return;
+      sair(cardDe(e.target));
+    }, { passive: true });
     document.addEventListener("pointerout", function (e) {
       if (e.pointerType !== "mouse") return;
       var c = cardDe(e.target);
       if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
       if (alvo === c) cancelar();
-      if (dispensado === c && !c.contains(document.activeElement)) dispensado = null;
+      /* saiu do cartão dispensado pelo Esc: ao voltar, abre de novo (mesmo com o foco ainda numa bolinha) */
+      if (dispensado === c) dispensado = null;
       if (c !== aberto || teclado(c)) return;
-      var prox = cardDe(e.relatedTarget);
-      fechar();
-      if (prox && prox !== dispensado) agendar(prox, TROCA);
+      mx = e.clientX; my = e.clientY;
+      /* saiu da janela: fecha. Ainda sobre o lugar original ou o cartão aumentado: continua aberto */
+      if (e.relatedTarget && sobAberto(mx, my)) return;
+      sair(cardDe(e.relatedTarget));
+    });
+    document.documentElement.addEventListener("pointerleave", function (e) {
+      if (e.pointerType === "mouse" && aberto && !teclado(aberto)) fechar();
     });
 
-    /* teclado: o foco dentro do cartão abre na hora; sair dele fecha (a não ser que o mouse esteja em cima) */
+    /* teclado: o foco dentro do cartão abre na hora; sair dele fecha (a não ser que o mouse esteja em cima).
+       Conta como teclado só o foco que veio de tecla (Tab, setas, Enter, espaço) depois do último clique:
+       a bolinha clicada com o mouse não segura o cartão aberto quando o mouse sai. */
+    document.addEventListener("keydown", function (e) {
+      if (/^(Tab|Arrow|Enter$| $|Home$|End$)/.test(e.key)) porTecla = true;
+    }, true);
+    document.addEventListener("pointerdown", function () { porTecla = false; }, true);
     document.addEventListener("focusin", function (e) {
       var c = cardDe(e.target);
       if (!c || c === aberto || c === dispensado || !mouse.matches) return;
@@ -568,8 +605,8 @@
       /* espera o foco chegar ao destino (trocar de cor refaz os botões de .card__actions) */
       setTimeout(function () {
         var dentro = c.contains(document.activeElement);
-        if (!dentro && dispensado === c && !c.matches(":hover")) dispensado = null;
-        if (c === aberto && !dentro && !c.matches(":hover")) fechar();
+        if (!dentro && dispensado === c && !sobMouse(c)) dispensado = null;
+        if (c === aberto && !dentro && !sobMouse(c)) fechar();
       }, 0);
     });
     document.addEventListener("keydown", function (e) {
