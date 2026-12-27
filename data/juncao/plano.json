@@ -1,0 +1,5673 @@
+{
+ "fonte": "FARLO-209 (catalogo-fotos.csv, resumo-por-produto.csv, fotos-tratadas.zip, pares de 27/12) e FARLO-213",
+ "modelos": [
+  {
+   "id": "a001",
+   "nomeNovo": null,
+   "registros": {
+    "a001": {
+     "nome": "Armação aviador hexagonal aro preto ponte dupla",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a001.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto",
+     "registro": "a001",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a001-preto-1.webp",
+       "jpg": "_27A2068"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a002",
+   "nomeNovo": null,
+   "registros": {
+    "a002": {
+     "nome": "Armação retangular azul-marinho",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a002.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul-marinho",
+     "registro": "a002",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a002-azul-marinho-1.webp",
+       "jpg": "_27A2071"
+      },
+      {
+       "arquivo": "a002-azul-marinho-2.webp",
+       "jpg": "_27A2072"
+      },
+      {
+       "arquivo": "a002-azul-marinho-3.webp",
+       "jpg": "_27A2073"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a003",
+   "nomeNovo": null,
+   "registros": {
+    "a003": {
+     "nome": "Armação hexagonal metal dourado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a003.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado com lente marrom",
+     "registro": "a003",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a003-dourado-com-lente-marrom-1.webp",
+       "jpg": "_27A2092"
+      },
+      {
+       "arquivo": "a003-dourado-com-lente-marrom-2.webp",
+       "jpg": "_27A2089"
+      },
+      {
+       "arquivo": "a003-dourado-com-lente-marrom-3.webp",
+       "jpg": "_27A2090"
+      },
+      {
+       "arquivo": "a003-dourado-com-lente-marrom-4.webp",
+       "jpg": "_27A2093"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a004",
+   "nomeNovo": "Vizzano gatinho metal",
+   "registros": {
+    "a004": {
+     "nome": "Vizzano gatinho metal preto e dourado",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a004.webp"
+     ]
+    },
+    "a005": {
+     "nome": "Vizzano gatinho metal cobre",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a005.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a004",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a004-preto-e-dourado-1.webp",
+       "jpg": "_27A2098"
+      },
+      {
+       "arquivo": "a004-preto-e-dourado-2.webp",
+       "jpg": "_27A2099"
+      }
+     ]
+    },
+    {
+     "nome": "Cobre e dourado",
+     "registro": "a005",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a004-cobre-e-dourado-1.webp",
+       "jpg": "_27A2100"
+      },
+      {
+       "arquivo": "a004-cobre-e-dourado-2.webp",
+       "jpg": "_27A2101"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a006",
+   "nomeNovo": "Vizzano borboleta metal",
+   "registros": {
+    "a006": {
+     "nome": "Vizzano borboleta metal rosé",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a006.webp"
+     ]
+    },
+    "a015": {
+     "nome": "Vizzano arredondada metal dourado",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a015.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosé",
+     "registro": "a006",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a006-rose-1.webp",
+       "jpg": "_27A2102"
+      },
+      {
+       "arquivo": "a006-rose-2.webp",
+       "jpg": "_27A2103"
+      }
+     ]
+    },
+    {
+     "nome": "Preto e dourado",
+     "registro": "a015",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a006-preto-e-dourado-1.webp",
+       "jpg": "_27A2120"
+      },
+      {
+       "arquivo": "a006-preto-e-dourado-2.webp",
+       "jpg": "_27A2121"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a007",
+   "nomeNovo": "Morena Rosa gatinho 007",
+   "registros": {
+    "a007": {
+     "nome": "Morena Rosa gatinho acetato cinza",
+     "preco": 59990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a007.webp"
+     ]
+    },
+    "a010": {
+     "nome": "Morena Rosa gatinho marrom escuro",
+     "preco": 59990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a010.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza translúcido",
+     "registro": "a007",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a007-cinza-translucido-1.webp",
+       "jpg": "_27A2104"
+      },
+      {
+       "arquivo": "a007-cinza-translucido-2.webp",
+       "jpg": "_27A2105"
+      }
+     ]
+    },
+    {
+     "nome": "Tartaruga escura",
+     "registro": "a010",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a007-tartaruga-escura-1.webp",
+       "jpg": "_27A2110"
+      },
+      {
+       "arquivo": "a007-tartaruga-escura-2.webp",
+       "jpg": "_27A2111"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a008",
+   "nomeNovo": "Morena Rosa gatinho 008",
+   "registros": {
+    "a008": {
+     "nome": "Morena Rosa gatinho nude translúcido",
+     "preco": 59990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a008.webp"
+     ]
+    },
+    "a009": {
+     "nome": "Morena Rosa gatinho preto",
+     "preco": 59990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a009.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Nude translúcido",
+     "registro": "a008",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a008-nude-translucido-1.webp",
+       "jpg": "_27A2106"
+      },
+      {
+       "arquivo": "a008-nude-translucido-2.webp",
+       "jpg": "_27A2107"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a009",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a008-preto-1.webp",
+       "jpg": "_27A2108"
+      },
+      {
+       "arquivo": "a008-preto-2.webp",
+       "jpg": "_27A2109"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a011",
+   "nomeNovo": null,
+   "registros": {
+    "a011": {
+     "nome": "Vizzano gatinho metal dourado fino",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a011.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado e preto",
+     "registro": "a011",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a011-dourado-e-preto-1.webp",
+       "jpg": "_27A2112"
+      },
+      {
+       "arquivo": "a011-dourado-e-preto-2.webp",
+       "jpg": "_27A2113"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a012",
+   "nomeNovo": null,
+   "registros": {
+    "a012": {
+     "nome": "Morena Rosa gatinho rosa e laranja",
+     "preco": 55990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a012.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosa e laranja",
+     "registro": "a012",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a012-rosa-e-laranja-1.webp",
+       "jpg": "_27A2114"
+      },
+      {
+       "arquivo": "a012-rosa-e-laranja-2.webp",
+       "jpg": "_27A2115"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a013",
+   "nomeNovo": null,
+   "registros": {
+    "a013": {
+     "nome": "Vizzano redonda metal preto e dourado",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a013.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a013",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a013-preto-e-dourado-1.webp",
+       "jpg": "_27A2116"
+      },
+      {
+       "arquivo": "a013-preto-e-dourado-2.webp",
+       "jpg": "_27A2117"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a014",
+   "nomeNovo": "Vizzano oval metal fino",
+   "registros": {
+    "a014": {
+     "nome": "Vizzano oval metal dourado",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a014.webp"
+     ]
+    },
+    "a018": {
+     "nome": "Vizzano oval metal rosé",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a018.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado com haste nude",
+     "registro": "a014",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a014-dourado-com-haste-nude-1.webp",
+       "jpg": "_27A2118"
+      },
+      {
+       "arquivo": "a014-dourado-com-haste-nude-2.webp",
+       "jpg": "_27A2119"
+      }
+     ]
+    },
+    {
+     "nome": "Dourado com haste preta",
+     "registro": "a018",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a014-dourado-com-haste-preta-1.webp",
+       "jpg": "_27A2126"
+      },
+      {
+       "arquivo": "a014-dourado-com-haste-preta-2.webp",
+       "jpg": "_27A2127"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a016",
+   "nomeNovo": null,
+   "registros": {
+    "a016": {
+     "nome": "Morena Rosa hexagonal cinza azulado",
+     "preco": 69990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a016.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza azulado",
+     "registro": "a016",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a016-cinza-azulado-1.webp",
+       "jpg": "_27A2122"
+      },
+      {
+       "arquivo": "a016-cinza-azulado-2.webp",
+       "jpg": "_27A2123"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a017",
+   "nomeNovo": null,
+   "registros": {
+    "a017": {
+     "nome": "Vizzano hexagonal metal preto e dourado",
+     "preco": 24990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Vizzano",
+     "fotos": [
+      "../assets/img/produtos/a017.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a017",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a017-preto-e-dourado-1.webp",
+       "jpg": "_27A2124"
+      },
+      {
+       "arquivo": "a017-preto-e-dourado-2.webp",
+       "jpg": "_27A2074"
+      },
+      {
+       "arquivo": "a017-preto-e-dourado-3.webp",
+       "jpg": "_27A2075"
+      },
+      {
+       "arquivo": "a017-preto-e-dourado-4.webp",
+       "jpg": "_27A2083"
+      },
+      {
+       "arquivo": "a017-preto-e-dourado-5.webp",
+       "jpg": "_27A2125"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a019",
+   "nomeNovo": null,
+   "registros": {
+    "a019": {
+     "nome": "Armação gatinho marrom translúcido",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a019.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Marrom translúcido",
+     "registro": "a019",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a019-marrom-translucido-1.webp",
+       "jpg": "_27A2128"
+      },
+      {
+       "arquivo": "a019-marrom-translucido-2.webp",
+       "jpg": "_27A2129"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a020",
+   "nomeNovo": null,
+   "registros": {
+    "a020": {
+     "nome": "Armação gatinho tartaruga detalhe azul",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a020.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga e azul",
+     "registro": "a020",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a020-tartaruga-e-azul-1.webp",
+       "jpg": "_27A2130"
+      },
+      {
+       "arquivo": "a020-tartaruga-e-azul-2.webp",
+       "jpg": "_27A2131"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a021",
+   "nomeNovo": null,
+   "registros": {
+    "a021": {
+     "nome": "Armação redonda metal vermelho",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a021.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Vermelho e dourado",
+     "registro": "a021",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a021-vermelho-e-dourado-1.webp",
+       "jpg": "_27A2132"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a022",
+   "nomeNovo": null,
+   "registros": {
+    "a022": {
+     "nome": "Armação retangular verde acinzentado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a022.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Verde acinzentado",
+     "registro": "a022",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a022-verde-acinzentado-1.webp",
+       "jpg": "_27A2134"
+      },
+      {
+       "arquivo": "a022-verde-acinzentado-2.webp",
+       "jpg": "_27A2135"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a023",
+   "nomeNovo": null,
+   "registros": {
+    "a023": {
+     "nome": "Armação oval acetato cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a023.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal",
+     "registro": "a023",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a023-cristal-1.webp",
+       "jpg": "_27A2136"
+      },
+      {
+       "arquivo": "a023-cristal-2.webp",
+       "jpg": "_27A2137"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a024",
+   "nomeNovo": null,
+   "registros": {
+    "a024": {
+     "nome": "Armação gatinho tartaruga escuro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a024.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga escura",
+     "registro": "a024",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a024-tartaruga-escura-1.webp",
+       "jpg": "_27A2138"
+      },
+      {
+       "arquivo": "a024-tartaruga-escura-2.webp",
+       "jpg": "_27A2139"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a025",
+   "nomeNovo": null,
+   "registros": {
+    "a025": {
+     "nome": "Armação quadrada cristal perolado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a025.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Branco perolado",
+     "registro": "a025",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a025-branco-perolado-1.webp",
+       "jpg": "_27A2140"
+      },
+      {
+       "arquivo": "a025-branco-perolado-2.webp",
+       "jpg": "_27A2141"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a026",
+   "nomeNovo": null,
+   "registros": {
+    "a026": {
+     "nome": "Armação gatinho tartaruga acinzentado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a026.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga acinzentada",
+     "registro": "a026",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a026-tartaruga-acinzentada-1.webp",
+       "jpg": "_27A2142"
+      },
+      {
+       "arquivo": "a026-tartaruga-acinzentada-2.webp",
+       "jpg": "_27A2143"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a027",
+   "nomeNovo": null,
+   "registros": {
+    "a027": {
+     "nome": "Armação quadrada tartaruga e bege",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a027.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga e bege",
+     "registro": "a027",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a027-tartaruga-e-bege-1.webp",
+       "jpg": "_27A2144"
+      },
+      {
+       "arquivo": "a027-tartaruga-e-bege-2.webp",
+       "jpg": "_27A2145"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a028",
+   "nomeNovo": "Armação gatinho de acetato",
+   "registros": {
+    "a028": {
+     "nome": "Armação gatinho rosa claro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a028.webp"
+     ]
+    },
+    "a030": {
+     "nome": "Armação gatinho verde escuro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a030.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosa claro",
+     "registro": "a028",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a028-rosa-claro-1.webp",
+       "jpg": "_27A2146"
+      },
+      {
+       "arquivo": "a028-rosa-claro-2.webp",
+       "jpg": "_27A2147"
+      }
+     ]
+    },
+    {
+     "nome": "Verde-escuro tartaruga",
+     "registro": "a030",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a028-verde-escuro-tartaruga-1.webp",
+       "jpg": "_27A2150"
+      },
+      {
+       "arquivo": "a028-verde-escuro-tartaruga-2.webp",
+       "jpg": "_27A2151"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a029",
+   "nomeNovo": null,
+   "registros": {
+    "a029": {
+     "nome": "Armação hexagonal tartaruga rosa e roxo",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a029.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga rosa e roxo",
+     "registro": "a029",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a029-tartaruga-rosa-e-roxo-1.webp",
+       "jpg": "_27A2148"
+      },
+      {
+       "arquivo": "a029-tartaruga-rosa-e-roxo-2.webp",
+       "jpg": "_27A2149"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a031",
+   "nomeNovo": null,
+   "registros": {
+    "a031": {
+     "nome": "Armação gatinho bege e floral",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a031.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Bege e floral",
+     "registro": "a031",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a031-bege-e-floral-1.webp",
+       "jpg": "_27A2152"
+      },
+      {
+       "arquivo": "a031-bege-e-floral-2.webp",
+       "jpg": "_27A2153"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a032",
+   "nomeNovo": null,
+   "registros": {
+    "a032": {
+     "nome": "Armação retangular preto e âmbar degradê",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a032.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e âmbar",
+     "registro": "a032",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a032-preto-e-ambar-1.webp",
+       "jpg": "_27A2154"
+      },
+      {
+       "arquivo": "a032-preto-e-ambar-2.webp",
+       "jpg": "_27A2155"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a033",
+   "nomeNovo": null,
+   "registros": {
+    "a033": {
+     "nome": "Armação gatinho cristal transparente",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a033.webp"
+     ]
+    },
+    "a051": {
+     "nome": "Armação hexagonal cristal transparente",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a051.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal",
+     "registro": "a033",
+     "repetidos": [
+      "a051"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a033-cristal-1.webp",
+       "jpg": "_27A2192"
+      },
+      {
+       "arquivo": "a033-cristal-2.webp",
+       "jpg": "_27A2193"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a034",
+   "nomeNovo": null,
+   "registros": {
+    "a034": {
+     "nome": "Armação hexagonal rosa e tartaruga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a034.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosa e tartaruga",
+     "registro": "a034",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a034-rosa-e-tartaruga-1.webp",
+       "jpg": "_27A2158"
+      },
+      {
+       "arquivo": "a034-rosa-e-tartaruga-2.webp",
+       "jpg": "_27A2159"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a035",
+   "nomeNovo": "Armação arredondada com pontas em outra cor",
+   "registros": {
+    "a035": {
+     "nome": "Armação redonda tartaruga e bege",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a035.webp"
+     ]
+    },
+    "a077": {
+     "nome": "Armação gatinho vinho e mosaico",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a077.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga e bege",
+     "registro": "a035",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a035-tartaruga-e-bege-1.webp",
+       "jpg": "_27A2160"
+      },
+      {
+       "arquivo": "a035-tartaruga-e-bege-2.webp",
+       "jpg": "_27A2161"
+      }
+     ]
+    },
+    {
+     "nome": "Vinho e mosaico",
+     "registro": "a077",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a035-vinho-e-mosaico-1.webp",
+       "jpg": "_27A2251"
+      },
+      {
+       "arquivo": "a035-vinho-e-mosaico-2.webp",
+       "jpg": "_27A2252"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a036",
+   "nomeNovo": null,
+   "registros": {
+    "a036": {
+     "nome": "Armação gatinho redonda tartaruga e metal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a036.webp"
+     ]
+    },
+    "a081": {
+     "nome": "Armação redonda tartaruga e metal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a081.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga e dourado",
+     "registro": "a036",
+     "repetidos": [
+      "a081"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a036-tartaruga-e-dourado-1.webp",
+       "jpg": "_27A2260"
+      },
+      {
+       "arquivo": "a036-tartaruga-e-dourado-2.webp",
+       "jpg": "_27A2163"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a037",
+   "nomeNovo": null,
+   "registros": {
+    "a037": {
+     "nome": "Armação hexagonal preta e branca",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a037.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e cristal",
+     "registro": "a037",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a037-preto-e-cristal-1.webp",
+       "jpg": "_27A2164"
+      },
+      {
+       "arquivo": "a037-preto-e-cristal-2.webp",
+       "jpg": "_27A2165"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a038",
+   "nomeNovo": "Armação borboleta metal",
+   "registros": {
+    "a038": {
+     "nome": "Armação borboleta metal dourado e tartaruga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a038.webp"
+     ]
+    },
+    "a058": {
+     "nome": "Armação redonda metal preto e dourado fino",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a058.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado, preto e tartaruga",
+     "registro": "a038",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a038-dourado-preto-e-tartaruga-1.webp",
+       "jpg": "_27A2166"
+      },
+      {
+       "arquivo": "a038-dourado-preto-e-tartaruga-2.webp",
+       "jpg": "_27A2167"
+      }
+     ]
+    },
+    {
+     "nome": "Verde e dourado",
+     "registro": "a058",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a038-verde-e-dourado-1.webp",
+       "jpg": "_27A2206"
+      },
+      {
+       "arquivo": "a038-verde-e-dourado-2.webp",
+       "jpg": "_27A2207"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a039",
+   "nomeNovo": null,
+   "registros": {
+    "a039": {
+     "nome": "Armação poligonal metal dourado e preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a039.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado e preto",
+     "registro": "a039",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a039-dourado-e-preto-1.webp",
+       "jpg": "_27A2168"
+      },
+      {
+       "arquivo": "a039-dourado-e-preto-2.webp",
+       "jpg": "_27A2169"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a040",
+   "nomeNovo": null,
+   "registros": {
+    "a040": {
+     "nome": "Armação quadrada tartaruga escuro e azul",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a040.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto, tartaruga e azul",
+     "registro": "a040",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a040-preto-tartaruga-e-azul-1.webp",
+       "jpg": "_27A2170"
+      },
+      {
+       "arquivo": "a040-preto-tartaruga-e-azul-2.webp",
+       "jpg": "_27A2171"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a041",
+   "nomeNovo": null,
+   "registros": {
+    "a041": {
+     "nome": "Armação gatinho metal prateado fino",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a041.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado e marrom",
+     "registro": "a041",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a041-dourado-e-marrom-1.webp",
+       "jpg": "_27A2172"
+      },
+      {
+       "arquivo": "a041-dourado-e-marrom-2.webp",
+       "jpg": "_27A2173"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a042",
+   "nomeNovo": "Armação quadrada de cantos arredondados",
+   "registros": {
+    "a042": {
+     "nome": "Armação quadrada tartaruga marrom",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a042.webp"
+     ]
+    },
+    "a076": {
+     "nome": "Armação quadrada arredondada preta",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a076.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga",
+     "registro": "a042",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a042-tartaruga-1.webp",
+       "jpg": "_27A2174"
+      },
+      {
+       "arquivo": "a042-tartaruga-2.webp",
+       "jpg": "_27A2175"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a076",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a042-preto-1.webp",
+       "jpg": "_27A2248"
+      },
+      {
+       "arquivo": "a042-preto-2.webp",
+       "jpg": "_27A2250"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a043",
+   "nomeNovo": "Armação hexagonal ponte de metal",
+   "registros": {
+    "a043": {
+     "nome": "Armação hexagonal metal e tartaruga âmbar",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a043.webp"
+     ]
+    },
+    "a054": {
+     "nome": "Armação hexagonal azul e cristal listrado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a054.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga âmbar",
+     "registro": "a043",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a043-tartaruga-ambar-1.webp",
+       "jpg": "_27A2176"
+      },
+      {
+       "arquivo": "a043-tartaruga-ambar-2.webp",
+       "jpg": "_27A2177"
+      }
+     ]
+    },
+    {
+     "nome": "Azul e listrado",
+     "registro": "a054",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a043-azul-e-listrado-1.webp",
+       "jpg": "_27A2198"
+      },
+      {
+       "arquivo": "a043-azul-e-listrado-2.webp",
+       "jpg": "_27A2199"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a044",
+   "nomeNovo": null,
+   "registros": {
+    "a044": {
+     "nome": "Armação gatinho tartaruga azul",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a044.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul tartaruga",
+     "registro": "a044",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a044-azul-tartaruga-1.webp",
+       "jpg": "_27A2178"
+      },
+      {
+       "arquivo": "a044-azul-tartaruga-2.webp",
+       "jpg": "_27A2179"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a045",
+   "nomeNovo": null,
+   "registros": {
+    "a045": {
+     "nome": "Armação quadrada tartaruga rosa e cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a045.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga rosa e cristal",
+     "registro": "a045",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a045-tartaruga-rosa-e-cristal-1.webp",
+       "jpg": "_27A2180"
+      },
+      {
+       "arquivo": "a045-tartaruga-rosa-e-cristal-2.webp",
+       "jpg": "_27A2181"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a046",
+   "nomeNovo": null,
+   "registros": {
+    "a046": {
+     "nome": "Armação aviador redonda metal preto e dourado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a046.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a046",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a046-preto-e-dourado-1.webp",
+       "jpg": "_27A2182"
+      },
+      {
+       "arquivo": "a046-preto-e-dourado-2.webp",
+       "jpg": "_27A2183"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a047",
+   "nomeNovo": "Armação aviador poligonal",
+   "registros": {
+    "a047": {
+     "nome": "Armação aviador poligonal cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a047.webp"
+     ]
+    },
+    "a070": {
+     "nome": "Armação aviador poligonal metal preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a070.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal e dourado",
+     "registro": "a047",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a047-cristal-e-dourado-1.webp",
+       "jpg": "_27A2184"
+      },
+      {
+       "arquivo": "a047-cristal-e-dourado-2.webp",
+       "jpg": "_27A2185"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a070",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a047-preto-1.webp",
+       "jpg": "_27A2232"
+      },
+      {
+       "arquivo": "a047-preto-2.webp",
+       "jpg": "_27A2233"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a048",
+   "nomeNovo": null,
+   "registros": {
+    "a048": {
+     "nome": "Armação gatinho preto camadas",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a048.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e tartaruga",
+     "registro": "a048",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a048-preto-e-tartaruga-1.webp",
+       "jpg": "_27A2186"
+      },
+      {
+       "arquivo": "a048-preto-e-tartaruga-2.webp",
+       "jpg": "_27A2187"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a049",
+   "nomeNovo": null,
+   "registros": {
+    "a049": {
+     "nome": "Armação gatinho tartaruga rosa e vermelho",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a049.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga rosa, preto e vermelho",
+     "registro": "a049",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a049-tartaruga-rosa-preto-e-vermelho-1.webp",
+       "jpg": "_27A2188"
+      },
+      {
+       "arquivo": "a049-tartaruga-rosa-preto-e-vermelho-2.webp",
+       "jpg": "_27A2189"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a050",
+   "nomeNovo": null,
+   "registros": {
+    "a050": {
+     "nome": "Armação quadrada cristal arredondado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a050.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal",
+     "registro": "a050",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a050-cristal-1.webp",
+       "jpg": "_27A2190"
+      },
+      {
+       "arquivo": "a050-cristal-2.webp",
+       "jpg": "_27A2191"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a052",
+   "nomeNovo": null,
+   "registros": {
+    "a052": {
+     "nome": "Armação gatinho cinza detalhe ondulado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a052.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza e dourado",
+     "registro": "a052",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a052-cinza-e-dourado-1.webp",
+       "jpg": "_27A2194"
+      },
+      {
+       "arquivo": "a052-cinza-e-dourado-2.webp",
+       "jpg": "_27A2195"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a053",
+   "nomeNovo": null,
+   "registros": {
+    "a053": {
+     "nome": "Armação gatinho metal prateado e tartaruga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a053.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado e tartaruga",
+     "registro": "a053",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a053-dourado-e-tartaruga-1.webp",
+       "jpg": "_27A2196"
+      },
+      {
+       "arquivo": "a053-dourado-e-tartaruga-2.webp",
+       "jpg": "_27A2197"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a055",
+   "nomeNovo": null,
+   "registros": {
+    "a055": {
+     "nome": "Armação hexagonal metal dourado topo preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a055.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado e preto",
+     "registro": "a055",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a055-dourado-e-preto-1.webp",
+       "jpg": "_27A2200"
+      },
+      {
+       "arquivo": "a055-dourado-e-preto-2.webp",
+       "jpg": "_27A2201"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a056",
+   "nomeNovo": "Armação gatinho translúcida",
+   "registros": {
+    "a056": {
+     "nome": "Armação gatinho vermelho translúcido",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a056.webp"
+     ]
+    },
+    "a057": {
+     "nome": "Armação gatinho azul translúcido",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a057.webp"
+     ]
+    },
+    "a063": {
+     "nome": "Armação gatinho azul petróleo translúcido",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a063.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Vermelho translúcido",
+     "registro": "a056",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a056-vermelho-translucido-1.webp",
+       "jpg": "_27A2202"
+      },
+      {
+       "arquivo": "a056-vermelho-translucido-2.webp",
+       "jpg": "_27A2203"
+      }
+     ]
+    },
+    {
+     "nome": "Azul translúcido",
+     "registro": "a057",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a056-azul-translucido-1.webp",
+       "jpg": "_27A2204"
+      },
+      {
+       "arquivo": "a056-azul-translucido-2.webp",
+       "jpg": "_27A2205"
+      }
+     ]
+    },
+    {
+     "nome": "Azul-petróleo translúcido",
+     "registro": "a063",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a056-azul-petroleo-translucido-1.webp",
+       "jpg": "_27A2216"
+      },
+      {
+       "arquivo": "a056-azul-petroleo-translucido-2.webp",
+       "jpg": "_27A2217"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a059",
+   "nomeNovo": null,
+   "registros": {
+    "a059": {
+     "nome": "Armação redonda metal dourado e preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a059.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado e preto",
+     "registro": "a059",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a059-dourado-e-preto-1.webp",
+       "jpg": "_27A2208"
+      },
+      {
+       "arquivo": "a059-dourado-e-preto-2.webp",
+       "jpg": "_27A2209"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a060",
+   "nomeNovo": "Armação gatinho angular",
+   "registros": {
+    "a060": {
+     "nome": "Armação gatinho tartaruga listrado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a060.webp"
+     ]
+    },
+    "a078": {
+     "nome": "Armação gatinho angular preta",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a078.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga listrada",
+     "registro": "a060",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a060-tartaruga-listrada-1.webp",
+       "jpg": "_27A2210"
+      },
+      {
+       "arquivo": "a060-tartaruga-listrada-2.webp",
+       "jpg": "_27A2211"
+      }
+     ]
+    },
+    {
+     "nome": "Preto e vermelho",
+     "registro": "a078",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a060-preto-e-vermelho-1.webp",
+       "jpg": "_27A2253"
+      },
+      {
+       "arquivo": "a060-preto-e-vermelho-2.webp",
+       "jpg": "_27A2254"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a061",
+   "nomeNovo": null,
+   "registros": {
+    "a061": {
+     "nome": "Armação gatinho tartaruga verde e bege",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a061.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga verde e branco",
+     "registro": "a061",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a061-tartaruga-verde-e-branco-1.webp",
+       "jpg": "_27A2212"
+      },
+      {
+       "arquivo": "a061-tartaruga-verde-e-branco-2.webp",
+       "jpg": "_27A2213"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a062",
+   "nomeNovo": null,
+   "registros": {
+    "a062": {
+     "nome": "Armação gatinho preta azul e laranja",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a062.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto, azul e laranja",
+     "registro": "a062",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a062-preto-azul-e-laranja-1.webp",
+       "jpg": "_27A2214"
+      },
+      {
+       "arquivo": "a062-preto-azul-e-laranja-2.webp",
+       "jpg": "_27A2215"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a064",
+   "nomeNovo": null,
+   "registros": {
+    "a064": {
+     "nome": "Armação gatinho rosa claro e preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a064.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosa claro e preto",
+     "registro": "a064",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a064-rosa-claro-e-preto-1.webp",
+       "jpg": "_27A2218"
+      },
+      {
+       "arquivo": "a064-rosa-claro-e-preto-2.webp",
+       "jpg": "_27A2219"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a065",
+   "nomeNovo": null,
+   "registros": {
+    "a065": {
+     "nome": "Armação hexagonal tartaruga branco e preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a065.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga clara e preto",
+     "registro": "a065",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a065-tartaruga-clara-e-preto-1.webp",
+       "jpg": "_27A2220"
+      },
+      {
+       "arquivo": "a065-tartaruga-clara-e-preto-2.webp",
+       "jpg": "_27A2221"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a066",
+   "nomeNovo": null,
+   "registros": {
+    "a066": {
+     "nome": "Armação gatinho mosaico azul e preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a066.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Mosaico preto e cinza",
+     "registro": "a066",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a066-mosaico-preto-e-cinza-1.webp",
+       "jpg": "_27A2222"
+      },
+      {
+       "arquivo": "a066-mosaico-preto-e-cinza-2.webp",
+       "jpg": "_27A2224"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a067",
+   "nomeNovo": null,
+   "registros": {
+    "a067": {
+     "nome": "Armação gatinho cristal mosaico cinza",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a067.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Mosaico cinza e cristal",
+     "registro": "a067",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a067-mosaico-cinza-e-cristal-1.webp",
+       "jpg": "_27A2226"
+      },
+      {
+       "arquivo": "a067-mosaico-cinza-e-cristal-2.webp",
+       "jpg": "_27A2227"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a068",
+   "nomeNovo": null,
+   "registros": {
+    "a068": {
+     "nome": "Armação cristal com detalhe onça",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a068.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal e onça",
+     "registro": "a068",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a068-cristal-e-onca-1.webp",
+       "jpg": "_27A2228"
+      },
+      {
+       "arquivo": "a068-cristal-e-onca-2.webp",
+       "jpg": "_27A2229"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a069",
+   "nomeNovo": null,
+   "registros": {
+    "a069": {
+     "nome": "Armação poligonal metal dourado e tartaruga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a069.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado e tartaruga",
+     "registro": "a069",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a069-dourado-e-tartaruga-1.webp",
+       "jpg": "_27A2230"
+      },
+      {
+       "arquivo": "a069-dourado-e-tartaruga-2.webp",
+       "jpg": "_27A2231"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a071",
+   "nomeNovo": null,
+   "registros": {
+    "a071": {
+     "nome": "Armação quadrada marrom e bege degradê",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a071.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Vinho e bege",
+     "registro": "a071",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a071-vinho-e-bege-1.webp",
+       "jpg": "_27A2234"
+      },
+      {
+       "arquivo": "a071-vinho-e-bege-2.webp",
+       "jpg": "_27A2235"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a072",
+   "nomeNovo": null,
+   "registros": {
+    "a072": {
+     "nome": "Armação hexagonal tartaruga âmbar",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a072.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Tartaruga âmbar",
+     "registro": "a072",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a072-tartaruga-ambar-1.webp",
+       "jpg": "_27A2236"
+      },
+      {
+       "arquivo": "a072-tartaruga-ambar-2.webp",
+       "jpg": "_27A2237"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a073",
+   "nomeNovo": null,
+   "registros": {
+    "a073": {
+     "nome": "Armação gatinho preto e azul claro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a073.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e azul claro",
+     "registro": "a073",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a073-preto-e-azul-claro-1.webp",
+       "jpg": "_27A2238"
+      },
+      {
+       "arquivo": "a073-preto-e-azul-claro-2.webp",
+       "jpg": "_27A2239"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a074",
+   "nomeNovo": null,
+   "registros": {
+    "a074": {
+     "nome": "Armação gatinho champanhe translúcido",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a074.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Champanhe translúcido",
+     "registro": "a074",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a074-champanhe-translucido-1.webp",
+       "jpg": "_27A2241"
+      },
+      {
+       "arquivo": "a074-champanhe-translucido-2.webp",
+       "jpg": "_27A2245"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a075",
+   "nomeNovo": null,
+   "registros": {
+    "a075": {
+     "nome": "Armação quadrada champanhe translúcido",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a075.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Champanhe translúcido",
+     "registro": "a075",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a075-champanhe-translucido-1.webp",
+       "jpg": "_27A2246"
+      },
+      {
+       "arquivo": "a075-champanhe-translucido-2.webp",
+       "jpg": "_27A2247"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a079",
+   "nomeNovo": null,
+   "registros": {
+    "a079": {
+     "nome": "Armação quadrada âmbar claro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a079.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Âmbar claro",
+     "registro": "a079",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a079-ambar-claro-1.webp",
+       "jpg": "_27A2255"
+      },
+      {
+       "arquivo": "a079-ambar-claro-2.webp",
+       "jpg": "_27A2257"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a080",
+   "nomeNovo": "Armação hexagonal aro grosso",
+   "registros": {
+    "a080": {
+     "nome": "Armação hexagonal azul degradê cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a080.webp"
+     ]
+    },
+    "a083": {
+     "nome": "Armação hexagonal listrada cinza e rosé",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a083.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul degradê",
+     "registro": "a080",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a080-azul-degrade-1.webp",
+       "jpg": "_27A2258"
+      },
+      {
+       "arquivo": "a080-azul-degrade-2.webp",
+       "jpg": "_27A2259"
+      }
+     ]
+    },
+    {
+     "nome": "Listrado cinza e rosé",
+     "registro": "a083",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a080-listrado-cinza-e-rose-1.webp",
+       "jpg": "_27A2266"
+      },
+      {
+       "arquivo": "a080-listrado-cinza-e-rose-2.webp",
+       "jpg": "_27A2267"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a082",
+   "nomeNovo": null,
+   "registros": {
+    "a082": {
+     "nome": "Armação quadrada cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a082.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal",
+     "registro": "a082",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a082-cristal-1.webp",
+       "jpg": "_27A2264"
+      },
+      {
+       "arquivo": "a082-cristal-2.webp",
+       "jpg": "_27A2265"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a084",
+   "nomeNovo": null,
+   "registros": {
+    "a084": {
+     "nome": "Armação gatinho cristal haste estampada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a084.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal com haste estampada",
+     "registro": "a084",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a084-cristal-com-haste-estampada-1.webp",
+       "jpg": "_27A2268"
+      },
+      {
+       "arquivo": "a084-cristal-com-haste-estampada-2.webp",
+       "jpg": "_27A2269"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a085",
+   "nomeNovo": null,
+   "registros": {
+    "a085": {
+     "nome": "Armação gatinho tartaruga creme e preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a085.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Creme tartaruga e preto",
+     "registro": "a085",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a085-creme-tartaruga-e-preto-1.webp",
+       "jpg": "_27A2270"
+      },
+      {
+       "arquivo": "a085-creme-tartaruga-e-preto-2.webp",
+       "jpg": "_27A2271"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a086",
+   "nomeNovo": "Morena Rosa sem aro haste dourada",
+   "registros": {
+    "a086": {
+     "nome": "Morena Rosa sem aro haste dourada 086",
+     "preco": 69990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a086.webp"
+     ]
+    },
+    "a092": {
+     "nome": "Morena Rosa sem aro haste dourada 092",
+     "preco": 69990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a092.webp"
+     ]
+    },
+    "a093": {
+     "nome": "Morena Rosa sem aro haste dourada 093",
+     "preco": 69990,
+     "categoria": "armacoes",
+     "linha": "grife",
+     "marca": "Morena Rosa",
+     "fotos": [
+      "../assets/img/produtos/a093.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado com lente cinza",
+     "registro": "a086",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a086-dourado-com-lente-cinza-1.webp",
+       "jpg": "_27A2272"
+      },
+      {
+       "arquivo": "a086-dourado-com-lente-cinza-2.webp",
+       "jpg": "_27A2273"
+      }
+     ]
+    },
+    {
+     "nome": "Dourado com lente marrom",
+     "registro": "a092",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a086-dourado-com-lente-marrom-1.webp",
+       "jpg": "_27A2286"
+      },
+      {
+       "arquivo": "a086-dourado-com-lente-marrom-2.webp",
+       "jpg": "_27A2287"
+      }
+     ]
+    },
+    {
+     "nome": "Dourado com lente preta",
+     "registro": "a093",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a086-dourado-com-lente-preta-1.webp",
+       "jpg": "_27A2288"
+      },
+      {
+       "arquivo": "a086-dourado-com-lente-preta-2.webp",
+       "jpg": "_27A2289"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a087",
+   "nomeNovo": null,
+   "registros": {
+    "a087": {
+     "nome": "Armação sem aro redonda dourada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a087.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Prateado",
+     "registro": "a087",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a087-prateado-1.webp",
+       "jpg": "_27A2274"
+      },
+      {
+       "arquivo": "a087-prateado-2.webp",
+       "jpg": "_27A2275"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a088",
+   "nomeNovo": null,
+   "registros": {
+    "a088": {
+     "nome": "Armação sem aro gatinho dourada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a088.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado",
+     "registro": "a088",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a088-dourado-1.webp",
+       "jpg": "_27A2276"
+      },
+      {
+       "arquivo": "a088-dourado-2.webp",
+       "jpg": "_27A2277"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a089",
+   "nomeNovo": null,
+   "registros": {
+    "a089": {
+     "nome": "Armação sem aro oval dourada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a089.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado",
+     "registro": "a089",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a089-dourado-1.webp",
+       "jpg": "_27A2278"
+      },
+      {
+       "arquivo": "a089-dourado-2.webp",
+       "jpg": "_27A2279"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a090",
+   "nomeNovo": null,
+   "registros": {
+    "a090": {
+     "nome": "Armação sem aro gatinho prateada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a090.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Dourado",
+     "registro": "a090",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a090-dourado-1.webp",
+       "jpg": "_27A2280"
+      },
+      {
+       "arquivo": "a090-dourado-2.webp",
+       "jpg": "_27A2281"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a091",
+   "nomeNovo": null,
+   "registros": {
+    "a091": {
+     "nome": "Armação sem aro arredondada rosé",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a091.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosé",
+     "registro": "a091",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a091-rose-1.webp",
+       "jpg": "_27A2282"
+      },
+      {
+       "arquivo": "a091-rose-2.webp",
+       "jpg": "_27A2283"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a094",
+   "nomeNovo": null,
+   "registros": {
+    "a094": {
+     "nome": "Armação quadrada metal dourado e preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a094.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a094",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a094-preto-e-dourado-1.webp",
+       "jpg": "_27A2294"
+      },
+      {
+       "arquivo": "a094-preto-e-dourado-2.webp",
+       "jpg": "_27A2295"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a095",
+   "nomeNovo": null,
+   "registros": {
+    "a095": {
+     "nome": "Armação poligonal metal rosé",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a095.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosé",
+     "registro": "a095",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a095-rose-1.webp",
+       "jpg": "_27A2296"
+      },
+      {
+       "arquivo": "a095-rose-2.webp",
+       "jpg": "_27A2297"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a096",
+   "nomeNovo": null,
+   "registros": {
+    "a096": {
+     "nome": "Armação redonda metal rosé e prata",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a096.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Rosé",
+     "registro": "a096",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a096-rose-1.webp",
+       "jpg": "_27A2298"
+      },
+      {
+       "arquivo": "a096-rose-2.webp",
+       "jpg": "_27A2299"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a097",
+   "nomeNovo": null,
+   "registros": {
+    "a097": {
+     "nome": "Armação borboleta metal preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a097.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto",
+     "registro": "a097",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a097-preto-1.webp",
+       "jpg": "_27A2300"
+      },
+      {
+       "arquivo": "a097-preto-2.webp",
+       "jpg": "_27A2301"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a098",
+   "nomeNovo": null,
+   "registros": {
+    "a098": {
+     "nome": "Armação gatinho metal preto fino",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a098.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto",
+     "registro": "a098",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a098-preto-1.webp",
+       "jpg": "_27A2302"
+      },
+      {
+       "arquivo": "a098-preto-2.webp",
+       "jpg": "_27A2304"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a099",
+   "nomeNovo": null,
+   "registros": {
+    "a099": {
+     "nome": "Armação retangular preto fosco",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a099.webp"
+     ]
+    },
+    "a150": {
+     "nome": "Armação retangular preta fosca alta",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a150.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco com haste verde",
+     "registro": "a099",
+     "repetidos": [
+      "a150"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a099-preto-fosco-com-haste-verde-1.webp",
+       "jpg": "_27A2305"
+      },
+      {
+       "arquivo": "a099-preto-fosco-com-haste-verde-2.webp",
+       "jpg": "_27A2306"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a100",
+   "nomeNovo": null,
+   "registros": {
+    "a100": {
+     "nome": "Armação retangular preta fosca haste vermelha",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a100.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco com haste vermelha",
+     "registro": "a100",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a100-preto-fosco-com-haste-vermelha-1.webp",
+       "jpg": "_27A2307"
+      },
+      {
+       "arquivo": "a100-preto-fosco-com-haste-vermelha-2.webp",
+       "jpg": "_27A2308"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a101",
+   "nomeNovo": "Armação retangular ponte dupla",
+   "registros": {
+    "a101": {
+     "nome": "Armação retangular ponte dupla preta e prata",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a101.webp"
+     ]
+    },
+    "a162": {
+     "nome": "Armação aviador retangular azul marinho",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a162.webp"
+     ]
+    },
+    "a170": {
+     "nome": "Armação aviador retangular preta",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a170.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza",
+     "registro": "a101",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a101-cinza-1.webp",
+       "jpg": "_27A2309"
+      },
+      {
+       "arquivo": "a101-cinza-2.webp",
+       "jpg": "_27A2310"
+      }
+     ]
+    },
+    {
+     "nome": "Azul-marinho",
+     "registro": "a162",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a101-azul-marinho-1.webp",
+       "jpg": "_27A2440"
+      },
+      {
+       "arquivo": "a101-azul-marinho-2.webp",
+       "jpg": "_27A2441"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a170",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a101-preto-1.webp",
+       "jpg": "_27A2458"
+      },
+      {
+       "arquivo": "a101-preto-2.webp",
+       "jpg": "_27A2459"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a102",
+   "nomeNovo": null,
+   "registros": {
+    "a102": {
+     "nome": "Armação retangular marrom escuro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a102.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Marrom",
+     "registro": "a102",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a102-marrom-1.webp",
+       "jpg": "_27A2311"
+      },
+      {
+       "arquivo": "a102-marrom-2.webp",
+       "jpg": "_27A2312"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a103",
+   "nomeNovo": null,
+   "registros": {
+    "a103": {
+     "nome": "Armação retangular marrom fina",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a103.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Marrom",
+     "registro": "a103",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a103-marrom-1.webp",
+       "jpg": "_27A2313"
+      },
+      {
+       "arquivo": "a103-marrom-2.webp",
+       "jpg": "_27A2314"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a104",
+   "nomeNovo": "Armação retangular ponte metal",
+   "registros": {
+    "a104": {
+     "nome": "Armação retangular preta ponte metal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a104.webp"
+     ]
+    },
+    "a136": {
+     "nome": "Armação retangular azul escuro ponte metal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a136.webp"
+     ]
+    },
+    "a130": {
+     "nome": "Armação retangular preta ponte prateada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a130.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco",
+     "registro": "a104",
+     "repetidos": [
+      "a130"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a104-preto-fosco-1.webp",
+       "jpg": "_27A2369"
+      },
+      {
+       "arquivo": "a104-preto-fosco-2.webp",
+       "jpg": "_27A2316"
+      }
+     ]
+    },
+    {
+     "nome": "Azul-marinho",
+     "registro": "a136",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a104-azul-marinho-1.webp",
+       "jpg": "_27A2381"
+      },
+      {
+       "arquivo": "a104-azul-marinho-2.webp",
+       "jpg": "_27A2382"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a105",
+   "nomeNovo": "Armação quadrada aro grosso",
+   "registros": {
+    "a105": {
+     "nome": "Armação quadrada preta brilhante",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a105.webp"
+     ]
+    },
+    "a151": {
+     "nome": "Armação quadrada preta topo grosso",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a151.webp"
+     ]
+    },
+    "a108": {
+     "nome": "Armação quadrada preta aro grosso",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a108.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e marrom",
+     "registro": "a105",
+     "repetidos": [
+      "a108"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a105-preto-e-marrom-1.webp",
+       "jpg": "_27A2324"
+      },
+      {
+       "arquivo": "a105-preto-e-marrom-2.webp",
+       "jpg": "_27A2325"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a151",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a105-preto-1.webp",
+       "jpg": "_27A2417"
+      },
+      {
+       "arquivo": "a105-preto-2.webp",
+       "jpg": "_27A2418"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a106",
+   "nomeNovo": null,
+   "registros": {
+    "a106": {
+     "nome": "Armação retangular cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a106.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal",
+     "registro": "a106",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a106-cristal-1.webp",
+       "jpg": "_27A2319"
+      },
+      {
+       "arquivo": "a106-cristal-2.webp",
+       "jpg": "_27A2321"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a107",
+   "nomeNovo": null,
+   "registros": {
+    "a107": {
+     "nome": "Armação retangular preta haste azul",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a107.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e azul",
+     "registro": "a107",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a107-preto-e-azul-1.webp",
+       "jpg": "_27A2322"
+      },
+      {
+       "arquivo": "a107-preto-e-azul-2.webp",
+       "jpg": "_27A2323"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a109",
+   "nomeNovo": null,
+   "registros": {
+    "a109": {
+     "nome": "Armação retangular preto fosco haste fina",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a109.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco com haste cinza",
+     "registro": "a109",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a109-preto-fosco-com-haste-cinza-1.webp",
+       "jpg": "_27A2326"
+      },
+      {
+       "arquivo": "a109-preto-fosco-com-haste-cinza-2.webp",
+       "jpg": "_27A2327"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a110",
+   "nomeNovo": null,
+   "registros": {
+    "a110": {
+     "nome": "Armação retangular cinza translúcido",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a110.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza translúcido",
+     "registro": "a110",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a110-cinza-translucido-1.webp",
+       "jpg": "_27A2328"
+      },
+      {
+       "arquivo": "a110-cinza-translucido-2.webp",
+       "jpg": "_27A2329"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a111",
+   "nomeNovo": null,
+   "registros": {
+    "a111": {
+     "nome": "Armação retangular preta fina",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a111.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco",
+     "registro": "a111",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a111-preto-fosco-1.webp",
+       "jpg": "_27A2330"
+      },
+      {
+       "arquivo": "a111-preto-fosco-2.webp",
+       "jpg": "_27A2331"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a112",
+   "nomeNovo": "Armação redonda aro grosso",
+   "registros": {
+    "a112": {
+     "nome": "Armação redonda preta grossa",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a112.webp"
+     ]
+    },
+    "a143": {
+     "nome": "Armação redonda aro preto grosso",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a143.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e marrom",
+     "registro": "a112",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a112-preto-e-marrom-1.webp",
+       "jpg": "_27A2332"
+      },
+      {
+       "arquivo": "a112-preto-e-marrom-2.webp",
+       "jpg": "_27A2334"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a143",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a112-preto-1.webp",
+       "jpg": "_27A2396"
+      },
+      {
+       "arquivo": "a112-preto-2.webp",
+       "jpg": "_27A2397"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a113",
+   "nomeNovo": null,
+   "registros": {
+    "a113": {
+     "nome": "Armação redonda cinza translúcido pontos",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a113.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza translúcido",
+     "registro": "a113",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a113-cinza-translucido-1.webp",
+       "jpg": "_27A2335"
+      },
+      {
+       "arquivo": "a113-cinza-translucido-2.webp",
+       "jpg": "_27A2336"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a114",
+   "nomeNovo": null,
+   "registros": {
+    "a114": {
+     "nome": "Armação redonda preto fosco haste marrom",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a114.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco com haste vermelha",
+     "registro": "a114",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a114-preto-fosco-com-haste-vermelha-1.webp",
+       "jpg": "_27A2337"
+      },
+      {
+       "arquivo": "a114-preto-fosco-com-haste-vermelha-2.webp",
+       "jpg": "_27A2338"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a115",
+   "nomeNovo": null,
+   "registros": {
+    "a115": {
+     "nome": "Armação redonda preta haste azul",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a115.webp"
+     ]
+    },
+    "a169": {
+     "nome": "Armação redonda preta compacta",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a169.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco e azul",
+     "registro": "a115",
+     "repetidos": [
+      "a169"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a115-preto-fosco-e-azul-1.webp",
+       "jpg": "_27A2339"
+      },
+      {
+       "arquivo": "a115-preto-fosco-e-azul-2.webp",
+       "jpg": "_27A2340"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a116",
+   "nomeNovo": null,
+   "registros": {
+    "a116": {
+     "nome": "Armação redonda aro preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a116.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e azul",
+     "registro": "a116",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a116-preto-e-azul-1.webp",
+       "jpg": "_27A2341"
+      },
+      {
+       "arquivo": "a116-preto-e-azul-2.webp",
+       "jpg": "_27A2342"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a117",
+   "nomeNovo": null,
+   "registros": {
+    "a117": {
+     "nome": "Armação redonda preta haste tartaruga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a117.webp"
+     ]
+    },
+    "a158": {
+     "nome": "Armação arredondada preta haste tartaruga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a158.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco com haste laranja",
+     "registro": "a117",
+     "repetidos": [
+      "a158"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a117-preto-fosco-com-haste-laranja-1.webp",
+       "jpg": "_27A2343"
+      },
+      {
+       "arquivo": "a117-preto-fosco-com-haste-laranja-2.webp",
+       "jpg": "_27A2433"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a118",
+   "nomeNovo": null,
+   "registros": {
+    "a118": {
+     "nome": "Armação retangular metal preto fino",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a118.webp"
+     ]
+    },
+    "a180": {
+     "nome": "Armação retangular metal azul marinho",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a180.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul-marinho e vermelho",
+     "registro": "a118",
+     "repetidos": [
+      "a180"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a118-azul-marinho-e-vermelho-1.webp",
+       "jpg": "_27A2345"
+      },
+      {
+       "arquivo": "a118-azul-marinho-e-vermelho-2.webp",
+       "jpg": "_27A2346"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a119",
+   "nomeNovo": "Armação retangular larga",
+   "registros": {
+    "a119": {
+     "nome": "Armação retangular preta fosca larga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a119.webp"
+     ]
+    },
+    "a121": {
+     "nome": "Armação retangular preta brilhante",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a121.webp"
+     ]
+    },
+    "a135": {
+     "nome": "Armação retangular preta larga aro grosso",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a135.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul-marinho fosco",
+     "registro": "a119",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a119-azul-marinho-fosco-1.webp",
+       "jpg": "_27A2347"
+      },
+      {
+       "arquivo": "a119-azul-marinho-fosco-2.webp",
+       "jpg": "_27A2348"
+      }
+     ]
+    },
+    {
+     "nome": "Preto brilhante",
+     "registro": "a121",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a119-preto-brilhante-1.webp",
+       "jpg": "_27A2351"
+      },
+      {
+       "arquivo": "a119-preto-brilhante-2.webp",
+       "jpg": "_27A2352"
+      }
+     ]
+    },
+    {
+     "nome": "Preto fosco",
+     "registro": "a135",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a119-preto-fosco-1.webp",
+       "jpg": "_27A2379"
+      },
+      {
+       "arquivo": "a119-preto-fosco-2.webp",
+       "jpg": "_27A2380"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a120",
+   "nomeNovo": null,
+   "registros": {
+    "a120": {
+     "nome": "Armação quadrada preta detalhe dourado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a120.webp"
+     ]
+    },
+    "a129": {
+     "nome": "Armação quadrada preta alta detalhe metálico",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a129.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a120",
+     "repetidos": [
+      "a129"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a120-preto-e-dourado-1.webp",
+       "jpg": "_27A2349"
+      },
+      {
+       "arquivo": "a120-preto-e-dourado-2.webp",
+       "jpg": "_27A2350"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a122",
+   "nomeNovo": "Armação arredondada com pontos metálicos",
+   "registros": {
+    "a122": {
+     "nome": "Armação arredondada azul marinho",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a122.webp"
+     ]
+    },
+    "a141": {
+     "nome": "Armação arredondada marrom escuro acetato",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a141.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul-marinho",
+     "registro": "a122",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a122-azul-marinho-1.webp",
+       "jpg": "_27A2353"
+      },
+      {
+       "arquivo": "a122-azul-marinho-2.webp",
+       "jpg": "_27A2354"
+      }
+     ]
+    },
+    {
+     "nome": "Marrom-avermelhado",
+     "registro": "a141",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a122-marrom-avermelhado-1.webp",
+       "jpg": "_27A2392"
+      },
+      {
+       "arquivo": "a122-marrom-avermelhado-2.webp",
+       "jpg": "_27A2393"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a123",
+   "nomeNovo": null,
+   "registros": {
+    "a123": {
+     "nome": "Armação retangular preta brilhante baixa",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a123.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco",
+     "registro": "a123",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a123-preto-fosco-1.webp",
+       "jpg": "_27A2355"
+      },
+      {
+       "arquivo": "a123-preto-fosco-2.webp",
+       "jpg": "_27A2356"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a124",
+   "nomeNovo": null,
+   "registros": {
+    "a124": {
+     "nome": "Armação retangular preta aro grosso",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a124.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto brilhante",
+     "registro": "a124",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a124-preto-brilhante-1.webp",
+       "jpg": "_27A2357"
+      },
+      {
+       "arquivo": "a124-preto-brilhante-2.webp",
+       "jpg": "_27A2358"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a125",
+   "nomeNovo": null,
+   "registros": {
+    "a125": {
+     "nome": "Armação meio aro preta com ponte prateada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a125.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e prateado",
+     "registro": "a125",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a125-preto-e-prateado-1.webp",
+       "jpg": "_27A2359"
+      },
+      {
+       "arquivo": "a125-preto-e-prateado-2.webp",
+       "jpg": "_27A2360"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a126",
+   "nomeNovo": null,
+   "registros": {
+    "a126": {
+     "nome": "Armação quadrada cinza e laranja",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a126.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza e laranja",
+     "registro": "a126",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a126-cinza-e-laranja-1.webp",
+       "jpg": "_27A2361"
+      },
+      {
+       "arquivo": "a126-cinza-e-laranja-2.webp",
+       "jpg": "_27A2362"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a127",
+   "nomeNovo": "Armação retangular metal",
+   "registros": {
+    "a127": {
+     "nome": "Armação retangular metal grafite",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a127.webp"
+     ]
+    },
+    "a183": {
+     "nome": "Armação retangular metal preto fino larga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a183.webp"
+     ]
+    },
+    "a166": {
+     "nome": "Armação retangular metal chumbo",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a166.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Grafite",
+     "registro": "a127",
+     "repetidos": [
+      "a166"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a127-grafite-1.webp",
+       "jpg": "_27A2450"
+      },
+      {
+       "arquivo": "a127-grafite-2.webp",
+       "jpg": "_27A2451"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a183",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a127-preto-1.webp",
+       "jpg": "_27A2485"
+      },
+      {
+       "arquivo": "a127-preto-2.webp",
+       "jpg": "_27A2486"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a128",
+   "nomeNovo": null,
+   "registros": {
+    "a128": {
+     "nome": "Armação retangular marrom escura fina",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a128.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Marrom",
+     "registro": "a128",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a128-marrom-1.webp",
+       "jpg": "_27A2365"
+      },
+      {
+       "arquivo": "a128-marrom-2.webp",
+       "jpg": "_27A2366"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a131",
+   "nomeNovo": null,
+   "registros": {
+    "a131": {
+     "nome": "Armação retangular preta haste azul claro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a131.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco com haste azul",
+     "registro": "a131",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a131-preto-fosco-com-haste-azul-1.webp",
+       "jpg": "_27A2371"
+      },
+      {
+       "arquivo": "a131-preto-fosco-com-haste-azul-2.webp",
+       "jpg": "_27A2372"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a132",
+   "nomeNovo": null,
+   "registros": {
+    "a132": {
+     "nome": "Armação retangular cristal fosco",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a132.webp"
+     ]
+    },
+    "a185": {
+     "nome": "Armação retangular cristal fosco hastes escuras",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a185.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal fosco",
+     "registro": "a132",
+     "repetidos": [
+      "a185"
+     ],
+     "fotos": [
+      {
+       "arquivo": "a132-cristal-fosco-1.webp",
+       "jpg": "_27A2489"
+      },
+      {
+       "arquivo": "a132-cristal-fosco-2.webp",
+       "jpg": "_27A2490"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a133",
+   "nomeNovo": null,
+   "registros": {
+    "a133": {
+     "nome": "Armação retangular cinza haste verde",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a133.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza com haste verde-limão",
+     "registro": "a133",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a133-cinza-com-haste-verde-limao-1.webp",
+       "jpg": "_27A2375"
+      },
+      {
+       "arquivo": "a133-cinza-com-haste-verde-limao-2.webp",
+       "jpg": "_27A2376"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a134",
+   "nomeNovo": "Armação retangular preta com ponta colorida",
+   "registros": {
+    "a134": {
+     "nome": "Armação retangular preta haste verde",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a134.webp"
+     ]
+    },
+    "a163": {
+     "nome": "Armação retangular preta haste vermelha",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a163.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco e verde",
+     "registro": "a134",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a134-preto-fosco-e-verde-1.webp",
+       "jpg": "_27A2377"
+      },
+      {
+       "arquivo": "a134-preto-fosco-e-verde-2.webp",
+       "jpg": "_27A2378"
+      }
+     ]
+    },
+    {
+     "nome": "Preto fosco e vermelho",
+     "registro": "a163",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a134-preto-fosco-e-vermelho-1.webp",
+       "jpg": "_27A2442"
+      },
+      {
+       "arquivo": "a134-preto-fosco-e-vermelho-2.webp",
+       "jpg": "_27A2443"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a137",
+   "nomeNovo": null,
+   "registros": {
+    "a137": {
+     "nome": "Armação redonda marrom escuro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a137.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Marrom",
+     "registro": "a137",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a137-marrom-1.webp",
+       "jpg": "_27A2383"
+      },
+      {
+       "arquivo": "a137-marrom-2.webp",
+       "jpg": "_27A2384"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a138",
+   "nomeNovo": "Armação redonda",
+   "registros": {
+    "a138": {
+     "nome": "Armação redonda azul petróleo",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a138.webp"
+     ]
+    },
+    "a145": {
+     "nome": "Armação redonda tartaruga amarelo",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a145.webp"
+     ]
+    },
+    "a153": {
+     "nome": "Armação redonda tartaruga e cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a153.webp"
+     ]
+    },
+    "a160": {
+     "nome": "Armação redonda mosaico cinza e cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a160.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul translúcido",
+     "registro": "a138",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a138-azul-translucido-1.webp",
+       "jpg": "_27A2385"
+      },
+      {
+       "arquivo": "a138-azul-translucido-2.webp",
+       "jpg": "_27A2386"
+      }
+     ]
+    },
+    {
+     "nome": "Tartaruga amarela",
+     "registro": "a145",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a138-tartaruga-amarela-1.webp",
+       "jpg": "_27A2400"
+      },
+      {
+       "arquivo": "a138-tartaruga-amarela-2.webp",
+       "jpg": "_27A2401"
+      }
+     ]
+    },
+    {
+     "nome": "Tartaruga e cristal",
+     "registro": "a153",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a138-tartaruga-e-cristal-1.webp",
+       "jpg": "_27A2421"
+      },
+      {
+       "arquivo": "a138-tartaruga-e-cristal-2.webp",
+       "jpg": "_27A2422"
+      }
+     ]
+    },
+    {
+     "nome": "Mosaico cinza e cristal",
+     "registro": "a160",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a138-mosaico-cinza-e-cristal-1.webp",
+       "jpg": "_27A2436"
+      },
+      {
+       "arquivo": "a138-mosaico-cinza-e-cristal-2.webp",
+       "jpg": "_27A2437"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a139",
+   "nomeNovo": null,
+   "registros": {
+    "a139": {
+     "nome": "Armação redonda listrada azul e cinza",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a139.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Listrado azul e cinza",
+     "registro": "a139",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a139-listrado-azul-e-cinza-1.webp",
+       "jpg": "_27A2388"
+      },
+      {
+       "arquivo": "a139-listrado-azul-e-cinza-2.webp",
+       "jpg": "_27A2389"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a140",
+   "nomeNovo": null,
+   "registros": {
+    "a140": {
+     "nome": "Armação redonda verde escuro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a140.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Verde translúcido",
+     "registro": "a140",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a140-verde-translucido-1.webp",
+       "jpg": "_27A2390"
+      },
+      {
+       "arquivo": "a140-verde-translucido-2.webp",
+       "jpg": "_27A2391"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a142",
+   "nomeNovo": "Armação redonda fina",
+   "registros": {
+    "a142": {
+     "nome": "Armação redonda cristal fosco",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a142.webp"
+     ]
+    },
+    "a144": {
+     "nome": "Armação redonda vinho fina",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a144.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal fosco",
+     "registro": "a142",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a142-cristal-fosco-1.webp",
+       "jpg": "_27A2394"
+      },
+      {
+       "arquivo": "a142-cristal-fosco-2.webp",
+       "jpg": "_27A2395"
+      }
+     ]
+    },
+    {
+     "nome": "Vinho",
+     "registro": "a144",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a142-vinho-1.webp",
+       "jpg": "_27A2398"
+      },
+      {
+       "arquivo": "a142-vinho-2.webp",
+       "jpg": "_27A2399"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a146",
+   "nomeNovo": null,
+   "registros": {
+    "a146": {
+     "nome": "Armação redonda metal preto fino",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a146.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto",
+     "registro": "a146",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a146-preto-1.webp",
+       "jpg": "_27A2403"
+      },
+      {
+       "arquivo": "a146-preto-2.webp",
+       "jpg": "_27A2404"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a147",
+   "nomeNovo": "Armação redonda metal",
+   "registros": {
+    "a147": {
+     "nome": "Armação redonda metal bronze fino",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a147.webp"
+     ]
+    },
+    "a181": {
+     "nome": "Armação redonda metal preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a181.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Bronze",
+     "registro": "a147",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a147-bronze-1.webp",
+       "jpg": "_27A2407"
+      },
+      {
+       "arquivo": "a147-bronze-2.webp",
+       "jpg": "_27A2408"
+      }
+     ]
+    },
+    {
+     "nome": "Azul-marinho",
+     "registro": "a181",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a147-azul-marinho-1.webp",
+       "jpg": "_27A2480"
+      },
+      {
+       "arquivo": "a147-azul-marinho-2.webp",
+       "jpg": "_27A2481"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a148",
+   "nomeNovo": "Armação redonda pequena",
+   "registros": {
+    "a148": {
+     "nome": "Armação redonda pequena cristal",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a148.webp"
+     ]
+    },
+    "a152": {
+     "nome": "Armação redonda pequena preta pontos",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a152.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal",
+     "registro": "a148",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a148-cristal-1.webp",
+       "jpg": "_27A2409"
+      },
+      {
+       "arquivo": "a148-cristal-2.webp",
+       "jpg": "_27A2410"
+      }
+     ]
+    },
+    {
+     "nome": "Preto",
+     "registro": "a152",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a148-preto-1.webp",
+       "jpg": "_27A2419"
+      },
+      {
+       "arquivo": "a148-preto-2.webp",
+       "jpg": "_27A2420"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a149",
+   "nomeNovo": null,
+   "registros": {
+    "a149": {
+     "nome": "Armação retangular preta haste azul vibrante",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a149.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto com haste azul",
+     "registro": "a149",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a149-preto-com-haste-azul-1.webp",
+       "jpg": "_27A2413"
+      },
+      {
+       "arquivo": "a149-preto-com-haste-azul-2.webp",
+       "jpg": "_27A2414"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a154",
+   "nomeNovo": null,
+   "registros": {
+    "a154": {
+     "nome": "Armação retangular preta fosca azul",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a154.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco e azul",
+     "registro": "a154",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a154-preto-fosco-e-azul-1.webp",
+       "jpg": "_27A2423"
+      },
+      {
+       "arquivo": "a154-preto-fosco-e-azul-2.webp",
+       "jpg": "_27A2424"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a155",
+   "nomeNovo": null,
+   "registros": {
+    "a155": {
+     "nome": "Armação redonda cristal pontos metálicos",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a155.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cristal",
+     "registro": "a155",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a155-cristal-1.webp",
+       "jpg": "_27A2425"
+      },
+      {
+       "arquivo": "a155-cristal-2.webp",
+       "jpg": "_27A2426"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a156",
+   "nomeNovo": null,
+   "registros": {
+    "a156": {
+     "nome": "Armação arredondada preta fosca",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a156.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco",
+     "registro": "a156",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a156-preto-fosco-1.webp",
+       "jpg": "_27A2427"
+      },
+      {
+       "arquivo": "a156-preto-fosco-2.webp",
+       "jpg": "_27A2429"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a157",
+   "nomeNovo": null,
+   "registros": {
+    "a157": {
+     "nome": "Armação redonda marrom caramelo",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a157.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Caramelo tartaruga",
+     "registro": "a157",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a157-caramelo-tartaruga-1.webp",
+       "jpg": "_27A2430"
+      },
+      {
+       "arquivo": "a157-caramelo-tartaruga-2.webp",
+       "jpg": "_27A2431"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a159",
+   "nomeNovo": "Armação retangular de cantos suaves",
+   "registros": {
+    "a159": {
+     "nome": "Armação retangular preta brilhante cantos suaves",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a159.webp"
+     ]
+    },
+    "a164": {
+     "nome": "Armação retangular preta grossa",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a164.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto brilhante",
+     "registro": "a159",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a159-preto-brilhante-1.webp",
+       "jpg": "_27A2434"
+      },
+      {
+       "arquivo": "a159-preto-brilhante-2.webp",
+       "jpg": "_27A2435"
+      }
+     ]
+    },
+    {
+     "nome": "Preto fosco",
+     "registro": "a164",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a159-preto-fosco-1.webp",
+       "jpg": "_27A2444"
+      },
+      {
+       "arquivo": "a159-preto-fosco-2.webp",
+       "jpg": "_27A2445"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a161",
+   "nomeNovo": null,
+   "registros": {
+    "a161": {
+     "nome": "Armação retangular marrom alta",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a161.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Marrom",
+     "registro": "a161",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a161-marrom-1.webp",
+       "jpg": "_27A2438"
+      },
+      {
+       "arquivo": "a161-marrom-2.webp",
+       "jpg": "_27A2439"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a165",
+   "nomeNovo": null,
+   "registros": {
+    "a165": {
+     "nome": "Armação retangular metal preto clássica",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a165.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto",
+     "registro": "a165",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a165-preto-1.webp",
+       "jpg": "_27A2448"
+      },
+      {
+       "arquivo": "a165-preto-2.webp",
+       "jpg": "_27A2449"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a167",
+   "nomeNovo": null,
+   "registros": {
+    "a167": {
+     "nome": "Armação retangular preta haste laranja",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a167.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto fosco e laranja",
+     "registro": "a167",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a167-preto-fosco-e-laranja-1.webp",
+       "jpg": "_27A2452"
+      },
+      {
+       "arquivo": "a167-preto-fosco-e-laranja-2.webp",
+       "jpg": "_27A2453"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a168",
+   "nomeNovo": null,
+   "registros": {
+    "a168": {
+     "nome": "Armação retangular cinza translúcido larga",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a168.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza translúcido",
+     "registro": "a168",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a168-cinza-translucido-1.webp",
+       "jpg": "_27A2454"
+      },
+      {
+       "arquivo": "a168-cinza-translucido-2.webp",
+       "jpg": "_27A2455"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a171",
+   "nomeNovo": null,
+   "registros": {
+    "a171": {
+     "nome": "Armação meio aro metal grafite",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a171.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Grafite",
+     "registro": "a171",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a171-grafite-1.webp",
+       "jpg": "_27A2460"
+      },
+      {
+       "arquivo": "a171-grafite-2.webp",
+       "jpg": "_27A2461"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a172",
+   "nomeNovo": null,
+   "registros": {
+    "a172": {
+     "nome": "Armação clubmaster preta e dourada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a172.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a172",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a172-preto-e-dourado-1.webp",
+       "jpg": "_27A2462"
+      },
+      {
+       "arquivo": "a172-preto-e-dourado-2.webp",
+       "jpg": "_27A2463"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a173",
+   "nomeNovo": null,
+   "registros": {
+    "a173": {
+     "nome": "Armação clubmaster preta e prata",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a173.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e prateado",
+     "registro": "a173",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a173-preto-e-prateado-1.webp",
+       "jpg": "_27A2464"
+      },
+      {
+       "arquivo": "a173-preto-e-prateado-2.webp",
+       "jpg": "_27A2465"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a174",
+   "nomeNovo": null,
+   "registros": {
+    "a174": {
+     "nome": "Armação meio aro metal preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a174.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Grafite",
+     "registro": "a174",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a174-grafite-1.webp",
+       "jpg": "_27A2466"
+      },
+      {
+       "arquivo": "a174-grafite-2.webp",
+       "jpg": "_27A2467"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a175",
+   "nomeNovo": null,
+   "registros": {
+    "a175": {
+     "nome": "Armação retangular metal prateado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a175.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Prateado",
+     "registro": "a175",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a175-prateado-1.webp",
+       "jpg": "_27A2468"
+      },
+      {
+       "arquivo": "a175-prateado-2.webp",
+       "jpg": "_27A2469"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a176",
+   "nomeNovo": null,
+   "registros": {
+    "a176": {
+     "nome": "Armação sem aro retangular haste escura",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a176.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto",
+     "registro": "a176",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a176-preto-1.webp",
+       "jpg": "_27A2470"
+      },
+      {
+       "arquivo": "a176-preto-2.webp",
+       "jpg": "_27A2471"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a177",
+   "nomeNovo": null,
+   "registros": {
+    "a177": {
+     "nome": "Armação retangular metal preto e dourado",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a177.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto e dourado",
+     "registro": "a177",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a177-preto-e-dourado-1.webp",
+       "jpg": "_27A2472"
+      },
+      {
+       "arquivo": "a177-preto-e-dourado-2.webp",
+       "jpg": "_27A2473"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a178",
+   "nomeNovo": null,
+   "registros": {
+    "a178": {
+     "nome": "Armação sem aro retangular prateada",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a178.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Prateado",
+     "registro": "a178",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a178-prateado-1.webp",
+       "jpg": "_27A2474"
+      },
+      {
+       "arquivo": "a178-prateado-2.webp",
+       "jpg": "_27A2475"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a179",
+   "nomeNovo": null,
+   "registros": {
+    "a179": {
+     "nome": "Armação sem aro retangular azul escuro",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a179.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Azul-marinho",
+     "registro": "a179",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a179-azul-marinho-1.webp",
+       "jpg": "_27A2476"
+      },
+      {
+       "arquivo": "a179-azul-marinho-2.webp",
+       "jpg": "_27A2477"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a182",
+   "nomeNovo": null,
+   "registros": {
+    "a182": {
+     "nome": "Armação meio aro poligonal metal preto",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a182.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Preto",
+     "registro": "a182",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a182-preto-1.webp",
+       "jpg": "_27A2482"
+      },
+      {
+       "arquivo": "a182-preto-2.webp",
+       "jpg": "_27A2484"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a184",
+   "nomeNovo": null,
+   "registros": {
+    "a184": {
+     "nome": "Armação retangular cinza translúcido haste escura",
+     "preco": 13990,
+     "categoria": "armacoes",
+     "linha": "propria",
+     "marca": "Aero",
+     "fotos": [
+      "../assets/img/produtos/a184.webp"
+     ]
+    }
+   },
+   "cores": [
+    {
+     "nome": "Cinza translúcido",
+     "registro": "a184",
+     "repetidos": [],
+     "fotos": [
+      {
+       "arquivo": "a184-cinza-translucido-1.webp",
+       "jpg": "_27A2487"
+      },
+      {
+       "arquivo": "a184-cinza-translucido-2.webp",
+       "jpg": "_27A2488"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "fora": [
+  {
+   "modelo": "a003",
+   "cor": "dourado com lente preta",
+   "fotos": 3,
+   "motivo": "cor nova: falta preço e estoque"
+  },
+  {
+   "modelo": "a006",
+   "cor": "dourado com haste nude",
+   "fotos": 2,
+   "motivo": "cor nova: falta preço e estoque"
+  },
+  {
+   "modelo": "novo-01",
+   "cor": "cristal fosco",
+   "fotos": 2,
+   "motivo": "modelo fora do catálogo: falta nome, preço e estoque"
+  },
+  {
+   "modelo": "novo-02",
+   "cor": "dourado com lente clara",
+   "fotos": 3,
+   "motivo": "modelo fora do catálogo: falta nome, preço e estoque"
+  },
+  {
+   "modelo": "novo-03",
+   "cor": "dourado com lente degradê",
+   "fotos": 2,
+   "motivo": "modelo fora do catálogo: falta nome, preço e estoque"
+  },
+  {
+   "modelo": "novo-04",
+   "cor": "preto com lente degradê",
+   "fotos": 2,
+   "motivo": "modelo fora do catálogo: falta nome, preço e estoque"
+  },
+  {
+   "modelo": "novo-05",
+   "cor": "tartaruga escura com lente preta",
+   "fotos": 2,
+   "motivo": "modelo fora do catálogo: falta nome, preço e estoque"
+  },
+  {
+   "modelo": "novo-06",
+   "cor": "dourado com lente degradê",
+   "fotos": 3,
+   "motivo": "modelo fora do catálogo: falta nome, preço e estoque"
+  }
+ ]
+}

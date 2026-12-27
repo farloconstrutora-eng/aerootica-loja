@@ -110,6 +110,14 @@ export function criarServicoPedidos(db, pagador, cfg) {
         const ja = await q.query("select 1 from pedidos where usuario_id = $1 and status = any($2) limit 1", [usuario.id, ORDEM]);
         if (ja.rows.length) throw falha(403, "email_nao_confirmado", "Confirme seu e-mail para continuar.");
       }
+      // carrinho salvo antes da junção das cores (FARLO-227): o id do registro desativado vira o produto e a cor que ficaram
+      const { rows: ant } = await q.query(
+        `select r.id_antigo, r.produto_id, r.cor_id from produto_redirecionamentos r join produtos a on a.id = r.id_antigo
+         where r.id_antigo = any($1) and not a.ativo`, [[...qtd.values()].map((x) => x.id)]);
+      for (const x of qtd.values()) {
+        const r = ant.find((a) => a.id_antigo === x.id);
+        if (r) { x.id = r.produto_id; x.corId = x.corId || r.cor_id || ""; }
+      }
       const ids = [...new Set([...qtd.values()].map((x) => x.id))];
       const { rows: prods } = await q.query("select id, nome, preco, preco_promocional, promocao_ate::text as promocao_ate, ativo, estoque from produtos where id = any($1)", [ids]);
       const porId = new Map(prods.map((p) => [p.id, p]));
