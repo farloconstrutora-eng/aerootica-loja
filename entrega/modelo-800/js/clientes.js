@@ -253,6 +253,20 @@
     });
   }
 
+  /* observação digitada e não salva: pergunta antes de fechar a ficha */
+  function saindo(fn) {
+    var ta = $("[data-cli-obs]"), c = S.ficha && S.ficha.cliente;
+    if (!ta || !c || ta.value.trim() === (c.observacoes || "").trim()) { fn(); return; }
+    P().confirmar({
+      titulo: "Sair sem salvar?", texto: "A observação deste cliente não foi salva e vai se perder.", sim: "Sair sem salvar",
+      acao: function () { return Promise.resolve(); }, depois: fn
+    });
+  }
+  function fecharFicha() {
+    A.closeModal($("#client-modal"));
+    var b = $('[data-cli-open="' + S.aberto + '"]'); if (b) b.focus();
+  }
+
   function limpar() { S.q = ""; S.reg = ""; S.comp = ""; S.tag = ""; carregar(false); }
 
   function eventos() {
@@ -271,6 +285,12 @@
     $("[data-cli-ord]").addEventListener("change", function (e) { S.ord = e.target.value; carregar(false); });
 
     var m = $("#client-modal");
+    /* X, fundo e Esc: antes do aero.js, que fecharia direto */
+    m.addEventListener("click", function (e) { if (e.target.closest("[data-close]")) { e.stopPropagation(); saindo(fecharFicha); } }, true);
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || e.defaultPrevented || m.hidden || !$("#confirm-modal").hidden) return;
+      e.preventDefault(); e.stopImmediatePropagation(); saindo(fecharFicha);   /* Immediate: o Esc do painel.js fecharia a pergunta recém-aberta */
+    }, true);
     m.addEventListener("click", function (e) {
       var t = e.target, b;
       if (t.closest("[data-cli-tag-add]")) { addTag(); return; }
@@ -279,9 +299,11 @@
       if (t.closest("[data-cli-ficha-retry]")) { ficha(S.aberto); return; }
       if ((b = t.closest("[data-cli-pedido]"))) {
         /* fecha a ficha e abre o pedido no modal do painel */
-        m.hidden = true;
-        if (!document.querySelector(".modal:not([hidden]), .drawer:not([hidden])")) document.body.classList.remove("is-locked");
-        P().abrirPedido(b.getAttribute("data-cli-pedido"));
+        saindo(function () {
+          m.hidden = true;
+          if (!document.querySelector(".modal:not([hidden]), .drawer:not([hidden])")) document.body.classList.remove("is-locked");
+          P().abrirPedido(b.getAttribute("data-cli-pedido"));
+        });
       }
     });
     m.addEventListener("keydown", function (e) {

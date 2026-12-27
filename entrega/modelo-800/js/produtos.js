@@ -73,7 +73,7 @@
       if (S.f === "inativos" && p.ativo) return false;
       if (S.f === "esgotados" && !temEsgotado(p)) return false;
       if (S.f === "acabando" && !temAcabando(p)) return false;
-      if (q && sem(p.nome + " " + (p.marca || "")).indexOf(q) < 0) return false;
+      if (q && sem([p.nome, p.marca].concat((p.cores || []).map(function (c) { return c.nome; })).join(" \u0001 ")).indexOf(q) < 0) return false;
       return true;
     });
   }
@@ -278,7 +278,7 @@
           '<section class="ped__sec" aria-labelledby="pf-fotos-t">' +
             '<h2 class="ped__h" id="pf-fotos-t">Fotos' + AST + '</h2>' +
             '<div class="field pfotos-field" data-pf-fotos-field>' +
-              '<p class="help" id="pf-fotos-h">Pelo menos 1 foto, até ' + MAX_FOTOS + '. JPG, PNG ou WebP, até 5 MB cada. A primeira é a capa, a que aparece na vitrine.</p>' +
+              '<p class="help" id="pf-fotos-h">Pelo menos 1 foto, até ' + MAX_FOTOS + '. JPG, PNG ou WebP. A primeira é a capa, a que aparece na vitrine.</p>' +
               '<div data-pf-fotos></div>' +
               '<label class="btn btn--sm btn--ghost pfotos__up"><input class="sr-only" id="pf-fotos" type="file" multiple accept="image/jpeg,image/png,image/webp" data-pf-foto aria-required="true" aria-describedby="pf-fotos-h pf-fotos-e"><span data-pf-up-txt>Adicionar fotos</span></label>' +
               '<span class="err" id="pf-fotos-e">' + T.fotoFalta + "</span>" +
@@ -376,7 +376,6 @@
     arqs.forEach(function (a) {
       if (d.fotos.length >= MAX_FOTOS) { erros.push("Limite de " + MAX_FOTOS + " fotos."); return; }
       if (!/^image\/(jpeg|png|webp)$/.test(a.type)) { erros.push(a.name + ": use JPG, PNG ou WebP."); return; }
-      if (a.size > 5 * 1024 * 1024) { erros.push(a.name + ": a foto passa de 5 MB."); return; }
       d.fotos.push({ k: chave(), url: URL.createObjectURL(a), alt: "", file: a }); n++;
     });
     inp.value = "";
@@ -646,6 +645,26 @@
     inv.focus();
   }
 
+  /* Foto acima do limite do servidor (5 MB): reduzida aqui, no maior tamanho que a loja usa (1600 px) */
+  function caber(a) {
+    if (a.size <= 5 * 1024 * 1024) return Promise.resolve(a);
+    return new Promise(function (ok, nok) {
+      var img = new Image(), url = URL.createObjectURL(a);
+      function falhou() { URL.revokeObjectURL(url); nok({ mensagem: "Não deu para reduzir a foto " + a.name + ". Tire essa foto ou escolha outra." }); }
+      img.onerror = falhou;
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        /* WebP guarda o fundo transparente do PNG; navegador que não gera WebP devolve PNG */
+        c.toBlob(function (b) {
+          if (!b || b.size > 5 * 1024 * 1024) { falhou(); return; }
+          URL.revokeObjectURL(url); ok(new File([b], a.name, { type: b.type }));
+        }, a.type === "image/jpeg" ? "image/jpeg" : "image/webp", .9);
+      };
+      img.src = url;
+    });
+  }
   function emFila(l, fn) { return l.reduce(function (pr, x) { return pr.then(function () { return fn(x); }); }, Promise.resolve()); }
   /* Deixa as fotos do servidor iguais às da tela: envia as novas, apaga as removidas e ordena.
      o = { fotos, servidor } (produto ou cor); api = { enviar(arquivo), apagar(i), ordenar(ordem) }, cada um devolve o Produto */
@@ -659,7 +678,7 @@
     return emFila(o.fotos.filter(function (x) { return o.servidor.indexOf(x.k) < 0; }), function (x) {
       /* no limite, abre a vaga antes: o servidor recusa a 9ª foto. Fora disso, apaga só no fim (o produto nunca fica sem foto) */
       var vaga = o.servidor.length >= MAX_FOTOS ? apagar(removidas()[0]) : Promise.resolve();
-      return vaga.then(function () { return P().chamar(api.enviar(x.file)); }).then(function (p) { o.servidor.push(x.k); trocar(p); });
+      return vaga.then(function () { return caber(x.file); }).then(function (a) { return P().chamar(api.enviar(a)); }).then(function (p) { o.servidor.push(x.k); trocar(p); });
     }).then(function () {
       return emFila(removidas(), apagar);
     }).then(function () {
