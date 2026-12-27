@@ -2268,3 +2268,21 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .pcesc__op input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; accent-color: var(--ink); }
 .pcesc__am { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1px solid rgba(17, 17, 18, .25); }
 @media (max-width: 559px) { .pcesc { display: grid; grid-template-columns: 1fr 1fr; } .pcesc__op { padding: .4rem .7rem; } }
+
+/* ---------- FARLO-223: estoque de cada cor na lista do painel ---------- */
+.prow__cores { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .1rem .35rem; font-size: .85rem; line-height: 1.4; color: var(--ink-2); }
+.prow__cores li { min-width: 0; overflow-wrap: anywhere; }
+.prow__cores li:not(:last-child)::after { content: "·"; margin-left: .35rem; color: var(--mute); }
+.prow__cores strong { font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.psit--cor { max-width: 100%; padding: .2rem .6rem; border-radius: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+/* celular: "Estoque" em cima do número e letras menos espaçadas, para o nome da cor caber no selo sem partir a palavra */
+@media (max-width: 559px) {
+  .psit--cor { letter-spacing: .05em; }
+  .prow:has(.prow__cores) .prow__qty .prow__k { display: block; margin: 0 0 .15rem; }
+}
+@media (min-width: 900px) {
+  /* embaixo do total, na largura da coluna do estoque mais a dos botões */
+  /* width 0 + min-width 100%: a lista quebra linha em vez de alargar a coluna e desalinhar os botões */
+  .prow__cores { grid-column: 4 / -1; grid-row: 2; width: 0; min-width: 100%; }
+  .prow:has(.prow__cores) .prow__acts { grid-column: 5; grid-row: 1; }
+}
