@@ -745,7 +745,7 @@
           if (f.regiao && c.regiao !== f.regiao) return false;
           if (f.etiqueta && c.etiquetas.indexOf(f.etiqueta) < 0) return false;
           if (f.comprouEmDias && !(c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) <= f.comprouEmDias * 864e5)) return false;
-          if (f.semComprarDias && c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) <= f.semComprarDias * 864e5) return false;
+          if (f.semComprarDias && !(c.ultimoPedidoEm && hoje - Date.parse(c.ultimoPedidoEm) > f.semComprarDias * 864e5)) return false;
           return true;
         });
         var ord = f.ordem || "ultimo";
