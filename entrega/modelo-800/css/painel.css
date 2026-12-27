@@ -59,6 +59,17 @@
   .admin .ptab--not .ptab__txt { display: none; }
   .admin .ptab__sino { display: block; }
 }
+/* celular estreito (360, 375): as 5 abas cabem sem rolar para o lado */
+@media (max-width: 389px) {
+  .admin .ptabs { gap: 0; }
+  .admin .ptab { padding: 0 .25rem; }
+  .admin .ptab--not { padding: 0 .3rem; }
+  .admin .ptools [data-not-all] { flex: 0 1 auto; min-width: 0; padding: 0 .5rem; white-space: normal; line-height: 1.15; }
+}
+@media (max-width: 349px) {
+  .admin .ptab { padding: 0 .1rem; font-size: .75rem; letter-spacing: -.01em; }
+  .admin .ptab--not { padding: 0 .1rem; gap: .15rem; }
+}
 
 .admin .ptab-head { flex: 1 1 auto; min-width: 0; margin: 0; display: flex; justify-content: flex-end; }
 .admin .ptools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2); width: 100%; min-width: 0; }
@@ -261,11 +272,12 @@
 .admin .pk__itens .mini { width: 44px; height: 20px; }
 .admin .pk__itxt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin .pk__hit { margin: 0; font-size: .75rem; color: var(--ink-2); }
-.admin .pk__pe { display: flex; align-items: center; gap: .4rem; margin-top: 2px; min-width: 0; }
-.admin .pk .st { min-height: 20px; padding: 0 .45rem; font-size: .75rem; }
+.admin .pk__pe { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: 2px; min-width: 0; }
+.admin .pk .st { min-height: 20px; padding: 0 .4rem; font-size: .75rem; }
 .admin .pk__ent { font-size: .75rem; color: var(--ink-2); white-space: nowrap; }
 .admin .pk__acts { position: relative; z-index: 1; display: flex; gap: 4px; margin-left: auto; }
-.admin .pk__acts .btn--sm { padding: 0 .7rem; }
+.admin .pk__acts .btn--sm { padding: 0 .5rem; }
+@media (min-width: 900px) and (pointer: fine) { .admin .pk__acts .pmais { width: 32px; min-width: 32px; } }
 @media (prefers-reduced-motion: reduce) { .admin .pk { transition: none; } }
 
 /* ================= Histórico ================= */
@@ -469,6 +481,8 @@
   .admin .nrow { grid-template-columns: minmax(0, 1fr) 8.5rem auto; grid-template-areas: "t d b"; min-height: 44px; }
   .admin .nrow__t { display: block; white-space: nowrap; text-overflow: ellipsis; }
 }
+/* aviso de estorno: diz o que fazer, então aparece inteiro */
+.admin .nrow:has(.est) .nrow__t { display: block; white-space: normal; overflow: visible; }
 
 /* ================= Janelas: pedido, cliente, confirmação ================= */
 .admin .pjan { grid-template-rows: auto minmax(0, 1fr) auto; }
