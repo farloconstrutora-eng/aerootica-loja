@@ -495,8 +495,9 @@ export async function rotasAdmin(api) {
 
   api.get("/admin/notificacoes/resumo", async () => {
     await pedidos.processarSimulacoes();
-    const { rows } = await db.query("select count(*)::int as n from notificacoes where not lida");
-    return { naoLidas: rows[0].n };
+    // ultimaEm: o painel usa para saber que chegou aviso novo e recarregar as listas
+    const { rows } = await db.query("select count(*) filter (where not lida)::int as n, max(criada_em) as ultima from notificacoes");
+    return { naoLidas: rows[0].n, ultimaEm: rows[0].ultima ? new Date(rows[0].ultima).toISOString() : null };
   });
 
   api.post("/admin/notificacoes/:id/lida", async (req, reply) => {

@@ -14,6 +14,7 @@
 
   var S = { estado: "inicio", lista: [], resumo: null, tags: [], q: "", reg: "", comp: "", tag: "", ord: "ultimo", aberto: null, ficha: null, pedido: 0 };
   var $ = function (s, r) { return (r || document).querySelector(s); };
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
   function esc(s) { return A.esc(s == null ? "" : s); }
   function money(c) { return API.centavos(c || 0); }
   function P() { return A.painel; }
@@ -180,7 +181,7 @@
       "</section>";
   }
   function ficha(id) {
-    S.aberto = id;
+    S.aberto = id; S.ficha = null;
     var m = $("#client-modal");
     $("#client-title").textContent = "Cliente";
     $("[data-client-body]").innerHTML = '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando…</p></div>';
@@ -190,7 +191,7 @@
       desenharFicha(r);
       var f = $("[data-client-body] a[href], [data-client-body] button, [data-client-body] textarea"); if (f) f.focus();
     }, function (e) {
-      if (e && (e.status === 401 || e.status === 403)) return;
+      if (S.aberto !== id || (e && (e.status === 401 || e.status === 403))) return;
       $("[data-client-body]").innerHTML = '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">' + esc(P().msg(e)) + '</p><button class="btn btn--sm" type="button" data-cli-ficha-retry>Tentar de novo</button></div>';
     });
   }
@@ -201,18 +202,23 @@
   function msgTag(t) { var el = $("#cf-tag-msg"); if (el) el.textContent = t; }
   function salvarTags(novas, txt) {
     var c = S.ficha && S.ficha.cliente; if (!c) return;
-    var btn = $("[data-cli-tag-add]"); btn.disabled = true;
+    var btn = $("[data-cli-tag-add]"); if (btn.disabled) return;   /* uma por vez: cada gravação manda a lista inteira */
+    var trava = function (v) { btn.disabled = v; $$("[data-cli-tag-rm]").forEach(function (b) { b.disabled = v; }); };
+    trava(true);
     P().chamar(API.admin.salvarCliente(c.id, { etiquetas: novas })).then(function (r) {
-      S.ficha = r; atualizaLinha(r.cliente);
-      $("[data-cli-tags]").innerHTML = blocoTags(r.cliente);
-      btn.disabled = false; msgTag(txt);
-      var inp = $("[data-cli-tag-in]"); inp.value = ""; inp.focus();
+      atualizaLinha(r.cliente);
+      if (S.aberto === c.id) {   /* outra ficha pode ter sido aberta enquanto salvava */
+        S.ficha = r;
+        $("[data-cli-tags]").innerHTML = blocoTags(r.cliente);
+        btn.disabled = false; msgTag(txt);
+        var inp = $("[data-cli-tag-in]"); inp.value = ""; inp.focus();
+      }
       /* etiquetas em uso mudaram: atualiza o filtro e a lista */
       P().chamar(API.admin.etiquetasClientes()).then(function (x) { S.tags = (x.itens || []).slice().sort(function (a, b) { return a.localeCompare(b, "pt-BR"); }); if (S.tag && S.tags.indexOf(S.tag) < 0) S.tag = ""; render(); }, function () {});
       render();
     }, function (e) {
-      if (e && (e.status === 401 || e.status === 403)) return;
-      btn.disabled = false; msgTag(P().msg(e));
+      if (S.aberto !== c.id || (e && (e.status === 401 || e.status === 403))) return;
+      trava(false); msgTag(P().msg(e));
     });
   }
   function addTag() {
@@ -237,7 +243,7 @@
     var ta = $("[data-cli-obs]"), btn = $("[data-cli-obs-save]"), m = $("[data-cli-obs-msg]");
     btn.disabled = true; btn.textContent = "Salvando…"; m.textContent = "";
     P().chamar(API.admin.salvarCliente(c.id, { observacoes: ta.value })).then(function (r) {
-      S.ficha = r;
+      if (S.aberto === c.id) S.ficha = r;
       btn.disabled = false; btn.textContent = "Salvar observações";
       m.textContent = "Observações salvas.";
     }, function (e) {

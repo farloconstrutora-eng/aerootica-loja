@@ -160,9 +160,10 @@
   function carregar() {
     if (S.estado !== "ok") { S.estado = "carregando"; render(); }
     return P().chamar(API.admin.produtos({})).then(function (r) {
-      S.lista = r.itens || []; S.estado = "ok"; render();
+      S.lista = r.itens || []; S.estado = "ok"; P().atualizou(); render();
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
+      if (S.estado === "ok") { P().naoAtualizou(e); return; }   /* a lista que já estava na tela fica */
       S.estado = "erro"; S.erro = P().msg(e); render();
     });
   }
@@ -170,7 +171,9 @@
   function linhaNova(id, foco, txt) {
     render();
     var li = $('[data-prow="' + id + '"]');
-    if (!li) return;
+    /* saiu do filtro escolhido (ex.: a última peça em "Acabando"): o aviso vai para o topo da aba */
+    $("[data-tab-msg]").textContent = li ? "" : txt || "";
+    if (!li) { $('[data-p-f="' + S.f + '"]').focus(); return; }
     if (txt) li.querySelector("[data-p-msg]").textContent = txt;
     var el = foco && li.querySelector(foco);
     if (el) el.focus();
@@ -198,6 +201,8 @@
       trocar(np); S.venda = null; linhaNova(id, "[data-p-vendi]", (corId ? "Venda registrada. " : "") + estoqueTxt(np, corId));
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
+      /* a peça já tinha saído (ex.: vendida pelo site): traz o estoque certo e explica */
+      if (e && e.status === 409) { S.venda = null; carregar().then(function () { linhaNova(id, "[data-p-vendi]", P().msg(e)); }); return; }
       bs.forEach(function (b) { b.disabled = false; }); $('[data-p-msg="' + id + '"]').textContent = P().msg(e);
     });
   }
@@ -228,6 +233,8 @@
     promoErro: "O preço promocional precisa ser maior que zero e menor que o preço normal.",
     dataSemPromo: "Preencha o preço promocional ou apague a data.",
     dataPassou: "Escolha hoje ou uma data depois de hoje.",
+    apagado: "Produto apagado.",
+    apagadoComPedido: "Este produto já tem pedido, então continua guardado como Inativo. Ele saiu da loja.",
     corNome: "Dê um nome para a cor.", /* textos das cores: Nami, FARLO-213 */
     corRepetida: "Já existe uma cor com este nome.",
     estAjuda: "Quantas peças tem agora.", /* estoque por cor (FARLO-212) */
@@ -235,7 +242,7 @@
     salvoNaLoja: "Produto salvo. Já está na loja.",
     salvoEscondido: "Produto salvo e escondido da loja."
   };
-  var E = { aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], estBase: 0, estManual: null, corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
+  var E = { aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], estBase: 0, estManual: null, marca: null, promoAte: null, corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
 
   function reais(c) { return c ? (c / 100).toFixed(2).replace(".", ",") : ""; }
   function centavos(v) {
@@ -300,7 +307,7 @@
             campo("pf-preco", "Preço (R$)" + AST, "Valor de venda, em reais.", "Informe um preço maior que zero.", '<input id="pf-preco" name="preco" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="189,90" required aria-required="true" value="' + reais(p.preco) + '"' + desc("pf-preco", 1, 1) + ">") +
             '<div class="pform__2">' +
               campo("pf-promo", "Preço promocional (R$)" + OPC, "Na loja, o preço normal aparece riscado.", T.promoErro, '<input id="pf-promo" name="precoPromocional" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="149,90" value="' + reais(p.precoPromocional) + '"' + desc("pf-promo", 1, 1) + ">") +
-              campo("pf-ate", "Promoção até" + OPC, venceu ? "A promoção venceu em " + dataBR(p.promocaoAte) + ". Troque ou apague a data." : "No dia seguinte volta o preço normal.", T.dataPassou, '<input id="pf-ate" name="promocaoAte" type="date" min="' + A.hoje() + '" value="' + esc(p.promocaoAte || "") + '"' + desc("pf-ate", 1, 1) + ">") +
+              campo("pf-ate", "Promoção até" + OPC, venceu ? "A promoção venceu em " + dataBR(p.promocaoAte) + " e a loja já mostra o preço normal. Para fazer outra, troque a data." : "No dia seguinte volta o preço normal.", T.dataPassou, '<input id="pf-ate" name="promocaoAte" type="date" min="' + A.hoje() + '" value="' + esc(p.promocaoAte || "") + '"' + desc("pf-ate", 1, 1) + ">") +
             "</div>" +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-site-t">' +
@@ -495,7 +502,7 @@
     var promoTxt = f.precoPromocional.value.trim();
     return {
       nome: f.nome.value.trim(), categoria: f.categoria.value, linha: f.linha.value,
-      marca: f.linha.value === "grife" ? f.marca.value.trim() : null,
+      marca: f.linha.value === "grife" ? f.marca.value.trim() : f.linha.value === "propria" ? E.marca : null,
       preco: centavos(f.preco.value), descricao: f.descricao.value.trim(),
       precoPromocional: promoTxt === "" ? null : centavos(promoTxt), promocaoAte: f.promocaoAte.value || null,
       estoque: f.estoque.value.trim() === "" ? NaN : +A.digits(f.estoque.value), ativo: f.ativo.checked
@@ -565,6 +572,9 @@
     E.cores = ((p && p.cores) || []).map(corTela);
     E.coresServidor = E.cores.map(function (c) { return c.id; });
     E.corPrevia = ""; E.estBase = p ? p.estoque : null; E.estManual = null;
+    /* a marca própria também tem marca ("Aero"), que não aparece no formulário: guardada para não se perder ao salvar */
+    E.marca = p && p.linha === "propria" ? p.marca || null : null;
+    E.promoAte = p ? p.promocaoAte || null : null;
     E.aba = "vitrine"; E.criado = false;
     var box = $("[data-ped]");
     box.innerHTML = tela(p);
@@ -575,7 +585,7 @@
     pintarCores();
     pintarPrevia();
     E.base = retrato();
-    document.title = (p ? "Editar produto" : "Criar produto") + " | Painel | Aero Ótica";
+    P().titulo((p ? "Editar produto" : "Criar produto") + " | Painel | Aero Ótica");
     try { history.pushState({ aeroPed: true }, ""); } catch (e) { /* file:// antigo */ }
     window.scrollTo(0, 0);
     $("#ped-title").focus();
@@ -589,7 +599,7 @@
     var box = $("[data-ped]");
     box.hidden = true; box.innerHTML = "";
     $("[data-dash]").classList.remove("is-ped");
-    document.title = "Painel | Aero Ótica";
+    P().titulo("");
     if (history.state && history.state.aeroPed) { E.voltarPop = true; try { history.back(); } catch (e) { E.voltarPop = false; } }
     render();
     $("[data-tab-msg]").textContent = msg || "";
@@ -624,7 +634,7 @@
     ok = marca("pf-preco", !(d.preco > 0)) && ok;
     var temPromo = f.precoPromocional.value.trim() !== "";
     ok = marca("pf-promo", temPromo && !(d.precoPromocional > 0 && (!(d.preco > 0) || d.precoPromocional < d.preco))) && ok;
-    var erroData = d.promocaoAte && !temPromo ? T.dataSemPromo : d.promocaoAte && d.promocaoAte < A.hoje() ? T.dataPassou : "";
+    var erroData = d.promocaoAte && !temPromo ? T.dataSemPromo : d.promocaoAte && d.promocaoAte < A.hoje() && d.promocaoAte !== E.promoAte ? T.dataPassou : ""; /* a que já tinha vencido pode ficar */
     ok = marca("pf-ate", !!erroData, erroData) && ok;
     ok = marca("pf-est", !(d.estoque >= 0) || !/^\d+$/.test(f.estoque.value.trim())) && ok;
     return ok;
@@ -640,14 +650,18 @@
   /* Deixa as fotos do servidor iguais às da tela: envia as novas, apaga as removidas e ordena.
      o = { fotos, servidor } (produto ou cor); api = { enviar(arquivo), apagar(i), ordenar(ordem) }, cada um devolve o Produto */
   function gravarFotos(o, api) {
+    var ficam = chaves(o.fotos);
+    function removidas() { return o.servidor.filter(function (k) { return ficam.indexOf(k) < 0; }).reverse(); }
+    function apagar(k) {
+      var i = o.servidor.indexOf(k);
+      return P().chamar(api.apagar(i)).then(function (p) { o.servidor.splice(i, 1); trocar(p); });
+    }
     return emFila(o.fotos.filter(function (x) { return o.servidor.indexOf(x.k) < 0; }), function (x) {
-      return P().chamar(api.enviar(x.file)).then(function (p) { o.servidor.push(x.k); trocar(p); });
+      /* no limite, abre a vaga antes: o servidor recusa a 9ª foto. Fora disso, apaga só no fim (o produto nunca fica sem foto) */
+      var vaga = o.servidor.length >= MAX_FOTOS ? apagar(removidas()[0]) : Promise.resolve();
+      return vaga.then(function () { return P().chamar(api.enviar(x.file)); }).then(function (p) { o.servidor.push(x.k); trocar(p); });
     }).then(function () {
-      var ficam = chaves(o.fotos), sai = o.servidor.filter(function (k) { return ficam.indexOf(k) < 0; }).reverse();
-      return emFila(sai, function (k) {
-        var i = o.servidor.indexOf(k);
-        return P().chamar(api.apagar(i)).then(function (p) { o.servidor.splice(i, 1); trocar(p); });
-      });
+      return emFila(removidas(), apagar);
     }).then(function () {
       var ordem = o.fotos.map(function (x) { return o.servidor.indexOf(x.k); });
       if (ordem.every(function (v, i) { return v === i; })) return null;
@@ -686,7 +700,8 @@
     var d = ler();
     if (!validar(f, d)) { primeiroInvalido(); return; }
     var btn = f.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = "Salvando…";
-    var id = S.edit, antes = JSON.parse(E.base).cores, mexeuCores = JSON.stringify(antes) !== JSON.stringify(JSON.parse(retrato()).cores);
+    var id = S.edit, estCores = function (r) { return JSON.stringify(JSON.parse(r).cores.map(function (c) { return [c[0], c[1].ativo, c[1].estoque]; })); },
+      mexeuCores = estCores(E.base) !== estCores(retrato()); /* nome, amostra e foto não mexem no estoque */
     var inicio = id ? Promise.resolve() : P().chamar(API.admin.criarProduto(Object.assign({}, d, { ativo: false }))).then(function (p) {
       id = S.edit = p.id; E.criado = true; trocar(p);
       $("#ped-title").textContent = "Editar produto";
@@ -722,14 +737,15 @@
     var p = acha(S.edit); if (!p) return;
     P().confirmar({
       titulo: "Apagar “" + p.nome + "”?",
-      texto: "O produto some do painel e do site e não dá para desfazer. Se você só quer esconder, desmarque “Mostrar no site”.",
+      texto: "O produto some da loja e do painel e não dá para desfazer. Se ele já tem pedido, fica guardado como Inativo. Se você só quer esconder, desmarque “Mostrar no site”.",
       sim: "Apagar produto",
       acao: function () { return P().chamar(API.admin.apagarProduto(p.id)); },
       depois: function () {
         S.lista = S.lista.filter(function (x) { return x.id !== p.id; });
         E.base = retrato();
-        fecharTela("Produto apagado.");
-        carregar(); /* o servidor pode ter só desativado (contrato §7) */
+        fecharTela();
+        /* com pedido, o servidor só desativa (contrato §7) */
+        carregar().then(function () { $("[data-tab-msg]").textContent = acha(p.id) ? T.apagadoComPedido : T.apagado; });
       }
     });
   }

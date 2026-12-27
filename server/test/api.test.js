@@ -109,6 +109,11 @@ test("Pix simulado confirma, cria notificação; painel avança e cancela com es
   assert.equal(pago.json.pagamento.status, "confirmado");
   const nots = await req("GET", "/api/admin/notificacoes/resumo", { cookie: adm });
   assert.ok(nots.json.naoLidas >= 1);
+  // a data do último aviso muda só quando chega aviso, não quando alguém lê
+  await req("POST", "/api/admin/notificacoes/lidas", { cookie: adm });
+  const lidas = await req("GET", "/api/admin/notificacoes/resumo", { cookie: adm });
+  assert.equal(lidas.json.naoLidas, 0);
+  assert.ok(lidas.json.ultimaEm && lidas.json.ultimaEm === nots.json.ultimaEm);
 
   // não pula etapa
   const pulo = await req("PATCH", `/api/admin/pedidos/${o.id}`, { cookie: adm, corpo: { status: "enviado" } });
