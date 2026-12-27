@@ -16,7 +16,9 @@
    8. linhas e cartões na primeira carga ........ linhas()        [data-orders], [data-prod-list], [data-cli-list], [data-not-list]
    9. status do pedido mudou (Pago → Separado → Enviado) e produto salvo ... retorno()
   10. avisos do painel com entrada .............. retorno()       [data-tab-msg], [data-od-msg]
-  11. notificação nova: pulso no número e destaque da linha ... notificacoes()  [data-not-tab] */
+  11. notificação nova: pulso no número e destaque da linha ... notificacoes()  [data-not-tab]
+   Vitrine, de novo:
+  12. cartão aumenta com o mouse ou o teclado ... aumentar()     [data-grid] > li.card[data-card] (FARLO-225) */
 (function () {
   "use strict";
 
@@ -71,10 +73,16 @@
     var grid = $("[data-grid]");
     if (!grid) return;
     var io = null, vistos = {}, antes = null;
-    function chave(c) { var a = c.querySelector("a[href]"); return a ? a.getAttribute("href") : ""; }
+    /* o link muda com a cor escolhida (FARLO-226): o cartão é identificado pelo data-card (id do produto) */
+    function chave(c) {
+      var id = c.getAttribute("data-card");
+      if (id) return id;
+      var a = c.querySelector("a[href]"); return a ? a.getAttribute("href") : "";
+    }
     function cards() { return $$(":scope > li.card:not(.card--sk)", grid); }
     /* Antes do filtro redesenhar a grade (clique em captura, antes do m800.js), guarda onde cada cartão estava */
     function fotografar() {
+      zoomFechar(true); /* cartão aumentado volta ao tamanho na hora: a posição medida é a da grade */
       if (calmo()) return;
       antes = {};
       cards().forEach(function (c) { var r = c.getBoundingClientRect(); antes[chave(c)] = { x: r.left, y: r.top, el: c }; });
@@ -97,6 +105,7 @@
         var fant = o.el.cloneNode(true);
         fant.setAttribute("aria-hidden", "true"); fant.setAttribute("inert", "");
         fant.classList.add("fx-fantasma");
+        fant.classList.remove("fx-zoom", "fx-zoom-sai");
         fant.style.width = o.el.offsetWidth + "px";
         fant.style.left = (o.x - gr.left) + "px"; fant.style.top = (o.y - gr.top) + "px";
         grid.appendChild(fant);
@@ -437,9 +446,162 @@
     }).observe(lista, { childList: true, subtree: true });
   }
 
+  /* ---------- 12. vitrine: cartão aumenta com o mouse (FARLO-225) ----------
+     Com o mouse parado um instante sobre o cartão (ou o foco do teclado dentro dele), o cartão cresce por cima dos
+     vizinhos: só transform, a grade e a altura da página não mudam. Nas pontas ele cresce para dentro, sem sair da
+     tela nem passar por baixo do cabeçalho. Esc fecha. Toque (sem mouse): nada muda. "Reduzir movimento": aumenta
+     sem animar (fx.css). Trocar foto ou cor não fecha: o li continua o mesmo. Filtro, busca e página recriam os li:
+     os eventos ficam no document e o cartão velho sai da tela junto com a classe. */
+  var zoomFechar = function () {};
+  function aumentar() {
+    var grid = $("[data-grid]");
+    if (painel || !grid || !window.matchMedia) return;
+    var mouse = window.matchMedia("(hover: hover) and (pointer: fine)");
+    var ESC = 1.15, ESPERA = 180, TROCA = 90, MARGEM = 8, SAIDA = 320;
+    var aberto = null, alvo = null, timer = 0, dispensado = null, rolando = 0;
+
+    function cardDe(el) {
+      var c = el && el.closest && el.closest("li.card[data-card]");
+      return c && c.parentNode === grid ? c : null;
+    }
+    function teclado(c) { try { return !!c.querySelector(":focus-visible"); } catch (e) { return false; } }
+    function cancelar() { clearTimeout(timer); timer = 0; alvo = null; }
+
+    /* posição na grade sem transform (o cartão pode estar no meio de uma animação) e o espaço livre da janela */
+    function medir(c) {
+      var gr = grid.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight;
+      if (!w || !h) return null;
+      var x = gr.left + c.offsetLeft, y = gr.top + c.offsetTop;
+      var topo = 0, cab = $(".site-header");
+      if (cab) { var r = cab.getBoundingClientRect(); if (r.bottom > 0) topo = r.bottom; }
+      var L = MARGEM, R = raiz.clientWidth - MARGEM, T = topo + MARGEM, B = (window.innerHeight || raiz.clientHeight) - MARGEM;
+      var s = Math.min(ESC, (R - L) / w, (B - T) / h);
+      if (s < 1.02) return null; /* sem espaço para crescer: fica como está */
+      var nw = w * s, nh = h * s, nx = x - (nw - w) / 2, ny = y - (nh - h) / 2, dx = 0, dy = 0;
+      if (nx < L) dx = L - nx; else if (nx + nw > R) dx = R - nx - nw;
+      if (ny < T) dy = T - ny; else if (ny + nh > B) dy = B - ny - nh;
+      return { s: s, dx: Math.round(dx), dy: Math.round(dy) };
+    }
+    function posicionar(c, m) {
+      c.style.setProperty("--fx-zs", m.s.toFixed(4));
+      c.style.setProperty("--fx-zx", m.dx + "px");
+      c.style.setProperty("--fx-zy", m.dy + "px");
+    }
+    function limpar(c) {
+      c.classList.remove("fx-zoom", "fx-zoom-sai");
+      c.style.removeProperty("--fx-zs"); c.style.removeProperty("--fx-zx"); c.style.removeProperty("--fx-zy");
+    }
+    function abrir(c) {
+      cancelar();
+      if (!c.isConnected || c === aberto || c === dispensado || !mouse.matches) return;
+      if (aberto) fechar();
+      var m = medir(c);
+      if (!m) return;
+      if (c.__fxZoomSai) { clearTimeout(c.__fxZoomSai); c.__fxZoomSai = 0; }
+      posicionar(c, m);
+      c.classList.remove("fx-zoom-sai");
+      c.classList.add("fx-zoom");
+      aberto = c;
+    }
+    /* imediato: volta ao tamanho sem transição (antes de o filtro medir a grade) */
+    function fechar(imediato) {
+      cancelar();
+      var c = aberto;
+      if (!c) return;
+      aberto = null;
+      if (imediato) {
+        c.style.transition = "none";
+        limpar(c);
+        void c.offsetWidth;
+        c.style.transition = "";
+        return;
+      }
+      /* encolhendo, fica por cima dos vizinhos (e por baixo do que abre) até terminar */
+      c.classList.remove("fx-zoom");
+      c.classList.add("fx-zoom-sai");
+      clearTimeout(c.__fxZoomSai);
+      c.__fxZoomSai = setTimeout(function () { c.__fxZoomSai = 0; if (!c.classList.contains("fx-zoom")) limpar(c); }, SAIDA);
+    }
+    zoomFechar = fechar;
+    function agendar(c, ms) {
+      if (alvo === c) return;
+      cancelar();
+      alvo = c;
+      timer = setTimeout(function () {
+        timer = 0;
+        if (alvo !== c) return;
+        alvo = null;
+        if (c.isConnected && c.matches(":hover")) abrir(c);
+      }, ms);
+    }
+
+    document.addEventListener("pointerover", function (e) {
+      if (e.pointerType !== "mouse" || !mouse.matches) return;
+      var c = cardDe(e.target);
+      if (!c) { if (alvo) cancelar(); return; }
+      if (c === aberto) { if (alvo) cancelar(); return; }
+      if (c === dispensado) return;
+      /* vindo de um cartão aberto: o outro abre logo, sem a espera toda */
+      agendar(c, aberto ? TROCA : ESPERA);
+    });
+    document.addEventListener("pointerout", function (e) {
+      if (e.pointerType !== "mouse") return;
+      var c = cardDe(e.target);
+      if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
+      if (alvo === c) cancelar();
+      if (dispensado === c && !c.contains(document.activeElement)) dispensado = null;
+      if (c !== aberto || teclado(c)) return;
+      var prox = cardDe(e.relatedTarget);
+      fechar();
+      if (prox && prox !== dispensado) agendar(prox, TROCA);
+    });
+
+    /* teclado: o foco dentro do cartão abre na hora; sair dele fecha (a não ser que o mouse esteja em cima) */
+    document.addEventListener("focusin", function (e) {
+      var c = cardDe(e.target);
+      if (!c || c === aberto || c === dispensado || !mouse.matches) return;
+      if (teclado(c) || c.matches(":hover")) abrir(c);
+    });
+    document.addEventListener("focusout", function (e) {
+      var c = cardDe(e.target);
+      if (!c) return;
+      /* espera o foco chegar ao destino (trocar de cor refaz os botões de .card__actions) */
+      setTimeout(function () {
+        var dentro = c.contains(document.activeElement);
+        if (!dentro && dispensado === c && !c.matches(":hover")) dispensado = null;
+        if (c === aberto && !dentro && !c.matches(":hover")) fechar();
+      }, 0);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !aberto || document.body.classList.contains("is-locked")) return;
+      dispensado = aberto;
+      fechar();
+    });
+
+    /* rolou com o cartão aberto: ao parar, ajusta para dentro da tela de novo. Mudou o tamanho da janela: fecha. */
+    window.addEventListener("scroll", function () {
+      if (!aberto) return;
+      clearTimeout(rolando);
+      rolando = setTimeout(function () {
+        if (!aberto) return;
+        var m = medir(aberto);
+        if (m) posicionar(aberto, m); else fechar();
+      }, 120);
+    }, { passive: true });
+    window.addEventListener("resize", function () { fechar(true); });
+    if (mouse.addEventListener) mouse.addEventListener("change", function () { if (!mouse.matches) fechar(true); });
+
+    /* filtro, busca e página: o cartão aberto saiu da grade junto com a classe; só esquece a referência */
+    new MutationObserver(function () {
+      if (aberto && !aberto.isConnected) aberto = null;
+      if (alvo && !alvo.isConnected) cancelar();
+      if (dispensado && !dispensado.isConnected) dispensado = null;
+    }).observe(grid, { childList: true });
+  }
+
   function iniciar() {
     vitrine(); passos(); confirmacao(); gaveta(); toast(); transicao();
-    abas(); linhas(); retorno(); notificacoes();
+    abas(); linhas(); retorno(); notificacoes(); aumentar();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();

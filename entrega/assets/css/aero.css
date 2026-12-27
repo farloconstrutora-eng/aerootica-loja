@@ -311,8 +311,6 @@ button.card__cor { cursor: pointer; }
 /* toque: sem setas na tela (a pessoa desliza); seguem no teclado e no leitor de tela. Bolinha com 44px de área */
 @media (hover: none) { .card__seta { pointer-events: none; } }
 @media (hover: none), (pointer: coarse), (max-width: 559px) { .card__cores { --alvo: 44px; --bola: 24px; } }
-/* a segunda foto no hover (js/fx/loja.js, efeito F) é sempre a do produto: aqui cobriria a foto e a cor escolhidas */
-.card--cores .fx-ang, .card--fotos .fx-ang { display: none; }
 @media (prefers-reduced-motion: reduce) { .card__seta, .card__conta { transition: none; } }
 
 .vitrine-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.25rem 2rem; margin-bottom: 2rem; }
