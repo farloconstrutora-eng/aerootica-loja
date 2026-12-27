@@ -374,7 +374,10 @@
 .admin .ped__hl { display: flex; align-items: center; gap: .15rem; }
 .admin .ped__form .field { gap: .3rem; }
 .admin .ped__form .field input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]), .admin .ped__form .field select { min-height: 44px; height: 44px; padding-top: 0; padding-bottom: 0; }
-.admin .ped__form .field select { padding-left: .6rem; padding-right: 1.9rem; background-position: right .5rem center; }
+.admin .ped__form .field select {
+  padding: 0 1.75rem 0 .6rem; font-size: .9375rem; appearance: none; -webkit-appearance: none;
+  background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a3a3c' stroke-width='1.8'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .5rem center / 14px;
+}
 .admin .ped__form textarea { min-height: 3.5rem; }
 .admin .field__l { display: flex; align-items: center; gap: .1rem; }
 .admin .field__l label { margin: 0; }
