@@ -341,7 +341,7 @@
             "</div>" +
           "</section>" +
           (novo ? "" : '<div class="pform__del"><button class="btn btn--danger btn--sm" type="button" data-pf-del>Apagar produto</button></div>') +
-          '<div class="pform__b ped__b"><button class="btn btn--sm" type="submit">Salvar</button><button class="btn btn--sm btn--light" type="button" data-pf-cancel>Cancelar</button></div>' +
+          '<div class="pform__b ped__b"><button class="btn btn--sm" type="submit">Salvar</button><button class="btn btn--sm btn--light ped__pv" type="button" data-pprev-open aria-controls="pprev-stage"><span><span class="ped__pv-v">Ver </span>prévia</span></button><button class="btn btn--sm btn--light" type="button" data-pf-cancel>Cancelar</button></div>' +
         "</form>" +
         '<aside class="pprev" data-pprev aria-labelledby="pprev-t">' +
           '<div class="pprev__head">' +
@@ -356,8 +356,7 @@
           '<div class="pprev__stage" id="pprev-stage" role="tabpanel" data-pprev-stage inert></div>' +
           '<p class="pprev__note">Nada vai para a loja antes de salvar.</p>' +
         "</aside>" +
-      "</div>" +
-      '<div class="ped__bar"><button class="btn btn--sm btn--block" type="button" data-pprev-open aria-controls="pprev-stage">Ver prévia</button></div>';
+      "</div>";
   }
 
   /* ----- fotos da tela: { k, url, alt, file? }. E.servidor espelha a lista de fotos que o servidor tem (chaves k) ----- */
@@ -599,7 +598,7 @@
     E.previaAberta = true;
     var pv = $("[data-pprev]");
     pv.classList.add("is-open"); pv.setAttribute("role", "dialog"); pv.setAttribute("aria-modal", "true");
-    $("[data-pform]").inert = true; $(".ped__top").inert = true; $(".ped__bar").inert = true;
+    $("[data-pform]").inert = true; $(".ped__top").inert = true;
     document.body.classList.add("is-locked");
     pintarPrevia();
     $("[data-pprev-close]").focus();
@@ -609,7 +608,7 @@
     E.previaAberta = false;
     var pv = $("[data-pprev]");
     pv.classList.remove("is-open"); pv.removeAttribute("role"); pv.removeAttribute("aria-modal");
-    $("[data-pform]").inert = false; $(".ped__top").inert = false; $(".ped__bar").inert = false;
+    $("[data-pform]").inert = false; $(".ped__top").inert = false;
     if (!document.querySelector(".modal:not([hidden]), .drawer:not([hidden])")) document.body.classList.remove("is-locked");
     if (!semFoco) $("[data-pprev-open]").focus();
   }

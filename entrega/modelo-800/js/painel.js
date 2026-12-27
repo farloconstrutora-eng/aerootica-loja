@@ -678,7 +678,7 @@
           '<span class="hl__itens">' + minis(o, 1) + '<span class="hl__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
           '<span class="hl__total">' + totalTxt(o) + "</span>" +
           '<span class="hl__pag">' + pg + "</span>" +
-          '<span class="hl__st">' + chip(o.status) + estTag(o) + probTag(o) + "</span>" +
+          '<span class="hl__st">' + chip(o.status).replace("Aguardando pagamento", 'Aguardando<span class="hl__lg">&nbsp;pagamento</span>') + estTag(o) + probTag(o) + "</span>" +
           '<span class="hl__ent">' + entregaCurta(o) + "</span>" +
         "</button></li>";
       }).join("") + "</ul>" +

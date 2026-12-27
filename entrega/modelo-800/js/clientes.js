@@ -67,7 +67,7 @@
     if (!box) return;
     var r = S.resumo;
     /* nenhum número aqui pede ação: ficam numa linha de texto (Nami, FARLO-243) */
-    $("[data-cli-stats]").innerHTML = r ? "<li>" + r.novosNoMes + " novos no mês</li><li>" + r.recorrentes + " voltaram a comprar</li>" : "";
+    $("[data-cli-stats]").innerHTML = r ? "<li>" + r.novosNoMes + (r.novosNoMes === 1 ? " novo" : " novos") + " no mês</li><li>" + r.recorrentes + (r.recorrentes === 1 ? " voltou" : " voltaram") + " a comprar</li>" : "";
 
     var temDados = S.estado === "ok" && (S.lista.length > 0 || filtrando());
     $("[data-cli-filters]").hidden = !temDados;
