@@ -297,7 +297,8 @@
     return ["", ""];
   }
   function passaSit(o, sitF) {
-    if (sitF === "aberto") return o.status === "pago" || o.status === "separado";
+    /* em "A enviar", o problema aberto aparece sempre, mesmo de pedido já enviado */
+    if (sitF === "aberto") return o.status === "pago" || o.status === "separado" || probAberto(o);
     if (sitF === "problema") return probAberto(o);
     return !sitF || o.status === sitF;
   }
@@ -308,8 +309,7 @@
     var f = F[aba], ent = aba === "inicio", b = buscaDe(f.q);
     return all.filter(function (o) {
       if (ent && !naEntrega(o)) return false;
-      /* em "A enviar", o problema aberto aparece sempre, mesmo de pedido já enviado */
-      if (ent && !semSit && !passaSit(o, f.sit) && !(f.sit === "aberto" && probAberto(o))) return false;
+      if (ent && !semSit && !passaSit(o, f.sit)) return false;
       if (!ent && f.st && (f.st === "estornados" ? !estorno(o) : f.st === "problema" ? !o.problema : o.status !== f.st)) return false;
       if (!ent) {
         var d = ymd(o.criadoEm), fx = faixa(f);
