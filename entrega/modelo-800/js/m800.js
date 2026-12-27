@@ -10,12 +10,12 @@
   function money(c) { return API.centavos(c); }
 
   /* ---------- catálogo (AeroAPI.loja.produtos) ---------- */
-  var catalogo = null, catErro = null, catReq = null;
+  var catalogo = null, catErro = null, catReq = null, antigos = {};
   function carregar(forcar) {
     if (catReq && !forcar) return catReq;
     catErro = null;
     var req = API.loja.produtos().then(function (r) {
-      if (req === catReq) catalogo = (r && r.itens) || [];
+      if (req === catReq) { catalogo = (r && r.itens) || []; antigos = (r && r.antigos) || {}; }
       return catalogo;
     }, function (e) {
       if (req === catReq) { catErro = e; catReq = null; }
@@ -61,6 +61,9 @@
   function acertarCores() {
     var mudou = false, novo = [];
     cart.forEach(function (i) {
+      /* peça juntada a outra (FARLO-227): o item passa a ser o produto que ficou, na cor dela */
+      var a = !prod(i.id) && antigos[i.id];
+      if (a) { mudou = true; i = { id: a.id, cor: i.cor || a.cor || undefined, q: i.q }; }
       var p = prod(i.id), c = p && !i.cor && A.cor(p, null);
       if (c) { mudou = true; i = { id: i.id, cor: c.id, corNome: c.nome, q: i.q }; }
       var ja = novo.filter(function (x) { return kDe(x) === kDe(i); })[0];
@@ -641,7 +644,17 @@
     var id = new URLSearchParams(location.search).get("id");
     pdpEstado = "carregando"; pdpErro = null; renderPdp();
     if (!id) { pdpEstado = "nao"; renderPdp(); return; }
-    API.loja.produto(id).then(function (p) { pdpP = p; pdpEstado = "ok"; renderPdp(); paint(); }, function (e) {
+    API.loja.produto(id).then(function (p) {
+      /* link antigo de uma peça juntada a outra (FARLO-227): o endereço passa a ser o do produto que ficou, na cor dela */
+      if (p.id !== id) {
+        try {
+          var u = new URL(location.href); u.searchParams.set("id", p.id);
+          if (p.corSelecionada) u.searchParams.set("cor", p.corSelecionada); else u.searchParams.delete("cor");
+          history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        } catch (e) { /* file:// antigo: segue sem mudar o endereço */ }
+      }
+      pdpP = p; pdpEstado = "ok"; renderPdp(); paint();
+    }, function (e) {
       pdpErro = e; pdpEstado = e && e.status === 404 ? "nao" : "erro"; renderPdp();
     });
   }
