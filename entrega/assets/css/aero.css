@@ -269,6 +269,51 @@ button.link { border: 0; background-color: transparent; padding: .5rem 0; cursor
 .card__price { font-size: .95rem; font-weight: 400; }
 .card__actions { display: grid; gap: .5rem; }
 .card .btn { --h: 46px; padding: 0 .75rem; font-size: .68rem; letter-spacing: .1em; white-space: normal; text-align: center; line-height: 1.25; }
+/* Cartão com cores e fotos (FARLO-226). A área de toque da bolinha é o botão; o círculo é o .card__cor-v dentro dele */
+.card__cores { --alvo: 32px; --bola: 20px; display: grid; min-width: 0; margin-top: .15rem; }
+.card__cor-nome { margin: 0; font-size: .8rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card__cor-nome strong { font-weight: 600; color: var(--ink); }
+.card__cores-l { display: flex; flex-wrap: wrap; align-items: center; margin-left: calc((var(--bola) - var(--alvo)) / 2); }
+.card__cor { width: var(--alvo); height: var(--alvo); padding: 0; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }
+button.card__cor { cursor: pointer; }
+.card__cor-v {
+  position: relative; display: grid; place-items: center; width: var(--bola); height: var(--bola); border-radius: 50%; overflow: hidden;
+  border: 1px solid rgba(17, 17, 18, .3); background: var(--paper-2); color: var(--ink-2); font: 600 .68rem/1 var(--sans); text-transform: uppercase;
+}
+.card__cor.is-on .card__cor-v { box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--ink); }
+.card__cor:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+/* esgotada: um risco que aparece em cor clara e em cor escura */
+.card__cor--fora .card__cor-v::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top right, transparent calc(50% - 2px), #fff calc(50% - 2px), #fff calc(50% - 1px), var(--ink) calc(50% - 1px), var(--ink) calc(50% + 1px), #fff calc(50% + 1px), #fff calc(50% + 2px), transparent calc(50% + 2px));
+}
+.card__mais { min-width: var(--alvo); height: var(--alvo); padding: 0 .3rem; display: inline-grid; grid-auto-flow: column; place-items: center; font-size: .8rem; color: var(--ink-2); text-underline-offset: 3px; }
+.card [data-card-aviso] { min-height: 1lh; }
+.card__outra { position: absolute; left: .5rem; bottom: .5rem; z-index: 1; padding: .2rem .5rem; border-radius: 99px; background: rgba(255,255,255,.92); color: var(--ink-2); font-size: .68rem; pointer-events: none; }
+.card__outra[hidden] { display: none; }
+.card__conta { position: absolute; right: .5rem; bottom: .5rem; z-index: 1; padding: .15rem .5rem; border-radius: 99px; background: rgba(17,17,18,.72); color: #fff; font-size: .68rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.card__seta {
+  position: absolute; top: 50%; z-index: 1; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; transform: translateY(-50%);
+  border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--ink); cursor: pointer; opacity: 0; transition: opacity .2s var(--ease);
+}
+.card__seta svg { width: 18px; height: 18px; }
+.card__seta--ant { left: .4rem; }
+.card__seta--prox { right: .4rem; }
+.card__seta:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.card__seta:focus-visible { opacity: 1; }
+.card:has(:focus-visible) .card__seta { opacity: 1; }
+.card--fotos .card__media { touch-action: pan-y pinch-zoom; }
+@media (hover: hover) {
+  .card__conta { opacity: 0; transition: opacity .2s var(--ease); }
+  .card:hover .card__seta, .card:hover .card__conta { opacity: 1; }
+  .card:has(:focus-visible) .card__conta { opacity: 1; }
+}
+/* toque: sem setas na tela (a pessoa desliza); seguem no teclado e no leitor de tela. Bolinha com 44px de área */
+@media (hover: none) { .card__seta { pointer-events: none; } }
+@media (hover: none), (pointer: coarse), (max-width: 559px) { .card__cores { --alvo: 44px; --bola: 24px; } }
+/* a segunda foto no hover (js/fx/loja.js, efeito F) é sempre a do produto: aqui cobriria a foto e a cor escolhidas */
+.card--cores .fx-ang, .card--fotos .fx-ang { display: none; }
+@media (prefers-reduced-motion: reduce) { .card__seta, .card__conta { transition: none; } }
 
 .vitrine-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.25rem 2rem; margin-bottom: 2rem; }
 .vitrine-top .section-head { margin-bottom: 0; }
@@ -2179,11 +2224,6 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
   .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb > img, .pdp:not(.pprev__pdp) .pdp__thumbs .pdp__thumb > .ph-img { width: 100%; height: 45px; }
   .pdp--cor-extra:not(.pprev__pdp) .fx-thumbs-360 { display: none; }
 }
-/* vitrine: amostras das cores no cartão */
-.card__cores { margin: .15rem 0 0; }
-.card__cores-v { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; color: var(--mute); }
-.card__cores-v i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(17, 17, 18, .25); }
-.card__cores-v span { margin-left: .2rem; }
 /* carrinho, resumo do checkout, "Meus pedidos" e pedido no painel */
 .item-cor { display: block; font-size: .85rem; color: var(--ink-2); }
 /* painel: seção "Cores (opcional)" do cadastro */
