@@ -535,12 +535,55 @@
         timer = 0;
         if (alvo !== c) return;
         alvo = null;
-        if (c.isConnected && c.matches(":hover")) abrir(c);
+        if (!apertado && c.isConnected && c.matches(":hover")) abrir(c);
       }, ms);
     }
 
+    /* Botão do mouse apertado (FARLO-231): o navegador só gera o clique se o botão for solto no mesmo elemento em
+       que foi apertado. Se o cartão abrisse ou continuasse crescendo nesse meio-tempo, a bolinha (ou seta, ou
+       botão) sairia de baixo do mouse e o clique se perderia. Então, com o botão apertado: nada abre nem fecha,
+       e o cartão que estiver no meio da animação para onde está. Ao soltar, depois do clique, tudo segue. */
+    var apertado = false, congelados = [];
+    function congelar() {
+      Array.prototype.forEach.call(grid.querySelectorAll(".card.fx-zoom, .card.fx-zoom-sai"), function (c) {
+        var t = getComputedStyle(c).transform;
+        c.style.transition = "none";
+        c.style.transform = t === "none" ? "" : t;
+        congelados.push(c);
+      });
+    }
+    function soltar() {
+      if (!apertado) return;
+      apertado = false;
+      congelados.forEach(function (c) { c.style.transition = ""; c.style.transform = ""; });
+      congelados = [];
+      if (!mouse.matches) return;
+      /* reavalia onde o mouse está: o que deveria ter aberto ou fechado durante o clique acontece agora */
+      if (aberto && !aberto.isConnected) aberto = null;
+      var sob = mx < 0 ? null : cardDe(document.elementFromPoint(mx, my));
+      if (aberto && !sobAberto(mx, my) && !teclado(aberto)) sair(sob);
+      else if (sob && sob !== aberto && sob !== dispensado) agendar(sob, TROCA);
+    }
+    document.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0 || !mouse.matches) return;
+      mx = e.clientX; my = e.clientY;
+      if (apertado) soltar();
+      apertado = true;
+      cancelar();
+      congelar();
+    }, true);
+    /* setTimeout: deixa o clique (que vem logo depois do pointerup) chegar antes de o cartão se mexer */
+    function aoSoltar(e) {
+      if (!apertado || (e.pointerType && e.pointerType !== "mouse")) return;
+      if (e.clientX != null) { mx = e.clientX; my = e.clientY; }
+      setTimeout(soltar, 0);
+    }
+    window.addEventListener("pointerup", aoSoltar, true);
+    window.addEventListener("pointercancel", aoSoltar, true);
+    window.addEventListener("blur", function () { setTimeout(soltar, 0); });
+
     document.addEventListener("pointerover", function (e) {
-      if (e.pointerType !== "mouse" || !mouse.matches) return;
+      if (e.pointerType !== "mouse" || !mouse.matches || apertado) return;
       var c = cardDe(e.target);
       if (!c) { if (alvo) cancelar(); return; }
       if (c === aberto) { if (alvo) cancelar(); return; }
@@ -567,7 +610,9 @@
     document.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "mouse") return;
       mx = e.clientX; my = e.clientY;
-      if (!aberto || sobAberto(mx, my) || teclado(aberto)) return;
+      /* soltou o botão fora da janela sem pointerup */
+      if (apertado && !(e.buttons & 1)) soltar();
+      if (apertado || !aberto || sobAberto(mx, my) || teclado(aberto)) return;
       sair(cardDe(e.target));
     }, { passive: true });
     document.addEventListener("pointerout", function (e) {
@@ -575,6 +620,7 @@
       var c = cardDe(e.target);
       if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
       if (alvo === c) cancelar();
+      if (apertado) return;
       /* saiu do cartão dispensado pelo Esc: ao voltar, abre de novo (mesmo com o foco ainda numa bolinha) */
       if (dispensado === c) dispensado = null;
       if (c !== aberto || teclado(c)) return;
@@ -584,7 +630,7 @@
       sair(cardDe(e.relatedTarget));
     });
     document.documentElement.addEventListener("pointerleave", function (e) {
-      if (e.pointerType === "mouse" && aberto && !teclado(aberto)) fechar();
+      if (e.pointerType === "mouse" && aberto && !apertado && !teclado(aberto)) fechar();
     });
 
     /* teclado: o foco dentro do cartão abre na hora; sair dele fecha (a não ser que o mouse esteja em cima).
@@ -596,7 +642,8 @@
     document.addEventListener("pointerdown", function () { porTecla = false; }, true);
     document.addEventListener("focusin", function (e) {
       var c = cardDe(e.target);
-      if (!c || c === aberto || c === dispensado || !mouse.matches) return;
+      /* o foco que vem do clique (bolinha, seta) abre só depois de soltar o botão (soltar()) */
+      if (!c || c === aberto || c === dispensado || !mouse.matches || apertado) return;
       if (teclado(c) || c.matches(":hover")) abrir(c);
     });
     document.addEventListener("focusout", function (e) {
