@@ -68,12 +68,15 @@ export async function reservarEstoque(q, o, motivo, { novo = false } = {}) {
     if (est != null && est < i.quantidade) falta.push({ produtoId: i.produtoId, corId: i.corId, disponivel: est });
   }
   if (falta.length) { await q.query("rollback to savepoint reserva"); return falta; }
+  const saiu = []; // de onde saiu cada item: a cor com estoque próprio, senão o produto
   for (const i of o.itens) {
-    if (i.corId) await q.query("update produto_cores set estoque = estoque - $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
+    const r = i.corId ? await q.query("update produto_cores set estoque = estoque - $2 where id = $1 and estoque is not null returning nome, estoque", [i.corId, i.quantidade]) : null;
+    saiu.push({ cor: r?.rows[0], quantidade: i.quantidade });
   }
-  for (const i of o.itens) {
+  for (const [n, i] of o.itens.entries()) {
     const r = await q.query(`update produtos set estoque = estoque - $2, atualizado_em = now() where id = $1 and estoque >= $2
-      ${novo ? "and ativo" : ""} returning estoque`, [i.produtoId, i.quantidade]);
+      ${novo ? "and ativo" : ""} returning nome, estoque`, [i.produtoId, i.quantidade]);
+    saiu[n].produto = r.rows[0];
     // consulta separada (e depois do update, que espera a trava da junção): enxerga as cores que acabaram de ser criadas
     const ganhouCor = novo && r.rows.length && !i.corId &&
       (await q.query("select 1 from produto_cores where produto_id = $1 and ativo limit 1", [i.produtoId])).rows.length;
@@ -87,7 +90,22 @@ export async function reservarEstoque(q, o, motivo, { novo = false } = {}) {
   for (const i of o.itens) {
     await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, -i.quantidade, motivo, o.id]);
   }
+  for (const { produto, cor, quantidade } of saiu) {
+    const { estoque } = cor || produto;
+    await avisarAcabando(q, produto.nome, cor?.nome, estoque + quantidade, estoque);
+  }
   return [];
+}
+
+/* Aviso no painel quando a saída leva o estoque de 3 ou mais para 2 ou menos ("Acabando" da tela de Produtos).
+   Não repete enquanto o último aviso da mesma peça não for lido (ex.: Pix que expira e a peça volta). */
+const ACABANDO = 2;
+export async function avisarAcabando(q, nome, cor, antes, depois) {
+  if (antes <= ACABANDO || depois > ACABANDO) return;
+  const titulo = `Acabando: ${nome}${cor ? ` (cor ${cor})` : ""}`;
+  const texto = depois === 0 ? "Acabou o estoque." : depois === 1 ? "Resta 1 peça no estoque." : `Restam ${depois} peças no estoque.`;
+  await q.query(`insert into notificacoes (id, tipo, titulo, texto) select $1, 'estoque_baixo', $2, $3
+    where not exists (select 1 from notificacoes where tipo = 'estoque_baixo' and titulo = $2 and not lida)`, [idNovo("n_"), titulo, texto]);
 }
 
 const metodoTxt = (o) => (o.pagamento.metodo === "pix" ? "Pix" : "Cartão");

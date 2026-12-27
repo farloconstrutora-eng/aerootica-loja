@@ -108,6 +108,42 @@ test("\"Vendi na loja\" com estoque zerado avisa e não registra saída", async 
   assert.equal((await vender(cores[1])).json.estoque, 1);
 });
 
+test("aviso de peça acabando: só na passagem para 2 ou menos, pela venda na loja, pelo site e por cor", async () => {
+  const lista = async () => (await db.query("select titulo, texto, pedido_id from notificacoes where tipo = 'estoque_baixo' order by criada_em, id")).rows;
+  const vender = (id, ajuste, corId) => req("POST", `/api/admin/produtos/${id}/estoque`, adm, { ajuste, motivo: "venda na loja", corId });
+  const { nome } = (await db.query("select nome from produtos where id = 'a010'")).rows[0];
+  await req("PATCH", "/api/admin/produtos/a010", adm, { estoque: 4 });
+  await vender("a010", -1);
+  assert.equal((await lista()).length, 0); // 4 → 3
+  await pedido("a010");
+  assert.deepEqual(await lista(), [{ titulo: `Acabando: ${nome}`, texto: "Restam 2 peças no estoque.", pedido_id: null }]); // 3 → 2 pelo site
+  await vender("a010", -1);
+  assert.equal((await lista()).length, 1); // 2 → 1: já avisou
+  await vender("a010", 5);
+  await vender("a010", -4);
+  assert.equal((await lista()).length, 1); // passou de novo, mas o aviso anterior não foi lido
+  await req("POST", "/api/admin/notificacoes/lidas", adm);
+  await vender("a010", 5);
+  await vender("a010", -7);
+  assert.equal((await lista()).at(-1).texto, "Acabou o estoque.");
+
+  const cor = (await req("POST", "/api/admin/produtos/a011/cores", adm, { nome: "Azul", estoque: 3 })).json.cores[0];
+  await req("POST", "/api/admin/produtos/a011/cores", adm, { nome: "Preto", estoque: 9 });
+  await vender("a011", -2, cor.id);
+  const ultimo = (await lista()).at(-1);
+  assert.match(ultimo.titulo, /\(cor Azul\)$/);
+  assert.equal(ultimo.texto, "Resta 1 peça no estoque.");
+});
+
+test("\"Sem comprar há mais de 6 meses\" não traz quem nunca comprou", async () => {
+  const parados = async () => (await req("GET", "/api/admin/clientes?semComprarDias=180", adm)).json.itens.map((c) => c.nome);
+  assert.deepEqual(await parados(), []); // Paula nunca comprou
+  const o = await pedido("a012");
+  await app.pedidos.confirmarPagamento(o.id);
+  await db.query("update pedidos set criado_em = now() - interval '200 days'");
+  assert.deepEqual(await parados(), ["Joana Exemplo"]);
+});
+
 test("busca de cliente e de pedido: número no e-mail ou no nome não acha todo telefone", async () => {
   const nomes = async (q) => (await req("GET", `/api/admin/clientes?busca=${encodeURIComponent(q)}`, adm)).json.itens.map((c) => c.nome);
   assert.deepEqual(await nomes("joana1@"), ["Joana Exemplo"]);

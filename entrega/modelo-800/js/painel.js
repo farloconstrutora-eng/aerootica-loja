@@ -341,7 +341,7 @@
     historico: ["Histórico", "Todos os pedidos, um por linha. Clique no título da coluna para ordenar e na linha para abrir o pedido."],
     produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
     clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
-    notificacoes: ["Notificações", "Avisos de pedido pago e de estorno. Esta lista se atualiza sozinha."]
+    notificacoes: ["Notificações", "Avisos de pedido pago, de estorno e de peça acabando. Esta lista se atualiza sozinha."]
   };
   function render() {
     var ped = aba === "inicio" || aba === "historico";
