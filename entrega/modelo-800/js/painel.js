@@ -257,7 +257,6 @@
   function foiPago(o) { return ENTREGA.indexOf(o.status) >= 0 || (o.pagamento && o.pagamento.status === "confirmado"); }
   /* Cores do painel (FARLO-71): vermelho = atrasado, âmbar = vence hoje. O selo sempre leva o texto. */
   function venceHoje(o) { return o.sit === "noprazo" && ymd(o.entrega.prazo) === ymd(new Date().toISOString()); }
-  function selo(o) { return o.sit === "atrasado" ? '<span class="late">Atrasado</span>' : venceHoje(o) ? '<span class="soon">Vence hoje</span>' : ""; }
   function marcaCard(o, base) { return o.sit === "atrasado" ? " " + base + "--late" : venceHoje(o) ? " " + base + "--hoje" : ""; }
   function primeiroNome(n) { return String(n || "").trim().split(/\s+/)[0] || ""; }
 
@@ -535,7 +534,8 @@
     };
     bar.classList.toggle("kb-bar--cabe", kb.scrollWidth <= kb.clientWidth + 2);
     upd();
-    kb.addEventListener("scroll", function () { clearTimeout(kb.__t); kb.__t = setTimeout(upd, 60); }, { passive: true });
+    /* kbNav roda de novo a cada resize: um ouvinte só por quadro */
+    kb.onscroll = function () { clearTimeout(kb.__t); kb.__t = setTimeout(upd, 60); };
   }
   function kbIr(i) {
     var kb = $("[data-kb]"); if (!kb) return;
