@@ -14,7 +14,7 @@
   var TIPOS = A.TIPOS;
   var LINHAS = { propria: "Marca própria", grife: "Grife" };
   var FILTROS = [{ id: "", nome: "Todos" }, { id: "ativos", nome: "Ativos" }, { id: "inativos", nome: "Inativos" }, { id: "esgotados", nome: "Esgotados" }, { id: "acabando", nome: "Acabando" }];
-  var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", edit: null, entrada: null, venda: null }; /* entrada e venda = id do produto com aquele quadro aberto */
+  var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", edit: null, entrada: null, venda: null, lim: 50 }; /* entrada e venda = id do produto com aquele quadro aberto */
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -49,16 +49,16 @@
       return coresEm(p, sit).map(function (c) { return ' <span class="psit psit--cor psit--' + sit + '">' + esc(c.nome) + " " + sit + "</span>"; }).join("");
     }).join("");
   }
-  function seloSit(p) { var s = situacao(p); return '<span class="psit psit--' + s + '">' + SIT_TXT[s] + "</span>"; }
+  function seloSit(p) { var s = situacao(p); return s === "ativo" ? "" : ' <span class="psit psit--' + s + '">' + SIT_TXT[s] + "</span>"; }   /* "Ativo" é o normal: sem selo (FARLO-244) */
   /* lista: com promoção valendo, selo "Promoção" e o preço promocional embaixo do normal riscado */
   function seloPromo(p) { return A.promo(p) ? ' <span class="psit psit--promo">Promoção</span>' : ""; }
   function precoLinha(p) {
     var o = A.promo(p);
     return o ? '<s class="prow__old"><span class="sr-only">De </span>' + money(o.de) + '</s> <span class="prow__promo"><span class="sr-only">por </span>' + money(o.por) + "</span>" : money(p.preco);
   }
-  /* espaço de imagem do painel (Nami §5): "Sem foto ainda", na proporção das fotos da loja (paisagem, FARLO-152) */
+  /* espaço de imagem do painel: "Sem foto", na proporção das fotos da loja (paisagem, FARLO-152) */
   function semFoto() {
-    return '<span class="ph-img" style="--ph-ratio: 1100 / 512" role="img" aria-label="Espaço para imagem: este produto ainda não tem foto, paisagem"><span class="ph-img__txt">Espaço para imagem<br><small>Sem foto ainda · paisagem</small></span></span>';
+    return '<span class="ph-img" style="--ph-ratio: 1100 / 512" role="img" aria-label="Este produto ainda não tem foto"><span class="ph-img__txt">Sem foto</span></span>';
   }
   function miniatura(p) {
     var f = A.foto(p, 0) || A.foto(A.cor(p), 0);
@@ -77,85 +77,102 @@
       return true;
     });
   }
-  /* Produto com cores (FARLO-212): "Vendi na loja" e "Entrada de estoque" perguntam a cor. Só as cores à venda;
+  /* Produto com cores (FARLO-212): "Vendi 1" e "Chegou peça" perguntam a cor. Só as cores à venda;
      o estoque de uma cor escondida se muda no cadastro. */
   function corEstoque(p, c) {
     if (A.estoqueCor(p, c) === 0) return "esgotada";
-    return c.estoque == null ? "usa o estoque total" : c.estoque + " em estoque";
+    return c.estoque == null ? "usa o total" : c.estoque + " em estoque";
   }
   function corAmostra(c) { var h = A.hex(c.hex); return h ? '<i class="pcesc__am" style="background:' + h + '" aria-hidden="true"></i>' : ""; }
   function corTxt(p, c) { return corAmostra(c) + "<span>" + esc(c.nome) + "<small>" + corEstoque(p, c) + "</small></span>"; }
   function vendaCores(p, cores, aberta) {
     var id = esc(p.id);
     return '<div class="prow__in" id="pv-' + id + '" role="group" aria-labelledby="pv-t-' + id + '"' + (aberta ? "" : " hidden") + ">" +
-      '<p class="pcesc__t" id="pv-t-' + id + '">Qual cor você vendeu?</p><div class="pcesc">' + cores.map(function (c) {
+      '<p class="pcesc__t" id="pv-t-' + id + '">Qual cor?</p><div class="pcesc">' + cores.map(function (c) {
         return '<button class="pcesc__op" type="button" data-p-vendi-cor="' + esc(c.id) + '" data-id="' + id + '"' + (A.estoqueCor(p, c) === 0 ? " disabled" : "") + ">" + corTxt(p, c) + "</button>";
       }).join("") + "</div></div>";
   }
   function entradaCores(p, cores) {
     var id = esc(p.id);
-    return '<fieldset class="pcesc__fs field"><legend class="pcesc__t">Qual cor chegou?</legend><div class="pcesc">' + cores.map(function (c, i) {
+    return '<fieldset class="pcesc__fs field"><legend class="pcesc__t">Qual cor?</legend><div class="pcesc">' + cores.map(function (c, i) {
       return '<label class="pcesc__op"><input type="radio" name="pe-c-' + id + '" value="' + esc(c.id) + '" data-p-entrada-cor' + (i ? "" : ' id="pe-c-' + id + '"') + ' aria-describedby="pe-ce-' + id + '">' + corTxt(p, c) + "</label>";
-    }).join("") + '</div><span class="err" id="pe-ce-' + id + '">Escolha a cor que chegou.</span></fieldset>';
+    }).join("") + '</div><span class="err" id="pe-ce-' + id + '">Escolha a cor.</span></fieldset>';
   }
   /* embaixo do total: "Preto 4 · Vermelho 5" (FARLO-223) */
   function estoqueCores(p, cores) {
     return '<ul class="prow__cores" aria-label="Estoque por cor">' + cores.map(function (c) {
-      return "<li>" + esc(c.nome) + " " + (c.estoque == null ? "usa o estoque total" : "<strong>" + A.estoqueCor(p, c) + "</strong>") + "</li>";
+      return "<li>" + esc(c.nome) + (c.estoque == null ? ": total" : " <strong>" + A.estoqueCor(p, c) + "</strong>") + "</li>";
     }).join("") + "</ul>";
   }
+  /* "Grau · Ray-Ban · 3 cores": Grife mostra a marca; Marca própria vira "Própria" (Nami, FARLO-243) */
+  var TIPO_CURTO = { armacoes: "Grau", sol: "Sol" };
+  function metaTxt(p) {
+    return [TIPO_CURTO[p.categoria] || TIPOS[p.categoria] || "", p.linha === "grife" ? p.marca || "Grife" : p.linha === "propria" ? "Própria" : LINHAS[p.linha] || p.linha,
+      (p.cores || []).length ? plural(p.cores.length, "cor", "cores") : ""].filter(Boolean).map(esc).join(" · ");
+  }
+  /* FARLO-244: linha compacta (foto da FARLO-241, nome, preço, estoque com aviso por cor). "Vendi 1" à vista; o resto no "⋯".
+     O nome abre o editor. */
   function linha(p) {
-    var s = situacao(p), aberta = S.entrada === p.id, cores = A.cores(p), venda = S.venda === p.id;
+    var s = situacao(p), aberta = S.entrada === p.id, cores = A.cores(p), venda = S.venda === p.id, id = esc(p.id);
     var borda = s === "ativo" && (temEsgotado(p) || temAcabando(p)) ? "acabando" : s;
-    return '<li class="prow prow--' + borda + '" data-prow="' + esc(p.id) + '">' +
+    return '<li class="prow prow--' + borda + '" data-prow="' + id + '">' +
       '<span class="prow__img">' + miniatura(p) + "</span>" +
-      '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + selosCor(p) + seloPromo(p) + "</p>" +
-        '<p class="prow__meta">' + (TIPOS[p.categoria] ? esc(TIPOS[p.categoria]) + " · " : "") + esc(LINHAS[p.linha] || p.linha) + (p.marca ? " · " + esc(p.marca) : "") +
-        ((p.cores || []).length ? " · " + plural(p.cores.length, "cor", "cores") : "") + "</p></div>" +
-      '<p class="prow__price"><span class="prow__k">Preço </span>' + precoLinha(p) + "</p>" +
-      '<p class="prow__qty"><span class="prow__k">Estoque </span><strong>' + p.estoque + "</strong></p>" +
-      (cores.length ? estoqueCores(p, cores) : "") +
-      '<div class="prow__acts">' +
-        '<button class="btn btn--sm" type="button" data-p-vendi="' + esc(p.id) + '" aria-describedby="pv-h-' + esc(p.id) + '"' + (p.estoque === 0 ? ' aria-disabled="true"' : "") + (cores.length ? ' aria-expanded="' + venda + '" aria-controls="pv-' + esc(p.id) + '"' : "") + ">Vendi na loja</button>" +
-        '<button class="btn btn--sm btn--light" type="button" data-p-entrada="' + esc(p.id) + '" aria-expanded="' + aberta + '" aria-controls="pe-' + esc(p.id) + '">Entrada de estoque</button>' +
-        '<button class="btn btn--sm btn--light" type="button" data-p-edit="' + esc(p.id) + '">Editar<span class="sr-only"> ' + esc(p.nome) + "</span></button>" +
+      '<div class="pr__info"><p class="pr__nome"><button class="pr__open" type="button" data-p-edit="' + id + '">' + esc(p.nome) + '<span class="sr-only">: editar</span></button>' + seloSit(p) + selosCor(p) + seloPromo(p) + "</p>" +
+        '<p class="pr__meta">' + metaTxt(p) + "</p></div>" +
+      '<p class="pr__preco"><span class="sr-only">Preço: </span>' + precoLinha(p) + "</p>" +
+      '<div class="pr__est"><p class="pr__estn"><span class="pr__k">Estoque</span> <strong>' + p.estoque + "</strong></p>" + (cores.length ? estoqueCores(p, cores) : "") + "</div>" +
+      '<div class="pr__acts">' +
+        '<button class="btn btn--sm btn--light" type="button" data-p-vendi="' + id + '" aria-describedby="pv-h-' + id + '"' + (p.estoque === 0 ? ' aria-disabled="true"' : "") + (cores.length ? ' aria-expanded="' + venda + '" aria-controls="pv-' + id + '"' : "") + ">Vendi 1</button>" +
+        P().menu("Mais ações: " + p.nome, [
+          { html: "Chegou peça", attrs: 'data-p-entrada="' + id + '"' },
+          { html: "Editar", attrs: 'data-p-edit="' + id + '"' },
+          { html: p.ativo ? "Esconder da loja" : "Mostrar na loja", attrs: 'data-p-ativo="' + id + '"' }
+        ]) +
       "</div>" +
-      '<p class="sr-only" id="pv-h-' + esc(p.id) + '">' + (cores.length ? "Abre as cores. Escolha a cor vendida para tirar 1 do estoque." : "Tira 1 do estoque. Use quando vender uma peça no balcão.") + "</p>" +
+      '<p class="sr-only" id="pv-h-' + id + '">' + (cores.length ? "Abre as cores. Escolha a cor vendida para tirar 1 do estoque." : "Tira 1 do estoque. Use quando vender uma peça no balcão.") + "</p>" +
       (cores.length ? vendaCores(p, cores, venda) : "") +
-      '<div class="prow__in" id="pe-' + esc(p.id) + '"' + (aberta ? "" : " hidden") + ">" + (cores.length ? entradaCores(p, cores) : "") +
-        '<div class="field"><label for="pe-q-' + esc(p.id) + '">Quantas peças chegaram?</label>' +
-          '<div class="prow__inbox"><input id="pe-q-' + esc(p.id) + '" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-p-entrada-q="' + esc(p.id) + '" aria-describedby="pe-e-' + esc(p.id) + '">' +
-          '<button class="btn btn--sm" type="button" data-p-entrada-ok="' + esc(p.id) + '">Registrar entrada</button></div>' +
-          '<span class="err" id="pe-e-' + esc(p.id) + '">Informe um número inteiro maior que zero.</span></div>' +
+      '<div class="prow__in" id="pe-' + id + '"' + (aberta ? "" : " hidden") + ">" + (cores.length ? entradaCores(p, cores) : "") +
+        '<div class="field"><label for="pe-q-' + id + '">Quantas chegaram?</label>' +
+          '<div class="prow__inbox"><input id="pe-q-' + id + '" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-p-entrada-q="' + id + '" aria-describedby="pe-e-' + id + '">' +
+          '<button class="btn btn--sm" type="button" data-p-entrada-ok="' + id + '">Somar ao estoque</button>' +
+          '<button class="btn btn--sm btn--light" type="button" data-p-entrada="' + id + '">Cancelar</button></div>' +
+          '<span class="err" id="pe-e-' + id + '">Use um número a partir de 1.</span></div>' +
       "</div>" +
-      '<p class="prow__msg" role="status" data-p-msg="' + esc(p.id) + '"></p>' +
+      '<p class="prow__msg" role="status" data-p-msg="' + id + '"></p>' +
     "</li>";
   }
+  var LIM = 50;   /* 50 por vez, como o Histórico (FARLO-244) */
   function render() {
     var box = $("[data-prod-wrap]");
     if (!box) return;
     var ok = S.estado === "ok", tem = ok && S.lista.length > 0;
-    var n = function (v) { return ok ? v : "–"; };
     var c = { ativos: 0, acabando: 0, esgotados: 0 };
     S.lista.forEach(function (p) { if (p.ativo) c.ativos++; if (temEsgotado(p)) c.esgotados++; if (temAcabando(p)) c.acabando++; });
-    $("[data-prod-stats]").innerHTML =
-      '<li class="stat"><span class="stat__n">' + n(S.lista.length) + '</span><span class="stat__l">Produtos</span></li>' +
-      '<li class="stat"><span class="stat__n">' + n(c.ativos) + '</span><span class="stat__l">Ativos</span></li>' +
-      '<li class="stat' + (ok && c.acabando ? " stat--warn" : "") + '"><span class="stat__n">' + n(c.acabando) + '</span><span class="stat__l">Acabando</span></li>' +
-      '<li class="stat' + (ok && c.esgotados ? " stat--alert" : "") + '"><span class="stat__n">' + n(c.esgotados) + '</span><span class="stat__l">Esgotados</span></li>';
+    /* à vista só o que pede ação: Esgotados e Acabando, que também filtram (Nami, FARLO-243). Total e ativos vão na contagem. */
+    function num(n, rot, cor, f) {
+      var on = S.f === f, cls = "pnum pnum--btn" + (ok && n > 0 ? " pnum--" + cor : "");
+      return '<li><button class="' + cls + '" type="button" data-p-f="' + (on ? "" : f) + '" aria-pressed="' + on + '"><strong class="pnum__n">' + (ok ? n : "–") + '</strong> <span class="pnum__l">' + rot + "</span></button></li>";
+    }
+    $("[data-prod-stats]").innerHTML = num(c.esgotados, c.esgotados === 1 ? "esgotado" : "esgotados", "alerta", "esgotados") + num(c.acabando, "acabando", "aviso", "acabando");
     $("[data-prod-filters]").hidden = !tem;
     $("[data-prod-filter]").innerHTML = FILTROS.map(function (f) {
       return '<button class="chip" type="button" data-p-f="' + f.id + '" aria-pressed="' + (S.f === f.id) + '">' + f.nome + "</button>";
     }).join("");
+    var ativo = FILTROS.filter(function (f) { return f.id === S.f; })[0];
+    $('[data-ativos="prod"]').innerHTML = S.f && ativo ? P().ativo("Mostrando: " + ativo.nome, 'data-p-f=""') : "";
+    $('[data-fn="prod"]').textContent = S.f ? "1" : "";
     var busca = $("[data-prod-search]");
     if (busca.value !== S.q) busca.value = S.q;
     var lista = $("[data-prod-list]"), conta = $("[data-prod-count]");
     if (S.estado === "erro") { conta.textContent = ""; lista.innerHTML = '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">Não deu para carregar os produtos.</p><p class="cstate__p">' + esc(S.erro) + '</p><button class="btn btn--sm" type="button" data-p-retry>Tentar de novo</button></div>'; return; }
     if (!ok) { conta.textContent = ""; lista.innerHTML = '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando produtos…</p></div>'; return; }
-    if (!S.lista.length) { conta.textContent = ""; lista.innerHTML = '<div class="cstate"><p class="cstate__t">Nenhum produto ainda. Clique em "Novo produto" para cadastrar o primeiro.</p></div>'; return; }
-    var l = filtrar();
-    conta.textContent = l.length === S.lista.length ? plural(l.length, "produto", "produtos") : l.length + " de " + plural(S.lista.length, "produto", "produtos");
-    lista.innerHTML = l.length ? '<ul class="plist">' + l.map(linha).join("") + "</ul>" : '<div class="cstate"><p class="cstate__t">Nenhum produto com esses filtros. Tente outra busca.</p></div>';
+    if (!S.lista.length) { conta.textContent = ""; lista.innerHTML = '<div class="cstate"><p class="cstate__t">Nenhum produto ainda. Use "Novo produto" para cadastrar.</p></div>'; return; }
+    var l = filtrar(), mostra = l.slice(0, S.lim || LIM), resta = l.length - mostra.length;
+    conta.textContent = l.length === S.lista.length ? plural(l.length, "produto", "produtos") + " · " + plural(c.ativos, "ativo", "ativos") : l.length + " de " + plural(S.lista.length, "produto", "produtos");
+    P().fecharPop();
+    lista.innerHTML = l.length ? '<ul class="plist">' + mostra.map(linha).join("") + "</ul>" +
+      (resta > 0 ? '<div class="hmore"><p class="hmore__t">' + mostra.length + " de " + l.length + '</p><button class="btn btn--sm btn--light" type="button" data-p-mais>Ver mais ' + Math.min(LIM, resta) + "</button></div>" : "")
+      : '<div class="cstate"><p class="cstate__t">Nenhum produto com esses filtros.</p></div>';
   }
   function carregar() {
     if (S.estado !== "ok") { S.estado = "carregando"; render(); }
@@ -173,23 +190,23 @@
     var li = $('[data-prow="' + id + '"]');
     /* saiu do filtro escolhido (ex.: a última peça em "Acabando"): o aviso vai para o topo da aba */
     $("[data-tab-msg]").textContent = li ? "" : txt || "";
-    if (!li) { $('[data-p-f="' + S.f + '"]').focus(); return; }
+    if (!li) { var bp = $("[data-prod-search]"); if (bp && !$("[data-prod-filters]").hidden) bp.focus(); else $("[data-prod-new]").focus(); return; }
     if (txt) li.querySelector("[data-p-msg]").textContent = txt;
     var el = foco && li.querySelector(foco);
     if (el) el.focus();
   }
 
-  /* "Estoque de X: 3." ou, com cor, "Estoque de X na cor Azul: 1. Total do produto: 3." */
+  /* "Estoque: 3." ou, com cor, "Azul: 1 · Total: 3." (o nome do produto já está na linha) */
   function estoqueTxt(p, corId) {
     var c = corId && A.corExata(p, corId);
-    if (!c) return "Estoque de " + p.nome + ": " + p.estoque + ".";
-    if (c.estoque == null) return "A cor " + c.nome + " usa o estoque total do produto: " + p.estoque + ".";
-    return "Estoque de " + p.nome + " na cor " + c.nome + ": " + c.estoque + ". Total do produto: " + p.estoque + ".";
+    if (!c) return "Estoque: " + p.estoque + ".";
+    if (c.estoque == null) return c.nome + " usa o total: " + p.estoque + ".";
+    return c.nome + ": " + c.estoque + " · Total: " + p.estoque + ".";
   }
   /* corId: a cor escolhida no quadro. Em produto com cores, o botão da linha só abre ou fecha o quadro */
   function vendi(id, corId) {
     var p = acha(id); if (!p) return;
-    if (p.estoque === 0) { linhaNova(id, "[data-p-vendi]", "Este produto já está sem estoque."); return; }
+    if (p.estoque === 0) { linhaNova(id, "[data-p-vendi]", "Sem estoque."); return; }
     if (A.cores(p).length && !corId) {
       S.venda = S.venda === id ? null : id; S.entrada = null;
       linhaNova(id, S.venda ? "[data-p-vendi-cor]:not([disabled])" : "[data-p-vendi]");
@@ -198,7 +215,7 @@
     var li = $('[data-prow="' + id + '"]'), bs = $$(corId ? "[data-p-vendi-cor]:not([disabled])" : "[data-p-vendi]", li);
     bs.forEach(function (b) { b.disabled = true; });
     P().chamar(API.admin.ajustarEstoque(id, -1, "venda na loja", corId)).then(function (np) {
-      trocar(np); S.venda = null; linhaNova(id, "[data-p-vendi]", (corId ? "Venda registrada. " : "") + estoqueTxt(np, corId));
+      trocar(np); S.venda = null; linhaNova(id, "[data-p-vendi]", "Venda registrada. " + estoqueTxt(np, corId));
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
       /* a peça já tinha saído (ex.: vendida pelo site): traz o estoque certo e explica */
@@ -217,10 +234,10 @@
     var b = $('[data-p-entrada-ok="' + id + '"]'); b.disabled = true; b.textContent = "Salvando…";
     P().chamar(API.admin.ajustarEstoque(id, q, "entrada", corId)).then(function (np) {
       trocar(np); S.entrada = null;
-      linhaNova(id, "[data-p-entrada]", "Entrada registrada. " + estoqueTxt(np, corId));
+      linhaNova(id, ".pmais", "Entrada registrada. " + estoqueTxt(np, corId));
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
-      b.disabled = false; b.textContent = "Registrar entrada"; $('[data-p-msg="' + id + '"]').textContent = P().msg(e);
+      b.disabled = false; b.textContent = "Somar ao estoque"; $('[data-p-msg="' + id + '"]').textContent = P().msg(e);
     });
   }
 
@@ -228,17 +245,17 @@
      A tela troca a lista dentro do painel. Fotos, campos e promoção ficam só na tela até "Salvar produto";
      a prévia usa as mesmas peças da loja (aero.js: A.card, A.galeria, A.pdpCabeca, A.preco) e o mesmo CSS. */
   var MAX_FOTOS = 8, MAX_CORES = 30; /* limites do servidor */
-  var T = { /* textos novos: .site-build/copy/textos-entrega.md §3.4 (tela do produto) */
+  var T = { /* textos: .site-build/copy/textos-entrega.md §3.4, encurtados pela Nami na FARLO-243 */
     fotoFalta: "Adicione pelo menos uma foto.",
-    promoErro: "O preço promocional precisa ser maior que zero e menor que o preço normal.",
-    dataSemPromo: "Preencha o preço promocional ou apague a data.",
-    dataPassou: "Escolha hoje ou uma data depois de hoje.",
+    promoErro: "Use um valor acima de zero e abaixo do preço normal.",
+    dataSemPromo: "Preencha o preço na promoção ou apague a data.",
+    dataPassou: "Escolha hoje ou depois.",
     apagado: "Produto apagado.",
-    apagadoComPedido: "Este produto já tem pedido, então continua guardado como Inativo. Ele saiu da loja.",
+    apagadoComPedido: "Saiu da loja. Como já teve pedido, ficou guardado como Inativo.",
     corNome: "Dê um nome para a cor.", /* textos das cores: Nami, FARLO-213 */
     corRepetida: "Já existe uma cor com este nome.",
-    estAjuda: "Quantas peças tem agora.", /* estoque por cor (FARLO-212) */
-    estSoma: "Soma do estoque das cores. Para mudar, edite o estoque de cada cor.",
+    estAjuda: "", /* estoque por cor (FARLO-212) */
+    estSoma: "Soma das cores. Mude em cada cor.",
     salvoNaLoja: "Produto salvo. Já está na loja.",
     salvoEscondido: "Produto salvo e escondido da loja."
   };
@@ -254,31 +271,33 @@
   function dataBR(d) { var p = String(d || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
   /* * vermelho = obrigatório (o campo leva required/aria-required); "(opcional)" em cinza = opcional (FARLO-71) */
   var AST = ' <span class="ast" aria-hidden="true">*</span>', OPC = ' <span class="opc">(opcional)</span>';
-  function campo(id, rotulo, ajuda, erro, input) {
-    return '<div class="field"><label for="' + id + '">' + rotulo + "</label>" + input +
+  /* info = texto do ⓘ ao lado do rótulo (o que ensina a usar sai da vista, FARLO-244) */
+  function campo(id, rotulo, ajuda, erro, input, info) {
+    return '<div class="field">' + (info ? '<div class="field__l"><label for="' + id + '">' + rotulo + "</label>" + P().info("Sobre: " + rotulo.replace(/<[^>]+>/g, ""), info) + "</div>" : '<label for="' + id + '">' + rotulo + "</label>") + input +
       (ajuda ? '<span class="help" id="' + id + '-h">' + ajuda + "</span>" : "") +
       (erro ? '<span class="err" id="' + id + '-e">' + erro + "</span>" : "") + "</div>";
   }
   function desc(id, ajuda, erro) { return ' aria-describedby="' + [ajuda ? id + "-h" : "", erro ? id + "-e" : ""].join(" ").trim() + '"'; }
 
+  /* FARLO-244: editor mais curto. Sem frase de abertura, sem ajuda óbvia (o que explica foi para o ⓘ), campos lado a lado,
+     "Salvar" e "Cancelar" fixos no pé da tela, "Apagar produto" sem título. */
   function tela(p) {
     var novo = !p;
     p = p || { nome: "", categoria: "", linha: "", marca: "", preco: 0, precoPromocional: null, promocaoAte: null, descricao: "", estoque: 0, ativo: true, fotos: [] };
     var opt = function (m, v) { return '<option value="">Escolha</option>' + Object.keys(m).map(function (k) { return '<option value="' + k + '"' + (v === k ? " selected" : "") + ">" + m[k] + "</option>"; }).join(""); };
     var venceu = p.promocaoAte && p.promocaoAte < A.hoje();
     return '<div class="ped__top">' +
-        '<button class="link link--quiet ped__back" type="button" data-ped-back><span aria-hidden="true">← </span>Voltar para Produtos</button>' +
-        '<h1 class="title ped__title" id="ped-title" tabindex="-1">' + (novo ? "Criar produto" : "Editar produto") + "</h1>" +
-        '<p class="ped__sub">' + (novo ? "Preencha os dados da peça. A prévia mostra como ela vai aparecer na loja." : "Mude o que precisar. A prévia mostra como a peça aparece na loja.") + "</p>" +
+        '<button class="link link--quiet ped__back" type="button" data-ped-back><span aria-hidden="true">← </span>Produtos</button>' +
+        '<h1 class="title ped__title" id="ped-title" tabindex="-1">' + (novo ? "Novo produto" : "Editar produto") + "</h1>" +
       "</div>" +
       '<div class="ped__grid">' +
         '<form class="form pform ped__form" data-pform novalidate>' +
-          '<p class="form-req">Campos com <span class="ast">*</span> são obrigatórios.</p>' +
+          '<p class="form-req"><span class="ast">*</span> obrigatório</p>' +
           '<p class="alert" role="alert" data-pf-alert hidden></p>' +
           '<section class="ped__sec" aria-labelledby="pf-fotos-t">' +
-            '<h2 class="ped__h" id="pf-fotos-t">Fotos' + AST + '</h2>' +
+            '<div class="ped__hl"><h2 class="ped__h" id="pf-fotos-t">Fotos' + AST + "</h2>" + P().info("Sobre as fotos", "JPG, PNG ou WebP. A capa é a foto da vitrine.") + "</div>" +
             '<div class="field pfotos-field" data-pf-fotos-field>' +
-              '<p class="help" id="pf-fotos-h">Pelo menos 1 foto, até ' + MAX_FOTOS + '. JPG, PNG ou WebP. A primeira é a capa, a que aparece na vitrine.</p>' +
+              '<p class="help" id="pf-fotos-h">1 a ' + MAX_FOTOS + " fotos. A primeira é a capa.</p>" +
               '<div data-pf-fotos></div>' +
               '<label class="btn btn--sm btn--ghost pfotos__up"><input class="sr-only" id="pf-fotos" type="file" multiple accept="image/jpeg,image/png,image/webp" data-pf-foto aria-required="true" aria-describedby="pf-fotos-h pf-fotos-e"><span data-pf-up-txt>Adicionar fotos</span></label>' +
               '<span class="err" id="pf-fotos-e">' + T.fotoFalta + "</span>" +
@@ -286,54 +305,58 @@
             "</div>" +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-cores-t">' +
-            '<div class="pcores__cab"><h2 class="ped__h" id="pf-cores-t">Cores' + OPC + "</h2>" +
-              '<p class="help">Use quando o mesmo modelo vem em mais de uma cor. Na loja, as fotos trocam quando o cliente escolhe a cor. A primeira cor mostrada na loja é a padrão e aparece na vitrine.</p></div>' +
+            '<div class="ped__hl"><h2 class="ped__h" id="pf-cores-t">Cores' + OPC + "</h2>" + P().info("Sobre as cores", "Para o mesmo modelo em mais de uma cor. Na loja, as fotos trocam quando o cliente escolhe a cor. A primeira cor é a padrão e aparece na vitrine.") + "</div>" +
             '<ol class="pcores" data-pc-lista></ol>' +
             '<button class="btn btn--sm btn--ghost pcores__add" type="button" data-pc-add>Adicionar cor</button>' +
             '<p class="cf__msg pcores__msg" role="status" data-pc-msg></p>' +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-dados-t">' +
             '<h2 class="ped__h" id="pf-dados-t">Sobre a peça</h2>' +
-            campo("pf-nome", "Nome" + AST, "Como aparece no site.", "Informe o nome do produto.", '<input id="pf-nome" name="nome" type="text" maxlength="120" autocomplete="off" required aria-required="true" value="' + esc(p.nome) + '"' + desc("pf-nome", 1, 1) + ">") +
-            campo("pf-tipo", "Tipo" + AST, "Óculos de grau ou Óculos de sol. Define em qual filtro da loja a peça aparece.", "Escolha o tipo.", '<select id="pf-tipo" name="categoria" required aria-required="true"' + desc("pf-tipo", 1, 1) + ">" + opt(TIPOS, p.categoria) + "</select>") +
-            campo("pf-linha", "Linha" + AST, "Marca própria ou Grife.", "Escolha a linha.", '<select id="pf-linha" name="linha" required aria-required="true"' + desc("pf-linha", 1, 1) + ">" + opt(LINHAS, p.linha) + "</select>") +
-            '<div data-pf-marca' + (p.linha === "grife" ? "" : " hidden") + ">" +
-              campo("pf-marca", "Marca" + AST, "Só para a linha Grife.", "Informe a marca da grife.", '<input id="pf-marca" name="marca" type="text" maxlength="60" autocomplete="off" required aria-required="true" value="' + esc(p.marca || "") + '"' + desc("pf-marca", 1, 1) + ">") +
+            campo("pf-nome", "Nome" + AST, "", "Informe o nome do produto.", '<input id="pf-nome" name="nome" type="text" maxlength="120" autocomplete="off" required aria-required="true" value="' + esc(p.nome) + '"' + desc("pf-nome", 0, 1) + ">") +
+            '<div class="pform__3">' +
+              campo("pf-tipo", "Tipo" + AST, "", "Escolha o tipo.", '<select id="pf-tipo" name="categoria" required aria-required="true"' + desc("pf-tipo", 0, 1) + ">" + opt(TIPOS, p.categoria) + "</select>") +
+              campo("pf-linha", "Linha" + AST, "", "Escolha a linha.", '<select id="pf-linha" name="linha" required aria-required="true"' + desc("pf-linha", 0, 1) + ">" + opt(LINHAS, p.linha) + "</select>") +
+              '<div data-pf-marca' + (p.linha === "grife" ? "" : " hidden") + ">" +
+                campo("pf-marca", "Marca" + AST, "", "Informe a marca da grife.", '<input id="pf-marca" name="marca" type="text" maxlength="60" autocomplete="off" required aria-required="true" value="' + esc(p.marca || "") + '"' + desc("pf-marca", 0, 1) + ">") +
+              "</div>" +
             "</div>" +
-            campo("pf-desc", "Descrição" + OPC, "Texto curto sobre a peça.", "", '<textarea id="pf-desc" name="descricao" rows="3" maxlength="600"' + desc("pf-desc", 1, 0) + ">" + esc(p.descricao || "") + "</textarea>") +
+            campo("pf-desc", "Descrição" + OPC, "", "", '<textarea id="pf-desc" name="descricao" rows="2" maxlength="600">' + esc(p.descricao || "") + "</textarea>") +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-preco-t">' +
             '<h2 class="ped__h" id="pf-preco-t">Preço</h2>' +
-            campo("pf-preco", "Preço (R$)" + AST, "Valor de venda, em reais.", "Informe um preço maior que zero.", '<input id="pf-preco" name="preco" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="189,90" required aria-required="true" value="' + reais(p.preco) + '"' + desc("pf-preco", 1, 1) + ">") +
-            '<div class="pform__2">' +
-              campo("pf-promo", "Preço promocional (R$)" + OPC, "Na loja, o preço normal aparece riscado.", T.promoErro, '<input id="pf-promo" name="precoPromocional" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="149,90" value="' + reais(p.precoPromocional) + '"' + desc("pf-promo", 1, 1) + ">") +
-              campo("pf-ate", "Promoção até" + OPC, venceu ? "A promoção venceu em " + dataBR(p.promocaoAte) + " e a loja já mostra o preço normal. Para fazer outra, troque a data." : "No dia seguinte volta o preço normal.", T.dataPassou, '<input id="pf-ate" name="promocaoAte" type="date" min="' + A.hoje() + '" value="' + esc(p.promocaoAte || "") + '"' + desc("pf-ate", 1, 1) + ">") +
+            '<div class="pform__3">' +
+              campo("pf-preco", "Preço (R$)" + AST, "", "Informe um preço maior que zero.", '<input id="pf-preco" name="preco" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="189,90" required aria-required="true" value="' + reais(p.preco) + '"' + desc("pf-preco", 0, 1) + ">") +
+              campo("pf-promo", "Preço na promoção (R$)" + OPC, "", T.promoErro, '<input id="pf-promo" name="precoPromocional" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="149,90" value="' + reais(p.precoPromocional) + '"' + desc("pf-promo", 0, 1) + ">", "Na loja, o preço normal aparece riscado.") +
+              campo("pf-ate", "Promoção até" + OPC, venceu ? "Promoção vencida em " + dataBR(p.promocaoAte) + ". Para fazer outra, troque a data." : "", T.dataPassou, '<input id="pf-ate" name="promocaoAte" type="date" min="' + A.hoje() + '" value="' + esc(p.promocaoAte || "") + '"' + desc("pf-ate", venceu, 1) + ">", "No dia seguinte, volta o preço normal.") +
             "</div>" +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-site-t">' +
             '<h2 class="ped__h" id="pf-site-t">Estoque e loja</h2>' +
-            campo("pf-est", "Estoque" + AST, T.estAjuda, "Informe um número inteiro, de 0 para cima.", '<input id="pf-est" name="estoque" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required aria-required="true" value="' + (p.estoque || 0) + '"' + desc("pf-est", 1, 1) + ">") +
-            '<div class="check-wrap"><label class="check"><input type="checkbox" name="ativo"' + (p.ativo ? " checked" : "") + ' aria-describedby="pf-ativo-h"><span>Mostrar no site</span></label>' +
-              '<p class="help pform__h" id="pf-ativo-h">Desmarque para esconder a peça sem apagar.</p></div>' +
+            '<div class="pform__2 pform__2--est">' +
+              '<div class="field"><label for="pf-est">Estoque' + AST + "</label>" +
+                '<input id="pf-est" name="estoque" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" required aria-required="true" value="' + (p.estoque || 0) + '" aria-describedby="pf-est-h pf-est-e">' +
+                '<span class="help" id="pf-est-h"></span><span class="err" id="pf-est-e">Use um número a partir de 0.</span></div>' +
+              '<div class="check-wrap"><label class="check"><input type="checkbox" name="ativo"' + (p.ativo ? " checked" : "") + "><span>Mostrar na loja</span></label>" +
+                P().info("Sobre mostrar na loja", "Desmarque para esconder sem apagar.") + "</div>" +
+            "</div>" +
           "</section>" +
-          '<div class="pform__b ped__b"><button class="btn" type="submit">Salvar produto</button><button class="btn btn--light" type="button" data-pf-cancel>Cancelar</button></div>' +
-          (novo ? "" : '<section class="pform__sec pform__del" aria-labelledby="pf-del-t"><h2 class="ped__h" id="pf-del-t">Apagar</h2><button class="btn btn--danger btn--sm" type="button" data-pf-del>Apagar produto</button></section>') +
+          (novo ? "" : '<div class="pform__del"><button class="btn btn--danger btn--sm" type="button" data-pf-del>Apagar produto</button></div>') +
+          '<div class="pform__b ped__b"><button class="btn btn--sm" type="submit">Salvar</button><button class="btn btn--sm btn--light ped__pv" type="button" data-pprev-open aria-controls="pprev-stage"><span><span class="ped__pv-v">Ver </span>prévia</span></button><button class="btn btn--sm btn--light" type="button" data-pf-cancel>Cancelar</button></div>' +
         "</form>" +
         '<aside class="pprev" data-pprev aria-labelledby="pprev-t">' +
           '<div class="pprev__head">' +
-            '<h2 class="ped__h pprev__t" id="pprev-t">Prévia na loja</h2>' +
-            '<button class="btn btn--sm btn--light pprev__close" type="button" data-pprev-close>Voltar ao formulário</button>' +
+            '<h2 class="ped__h pprev__t" id="pprev-t">Prévia</h2>' +
+            '<button class="btn btn--sm btn--light pprev__close" type="button" data-pprev-close>Voltar</button>' +
           "</div>" +
           '<div class="tabs pprev__tabs" role="tablist" aria-label="Onde ver a prévia">' +
-            '<button class="chip" type="button" role="tab" id="pprev-tab-vitrine" aria-controls="pprev-stage" data-pprev-aba="vitrine">Na vitrine</button>' +
-            '<button class="chip" type="button" role="tab" id="pprev-tab-pdp" aria-controls="pprev-stage" data-pprev-aba="pdp">Na página do produto</button>' +
+            '<button class="chip" type="button" role="tab" id="pprev-tab-vitrine" aria-controls="pprev-stage" data-pprev-aba="vitrine">Vitrine</button>' +
+            '<button class="chip" type="button" role="tab" id="pprev-tab-pdp" aria-controls="pprev-stage" data-pprev-aba="pdp">Página</button>' +
           "</div>" +
           '<p class="pprev__hid" data-pprev-hid hidden>Escondido da loja</p>' +
           '<div class="pprev__stage" id="pprev-stage" role="tabpanel" data-pprev-stage inert></div>' +
-          '<p class="pprev__note">A prévia se atualiza enquanto você digita. Nada vai para a loja antes de salvar.</p>' +
+          '<p class="pprev__note">Nada vai para a loja antes de salvar.</p>' +
         "</aside>" +
-      "</div>" +
-      '<div class="ped__bar"><button class="btn btn--block" type="button" data-pprev-open aria-controls="pprev-stage">Ver prévia</button></div>';
+      "</div>";
   }
 
   /* ----- fotos da tela: { k, url, alt, file? }. E.servidor espelha a lista de fotos que o servidor tem (chaves k) ----- */
@@ -346,7 +369,7 @@
   }
   function fotosHTML(l, cor) {
     if (!l.length && cor) return "";
-    if (!l.length) return '<div class="pfotos__ph">' + semFoto() + '<p class="help">A loja mostra o espaço da imagem até a peça ter foto. Para salvar, adicione pelo menos uma foto aqui ou em uma das cores.</p></div>';
+    if (!l.length) return '<div class="pfotos__ph">' + semFoto() + '<p class="help">Para salvar, ponha pelo menos uma foto aqui ou numa cor.</p></div>';
     return '<ul class="pfotos pfotos--ed">' + l.map(function (f, i) {
       var n = i + 1;
       return '<li class="pfoto' + (i ? "" : " pfoto--capa") + '">' +
@@ -356,7 +379,7 @@
           '<button class="icon-btn pfoto__mv" type="button" data-pf-mv="-1" data-i="' + i + '" aria-label="Mover foto ' + n + ' para a esquerda"' + (i ? "" : " disabled") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>' +
           '<button class="icon-btn pfoto__mv" type="button" data-pf-mv="1" data-i="' + i + '" aria-label="Mover foto ' + n + ' para a direita"' + (i < l.length - 1 ? "" : " disabled") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>' +
         "</span>" +
-        (i ? '<button class="link link--quiet pfoto__l" type="button" data-pf-capa="' + i + '">' + (cor ? "Usar como principal" : "Usar como capa") + '<span class="sr-only"> (foto ' + n + ")</span></button>" : '<span class="pfoto__l pfoto__l--on">' + (cor ? "Principal da cor" : "Capa da vitrine") + "</span>") +
+        (i ? '<button class="link link--quiet pfoto__l" type="button" data-pf-capa="' + i + '">' + (cor ? "Usar como principal" : "Usar como capa") + '<span class="sr-only"> (foto ' + n + ")</span></button>" : '<span class="pfoto__l pfoto__l--on">' + (cor ? "Principal" : "Capa") + "</span>") +
         '<button class="link link--quiet pfoto__l" type="button" data-pf-rm="' + i + '">Remover<span class="sr-only"> foto ' + n + "</span></button>" +
       "</li>";
     }).join("") + "</ul>";
@@ -366,7 +389,7 @@
     $("[data-pf-fotos]", d.box).innerHTML = fotosHTML(d.fotos, d.cor);
     var up = $("[data-pf-foto]", d.box);
     up.disabled = n >= MAX_FOTOS;
-    $("[data-pf-up-txt]", d.box).textContent = n >= MAX_FOTOS ? "Limite de " + MAX_FOTOS + " fotos" : n ? "Adicionar mais fotos" : d.cor ? "Adicionar fotos desta cor" : "Adicionar fotos";
+    $("[data-pf-up-txt]", d.box).textContent = n >= MAX_FOTOS ? "Limite de " + MAX_FOTOS + " fotos" : "Adicionar fotos";
     if (n) marca("pf-fotos", false);
     if (foco) { var el = $(foco, d.box); if (el && !el.disabled) el.focus(); else up.focus(); }
     previa();
@@ -379,7 +402,7 @@
       d.fotos.push({ k: chave(), url: URL.createObjectURL(a), alt: "", file: a }); n++;
     });
     inp.value = "";
-    m.textContent = (n ? (n === 1 ? "Foto adicionada." : n + " fotos adicionadas.") + " Elas vão para a loja quando você salvar. " : "") + erros.filter(function (e, i, l) { return l.indexOf(e) === i; }).join(" ");
+    m.textContent = (n ? (n === 1 ? "Foto adicionada. Vai para a loja ao salvar. " : n + " fotos adicionadas. Vão para a loja ao salvar. ") : "") + erros.filter(function (e, i, l) { return l.indexOf(e) === i; }).join(" ");
     pintarFotos(d, "[data-pf-foto]");
   }
   function mover(l, de, para) {
@@ -424,7 +447,7 @@
   function corRotulo(c, i) { return c.nome.trim() || "cor " + (i + 1); }
   /* FARLO-241: cada cor fica fechada numa linha de resumo (amostra, nome, estoque) com um botão que abre e fecha só ela.
      c.aberta é só da tela: não entra no retrato nem vai ao servidor. */
-  function corEstTxt(c) { return c.estoque == null ? "usa o estoque do produto" : c.estoque === 0 ? "esgotada" : c.estoque + " em estoque"; }
+  function corEstTxt(c) { return c.estoque == null ? "usa o total" : c.estoque === 0 ? "esgotada" : c.estoque + " em estoque"; }
   function corAmostraTela(c) { return '<i class="pcor__am' + (c.hex ? "" : " pcor__am--vazia") + '" data-pc-am aria-hidden="true"' + (c.hex ? ' style="background:' + c.hex + '"' : "") + "></i>"; }
   function abreTxt(c) { return c.aberta ? "Fechar" : "Editar"; }
   function abrirCor(c, aberta) {
@@ -455,15 +478,14 @@
       '<div class="pcor__dados">' +
         campo(id, "Nome da cor" + AST, "", T.corNome, '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" aria-required="true" data-pc-nome placeholder="Preto e dourado" value="' + esc(c.nome) + '"' + desc(id, 0, 1) + ">") +
         '<div class="field"><label for="' + id + '-hex">Amostra' + OPC + "</label>" +
-          '<div class="pcor__hex' + (c.hex ? "" : " pcor__hex--vazia") + '"><input id="' + id + '-hex" type="color" aria-describedby="' + id + '-hex-h" data-pc-hex value="' + (c.hex || "#cfcfcb") + '">' +
-          '<span class="small" data-pc-hex-t>' + (c.hex ? "Escolhida" : "Sem amostra") + "</span>" +
-          '<button class="link link--quiet pfoto__l" type="button" data-pc-hex-rm' + (c.hex ? "" : " hidden") + '>Tirar<span class="sr-only"> a amostra de ' + nome + '</span></button></div><p class="help" id="' + id + '-hex-h">Aparece como bolinha na vitrine e, na página do produto, enquanto a cor não tem foto.</p></div>' +
-        '<div class="pcor__est">' + campo(id + "-est", "Estoque desta cor" + OPC, "Deixe em branco para usar o estoque total do produto.", "", '<input id="' + id + '-est" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-pc-est value="' + (c.estoque == null ? "" : c.estoque) + '"' + desc(id + "-est", 1, 0) + ">") + "</div>" +
+          '<div class="pcor__hex' + (c.hex ? "" : " pcor__hex--vazia") + '"><input id="' + id + '-hex" type="color" data-pc-hex value="' + (c.hex || "#cfcfcb") + '">' +
+          '<button class="link link--quiet pfoto__l" type="button" data-pc-hex-rm' + (c.hex ? "" : " hidden") + '>Tirar<span class="sr-only"> a amostra de ' + nome + '</span></button>' + P().info("Sobre a amostra", "A bolinha de cor da vitrine. Na página do produto, aparece enquanto a cor não tem foto.") + "</div></div>" +
+        '<div class="pcor__est">' + campo(id + "-est", "Estoque" + OPC, "Em branco: usa o total.", "", '<input id="' + id + '-est" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" data-pc-est value="' + (c.estoque == null ? "" : c.estoque) + '"' + desc(id + "-est", 1, 0) + ">") + "</div>" +
       "</div>" +
       '<div class="pfotos-field"><div data-pf-fotos></div>' +
         '<label class="btn btn--sm btn--ghost pfotos__up"><input class="sr-only" type="file" multiple accept="image/jpeg,image/png,image/webp" data-pf-foto><span data-pf-up-txt></span><span class="sr-only">: ' + nome + "</span></label>" +
         '<p class="cf__msg" role="status" data-pf-foto-msg></p></div>' +
-      '<div class="pcor__pe"><label class="check"><input type="checkbox" data-pc-ativo' + (c.ativo ? " checked" : "") + "><span>Mostrar esta cor na loja</span></label>" +
+      '<div class="pcor__pe"><label class="check"><input type="checkbox" data-pc-ativo' + (c.ativo ? " checked" : "") + "><span>Mostrar na loja</span></label>" +
         '<button class="link link--quiet pfoto__l" type="button" data-pc-rm>Remover cor<span class="sr-only"> ' + nome + "</span></button></div>" +
       "</div>" +
     "</li>";
@@ -472,7 +494,7 @@
     $("[data-pc-lista]").innerHTML = E.cores.map(corHTML).join("");
     $$("[data-pc]").forEach(function (li) { pintarFotos(donoDe(li)); });
     var ad = $("[data-pc-add]"), cheio = E.cores.length >= MAX_CORES;
-    ad.disabled = cheio; ad.textContent = cheio ? "Limite de " + MAX_CORES + " cores" : E.cores.length ? "Adicionar outra cor" : "Adicionar cor";
+    ad.disabled = cheio; ad.textContent = cheio ? "Limite de " + MAX_CORES + " cores" : "Adicionar cor";
     $("[data-pc-msg]").textContent = msg || "";
     pintarTotal();
     if (foco) {
@@ -489,7 +511,7 @@
     if (t.closest("[data-pc-add]")) {
       var nova = { k: chave(), id: null, nome: "", hex: null, ativo: true, estoque: null, fotos: [], servidor: [], salvo: "", aberta: true };
       E.cores.push(nova); E.corPrevia = nova.k;
-      pintarCores(noCor(nova.k, "[data-pc-nome]"), "Cor nova. Dê um nome e adicione as fotos.");
+      pintarCores(noCor(nova.k, "[data-pc-nome]"), "Cor nova: dê um nome e ponha as fotos.");
       return true;
     }
     var li = t.closest("[data-pc]"), c = li && corK(li.getAttribute("data-pc")), b;
@@ -508,7 +530,7 @@
       E.cores.splice(i, 1);
       c.fotos.forEach(function (f) { if (f.file) URL.revokeObjectURL(f.url); });
       var viz = E.cores[Math.min(i, E.cores.length - 1)];
-      pintarCores(viz ? noCor(viz.k, "[data-pc-rm]") : "[data-pc-add]", nome + " removida." + (c.id ? " Ela sai da loja quando você salvar." : ""));
+      pintarCores(viz ? noCor(viz.k, "[data-pc-rm]") : "[data-pc-add]", nome + " removida." + (c.id ? " Sai da loja ao salvar." : ""));
       return true;
     }
     return false;
@@ -576,7 +598,7 @@
     E.previaAberta = true;
     var pv = $("[data-pprev]");
     pv.classList.add("is-open"); pv.setAttribute("role", "dialog"); pv.setAttribute("aria-modal", "true");
-    $("[data-pform]").inert = true; $(".ped__top").inert = true; $(".ped__bar").inert = true;
+    $("[data-pform]").inert = true; $(".ped__top").inert = true;
     document.body.classList.add("is-locked");
     pintarPrevia();
     $("[data-pprev-close]").focus();
@@ -586,7 +608,7 @@
     E.previaAberta = false;
     var pv = $("[data-pprev]");
     pv.classList.remove("is-open"); pv.removeAttribute("role"); pv.removeAttribute("aria-modal");
-    $("[data-pform]").inert = false; $(".ped__top").inert = false; $(".ped__bar").inert = false;
+    $("[data-pform]").inert = false; $(".ped__top").inert = false;
     if (!document.querySelector(".modal:not([hidden]), .drawer:not([hidden])")) document.body.classList.remove("is-locked");
     if (!semFoco) $("[data-pprev-open]").focus();
   }
@@ -613,7 +635,7 @@
     pintarCores();
     pintarPrevia();
     E.base = retrato();
-    P().titulo((p ? "Editar produto" : "Criar produto") + " | Painel | Aero Ótica");
+    P().titulo((p ? "Editar produto" : "Novo produto") + " | Painel | Aero Ótica");
     try { history.pushState({ aeroPed: true }, ""); } catch (e) { /* file:// antigo */ }
     window.scrollTo(0, 0);
     $("#ped-title").focus();
@@ -681,7 +703,7 @@
     if (a.size <= 5 * 1024 * 1024) return Promise.resolve(a);
     return new Promise(function (ok, nok) {
       var img = new Image(), url = URL.createObjectURL(a);
-      function falhou() { URL.revokeObjectURL(url); nok({ mensagem: "Não deu para reduzir a foto " + a.name + ". Tire essa foto ou escolha outra." }); }
+      function falhou() { URL.revokeObjectURL(url); nok({ mensagem: "Não deu para usar a foto " + a.name + ". Escolha outra." }); }
       img.onerror = falhou;
       img.onload = function () {
         var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
@@ -755,7 +777,7 @@
       mexeuCores = estCores(E.base) !== estCores(retrato()); /* nome, amostra e foto não mexem no estoque */
     var inicio = id ? Promise.resolve() : P().chamar(API.admin.criarProduto(Object.assign({}, d, { ativo: false }))).then(function (p) {
       id = S.edit = p.id; E.criado = true; trocar(p);
-      $("#ped-title").textContent = "Editar produto";
+      $("#ped-title").textContent = "Editar produto";   /* o produto novo já existe no servidor */
     });
     inicio.then(function () {
       return gravarFotos(E, { enviar: function (a) { return API.admin.enviarFoto(id, a); },
@@ -774,7 +796,7 @@
       fecharTela(p.ativo ? T.salvoNaLoja : T.salvoEscondido, p.id);
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
-      btn.disabled = false; btn.textContent = "Salvar produto";
+      btn.disabled = false; btn.textContent = "Salvar";
       var mapa = { nome: "pf-nome", categoria: "pf-tipo", linha: "pf-linha", marca: "pf-marca", preco: "pf-preco", estoque: "pf-est",
         precoPromocional: "pf-promo", promocaoAte: "pf-ate", fotos: "pf-fotos" }, achou = false;
       if (e && e.cor) { /* erro numa cor: marca o campo dela e abre a cor */
@@ -784,7 +806,7 @@
       Object.keys((e && e.campos) || {}).forEach(function (k) { if (mapa[k]) { marca(mapa[k], true, e.campos[k]); achou = true; } });
       if (achou) { primeiroInvalido(); return; }
       al.textContent = (e && e.codigo === "sem_espaco" ? "Sem espaço no navegador para guardar as fotos da demonstração. Use fotos menores ou menos fotos." : P().msg(e)) +
-        (E.criado ? " O produto ficou guardado escondido da loja; clique em Salvar produto para tentar de novo." : "");
+        (E.criado ? " O produto ficou escondido da loja. Clique em Salvar para tentar de novo." : "");
       al.hidden = false; al.setAttribute("tabindex", "-1"); al.focus();
     });
   }
@@ -792,7 +814,7 @@
     var p = acha(S.edit); if (!p) return;
     P().confirmar({
       titulo: "Apagar “" + p.nome + "”?",
-      texto: "O produto some da loja e do painel e não dá para desfazer. Se ele já tem pedido, fica guardado como Inativo. Se você só quer esconder, desmarque “Mostrar no site”.",
+      texto: "Some da loja e do painel, sem volta. Se já teve pedido, fica guardado como Inativo. Para só esconder, desmarque “Mostrar na loja”.",
       sim: "Apagar produto",
       acao: function () { return P().chamar(API.admin.apagarProduto(p.id)); },
       depois: function () {
@@ -833,7 +855,7 @@
       if ((b = t.closest("[data-pf-rm]"))) {
         var k = +b.getAttribute("data-pf-rm"), f = o.fotos.splice(k, 1)[0];
         if (f && f.file) URL.revokeObjectURL(f.url);
-        fmsg.textContent = "Foto removida." + (o.servidor.indexOf(f.k) >= 0 ? " Ela sai da loja quando você salvar." : "");
+        fmsg.textContent = "Foto removida." + (o.servidor.indexOf(f.k) >= 0 ? " Sai da loja ao salvar." : "");
         pintarFotos(o, o.fotos.length ? '[data-pf-rm="' + Math.min(k, o.fotos.length - 1) + '"]' : "[data-pf-foto]");
       }
     });
@@ -848,7 +870,7 @@
       if (t.matches("[data-pc-ativo]")) {
         var c = corK(t.closest("[data-pc]").getAttribute("data-pc"));
         c.ativo = t.checked;
-        pintarCores(noCor(c.k, "[data-pc-ativo]"), corRotulo(c, E.cores.indexOf(c)) + (c.ativo ? " aparece" : " não aparece") + " na loja quando você salvar.");
+        pintarCores(noCor(c.k, "[data-pc-ativo]"), corRotulo(c, E.cores.indexOf(c)) + (c.ativo ? " aparece" : " não aparece") + " na loja ao salvar.");
         return;
       }
       if (t.name === "linha") $("[data-pf-marca]").hidden = t.value !== "grife";
@@ -860,7 +882,7 @@
       var li = t.closest("[data-pc]"), c = li && corK(li.getAttribute("data-pc"));
       if (c && t.matches("[data-pc-nome]")) { c.nome = t.value; $("[data-pc-rot]", li).textContent = corRotulo(c, E.cores.indexOf(c)); }
       if (c && t.matches("[data-pc-hex]")) {
-        c.hex = t.value; $("[data-pc-hex-t]", li).textContent = "Escolhida"; $("[data-pc-hex-rm]", li).hidden = false;
+        c.hex = t.value; $("[data-pc-hex-rm]", li).hidden = false;
         $(".pcor__hex", li).classList.remove("pcor__hex--vazia");
         var am = $("[data-pc-am]", li); am.style.background = c.hex; am.classList.remove("pcor__am--vazia");
       }
@@ -887,11 +909,34 @@
     window.matchMedia("(min-width: 960px)").addEventListener("change", function (m) { if (m.matches) fecharPrevia(true); });
   }
 
+  /* "Esconder da loja" / "Mostrar na loja" pelo "⋯" da linha: o mesmo campo do editor (ativo) */
+  function alternarAtivo(id) {
+    var p = acha(id); if (!p) return;
+    var quer = !p.ativo;
+    P().chamar(API.admin.salvarProduto(id, { ativo: quer })).then(function (np) {
+      trocar(np); linhaNova(id, ".pmais", quer ? T.salvoNaLoja : T.salvoEscondido);
+    }, function (e) {
+      if (e && (e.status === 401 || e.status === 403)) return;
+      linhaNova(id, ".pmais", (e && e.campos && e.campos.fotos) || P().msg(e));
+    });
+  }
+
   function eventos() {
     var box = $("[data-prod-wrap]");
-    box.addEventListener("click", function (e) {
+    /* a busca e os filtros ficam na linha do topo (FARLO-244): os mesmos ouvintes valem lá */
+    [box, $('[data-tools="prod"]')].forEach(function (cx) { cx.addEventListener("click", cliqueLista); cx.addEventListener("input", digitaLista); });
+    function cliqueLista(e) {
       var t = e.target, b;
-      if ((b = t.closest("[data-p-f]"))) { S.f = b.getAttribute("data-p-f"); render(); $('[data-p-f="' + S.f + '"]').focus(); return; }
+      if ((b = t.closest("[data-p-f]"))) {
+        var noPainel = !!b.closest("[data-popup]"), naLinha = !!b.closest("[data-prod-stats]"), qual = b.getAttribute("data-p-f");
+        S.f = qual; S.lim = LIM; render();
+        /* o foco fica onde a pessoa estava: no chip do painel "Filtros", no número do resumo ou na busca */
+        var alvo = noPainel ? $('[data-prod-filter] [data-p-f="' + S.f + '"]') : naLinha ? $("[data-prod-stats] [aria-pressed=true]") || $("[data-prod-stats] .pnum") : $("[data-prod-search]");
+        if (alvo) alvo.focus();
+        return;
+      }
+      if (t.closest("[data-p-mais]")) { var antes = $$(".prow").length; S.lim += LIM; render(); var nx = $$(".prow .pr__open")[antes]; if (nx) nx.focus(); return; }
+      if ((b = t.closest("[data-p-ativo]"))) { alternarAtivo(b.getAttribute("data-p-ativo")); return; }
       if (t.closest("[data-p-retry]")) { carregar(); return; }
       if ((b = t.closest("[data-p-vendi-cor]"))) { vendi(b.getAttribute("data-id"), b.getAttribute("data-p-vendi-cor")); return; }
       if ((b = t.closest("[data-p-vendi]"))) { vendi(b.getAttribute("data-p-vendi")); return; }
@@ -901,19 +946,19 @@
         S.entrada = S.entrada === id ? null : id; S.venda = null;
         render();
         var li = $('[data-prow="' + id + '"]');
-        var f = S.entrada ? li.querySelector("[data-p-entrada-cor]") || li.querySelector("[data-p-entrada-q]") : li.querySelector("[data-p-entrada]");
+        var f = S.entrada ? li.querySelector("[data-p-entrada-cor]") || li.querySelector("[data-p-entrada-q]") : li.querySelector(".pmais");
         if (f) f.focus();
         return;
       }
       if ((b = t.closest("[data-p-edit]"))) { abrirTela(b.getAttribute("data-p-edit")); }
-    });
-    box.addEventListener("input", function (e) {
+    }
+    function digitaLista(e) {
       var t = e.target;
       /* espera a pausa na digitação: a lista inteira (185 peças) é refeita a cada busca */
-      if (t.matches("[data-prod-search]")) { S.q = t.value; clearTimeout(S.espera); S.espera = setTimeout(render, 200); }
+      if (t.matches("[data-prod-search]")) { S.q = t.value; S.lim = LIM; clearTimeout(S.espera); S.espera = setTimeout(render, 200); }
       if (t.matches("[data-p-entrada-cor]")) A.mark($("[data-p-entrada-cor]", t.closest("[data-prow]")), false);
       if (t.matches("[data-p-entrada-q]")) { var v = A.digits(t.value).slice(0, 3); if (v !== t.value) t.value = v; A.mark(t, false); }
-    });
+    }
     box.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && e.target.matches("[data-p-entrada-q]")) { e.preventDefault(); entrada(e.target.getAttribute("data-p-entrada-q")); }
     });
