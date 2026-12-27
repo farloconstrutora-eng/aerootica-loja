@@ -193,5 +193,22 @@ window.AERO_PRODUTOS = [
   {"id": "a185", "nome": "Armação retangular cristal fosco hastes escuras", "marca": "Aero", "categoria": "armacoes", "linha": "propria", "preco": 139.9, "desc": "Retangular de acetato transparente fosco, com hastes escuras.", "fotos": [{"url": "../assets/img/produtos/a185.webp", "alt": "Foto frontal: armação retangular cristal fosco hastes escuras."}]}
 ];
 
+/* [EXEMPLO] Cores do mesmo modelo (FARLO-208), só para o modo demo do api.js: o servidor não lê esta lista.
+ * As fotos são de peças do próprio catálogo. As cores de verdade vêm do cadastro no painel e do catálogo da FARLO-209.
+ * hex é opcional; estoque null = sem limite próprio, vale o estoque do produto. AERO_ESTOQUE_INICIAL: estoque de exemplo dessas peças. */
+window.AERO_ESTOQUE_INICIAL = { a056: 4, a172: 3 };
+window.AERO_CORES_EXEMPLO = {
+  a056: [
+    { id: "vermelho", nome: "Vermelho", hex: "#8e1f2c", estoque: null, fotos: ["../assets/img/produtos/a056.webp"] },
+    { id: "azul", nome: "Azul", hex: "#2f4a78", estoque: null, fotos: ["../assets/img/produtos/a057.webp"] },
+    { id: "azul-petroleo", nome: "Azul petróleo", hex: "#3f7f85", estoque: null, fotos: ["../assets/img/produtos/a063.webp"] },
+    { id: "preto", nome: "Preto", hex: "#1a1a1b", estoque: null, fotos: [] }
+  ],
+  a172: [
+    { id: "dourado", nome: "Preto e dourado", hex: "#b8975a", estoque: null, fotos: ["../assets/img/produtos/a172.webp"] },
+    { id: "prata", nome: "Preto e prata", hex: "#b9bcc1", estoque: null, fotos: ["../assets/img/produtos/a173.webp"] }
+  ]
+};
+
 window.AERO_CATEGORIAS = { armacoes: "Armações" };
 window.AERO_LINHAS = { propria: "Marca própria", grife: "Grife" };

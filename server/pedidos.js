@@ -22,16 +22,46 @@ async function gravarPedido(q, o, extra = {}) {
   await q.query(`update pedidos set ${sets.join(", ")} where id = $1`, vals);
 }
 
+/* Estoque por cor (FARLO-211): quando todas as cores ativas têm estoque próprio, o total do produto é a soma delas.
+   Chamado depois de criar, editar ou apagar uma cor, do ajuste com cor e da devolução do pedido. Com alguma cor ativa sem estoque (null), o total fica como está. */
+export async function totalPelasCores(q, id, usuarioId = null) {
+  const { rows } = await q.query(
+    `select count(*)::int as n, count(estoque)::int as com, coalesce(sum(estoque), 0)::int as soma
+     from produto_cores where produto_id = $1 and ativo`, [id]);
+  const { n, com, soma } = rows[0];
+  if (!n || com < n) return;
+  const p = (await q.query("select estoque from produtos where id = $1 for update", [id])).rows[0];
+  if (p.estoque === soma) return;
+  await q.query("update produtos set estoque = $2, atualizado_em = now() where id = $1", [id, soma]);
+  await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, 'soma do estoque das cores', $3)", [id, soma - p.estoque, usuarioId]);
+}
+
+// trava a cor antes do produto, na mesma ordem da reserva (evita deadlock)
 async function devolverEstoque(q, o, motivo) {
   for (const i of o.itens) {
+    if (i.corId) await q.query("update produto_cores set estoque = estoque + $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
     await q.query("update produtos set estoque = estoque + $2, atualizado_em = now() where id = $1", [i.produtoId, i.quantidade]);
     await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, i.quantidade, motivo, o.id]);
+    if (i.corId) await totalPelasCores(q, i.produtoId);
   }
 }
 
-/* Reserva todos os itens ou nenhum. Devolve a lista do que falta (vazia = reservou). */
+/* Reserva todos os itens ou nenhum. Devolve a lista do que falta (vazia = reservou).
+   Cor com estoque próprio: confere e desconta a cor antes do produto (o produto continua sendo o total).
+   Em falta, volta ao savepoint: quem chamou segue na mesma transação (ex.: grava o estorno) sem a cor descontada. */
 async function reservarEstoque(q, o, motivo) {
+  await q.query("savepoint reserva");
   const falta = [];
+  for (const i of o.itens) {
+    if (!i.corId) continue;
+    const { rows } = await q.query("select estoque from produto_cores where id = $1 for update", [i.corId]);
+    const est = rows[0]?.estoque;
+    if (est != null && est < i.quantidade) falta.push({ produtoId: i.produtoId, corId: i.corId, disponivel: est });
+  }
+  if (falta.length) { await q.query("rollback to savepoint reserva"); return falta; }
+  for (const i of o.itens) {
+    if (i.corId) await q.query("update produto_cores set estoque = estoque - $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
+  }
   for (const i of o.itens) {
     const r = await q.query("update produtos set estoque = estoque - $2, atualizado_em = now() where id = $1 and estoque >= $2 returning estoque", [i.produtoId, i.quantidade]);
     if (!r.rows.length) {
@@ -39,7 +69,7 @@ async function reservarEstoque(q, o, motivo) {
       falta.push({ produtoId: i.produtoId, disponivel: d.rows[0]?.estoque ?? 0 });
     }
   }
-  if (falta.length) return falta;
+  if (falta.length) { await q.query("rollback to savepoint reserva"); return falta; }
   for (const i of o.itens) {
     await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, pedido_id) values ($1, $2, $3, $4)", [i.produtoId, -i.quantidade, motivo, o.id]);
   }
@@ -65,12 +95,14 @@ export function criarServicoPedidos(db, pagador, cfg) {
     if (Object.keys(c).length) throw validacao(c, "Confira o endereço.");
     const fr = await fretePara(e.cep);
 
-    // junta itens repetidos do mesmo produto
+    // junta itens repetidos do mesmo produto na mesma cor (cores diferentes viram itens separados)
     const qtd = new Map();
     for (const i of d.itens) {
       const id = String(i.produtoId || "");
+      const corId = i.corId ? String(i.corId) : "";
       const n = Math.max(1, Math.min(20, Math.floor(Number(i.quantidade) || 1)));
-      qtd.set(id, (qtd.get(id) || 0) + n);
+      const k = `${id}\u0000${corId}`;
+      qtd.set(k, { id, corId, n: (qtd.get(k)?.n || 0) + n });
     }
 
     return db.tx(async (q) => {
@@ -78,15 +110,34 @@ export function criarServicoPedidos(db, pagador, cfg) {
         const ja = await q.query("select 1 from pedidos where usuario_id = $1 and status = any($2) limit 1", [usuario.id, ORDEM]);
         if (ja.rows.length) throw falha(403, "email_nao_confirmado", "Confirme seu e-mail para continuar.");
       }
-      const ids = [...qtd.keys()];
+      const ids = [...new Set([...qtd.values()].map((x) => x.id))];
       const { rows: prods } = await q.query("select id, nome, preco, preco_promocional, promocao_ate::text as promocao_ate, ativo, estoque from produtos where id = any($1)", [ids]);
       const porId = new Map(prods.map((p) => [p.id, p]));
+      const { rows: cs } = await q.query("select id, produto_id, nome, estoque from produto_cores where produto_id = any($1) and ativo order by ordem, criado_em, id", [ids]);
+      const coresDe = (pid) => cs.filter((c) => c.produto_id === pid);
+      // produto com cores: sem corId vai a cor padrão (a primeira); junta de novo depois disso, para "sem corId" e
+      // "corId da cor padrão" virarem um item só (senão a cor era conferida item a item e passava do estoque: 500)
+      const resolvidos = new Map();
+      for (const { id, corId, n } of qtd.values()) {
+        const c = corId ? coresDe(id).find((x) => x.id === corId) : coresDe(id)[0];
+        const k = `${id}\u0000${c?.id ?? corId}`;
+        resolvidos.set(k, { id, corId, c, n: (resolvidos.get(k)?.n || 0) + n });
+      }
+      // o produto inteiro (todas as cores) não pode passar do estoque do produto
+      const totalPorProduto = new Map();
+      for (const { id, n } of resolvidos.values()) totalPorProduto.set(id, (totalPorProduto.get(id) || 0) + n);
       const itens = [];
       const falta = [];
-      for (const [id, n] of qtd) {
+      for (const { id, corId, c, n } of resolvidos.values()) {
         const p = porId.get(id);
-        if (!p || !p.ativo || p.estoque < n) falta.push({ produtoId: id, disponivel: p && p.ativo ? p.estoque : 0 });
-        else itens.push({ produtoId: p.id, nome: p.nome, quantidade: n, precoUnit: precoVigente(p) });
+        // corId de cor apagada/desativada não vende
+        const semCor = corId && !c;
+        const disp = !p || !p.ativo || semCor ? 0 : Math.min(p.estoque, c?.estoque ?? Infinity);
+        if (!p || !p.ativo || semCor || p.estoque < totalPorProduto.get(id) || disp < n) {
+          falta.push({ produtoId: id, ...(corId || c ? { corId: c?.id ?? corId } : {}), disponivel: disp });
+        } else {
+          itens.push({ produtoId: p.id, corId: c?.id ?? null, corNome: c?.nome ?? null, nome: p.nome, quantidade: n, precoUnit: precoVigente(p) });
+        }
       }
       if (falta.length) throw falha(409, "estoque_insuficiente", "Alguns itens não têm estoque suficiente.", null, { itens: falta });
 

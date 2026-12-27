@@ -586,7 +586,7 @@
 
       /* Itens e total */
       $("[data-itens]").innerHTML = (o.itens || []).map(function (i) {
-        return "<li><span>" + esc(i.quantidade) + "x " + esc(i.nome) + "</span><span>" + money(i.quantidade * i.precoUnit) + "</span></li>";
+        return "<li><span>" + esc(i.quantidade) + "x " + esc(i.nome) + (i.corNome ? '<span class="item-cor">Cor: ' + esc(i.corNome) + "</span>" : "") + "</span><span>" + money(i.quantidade * i.precoUnit) + "</span></li>";
       }).join("");
       $("[data-tot]").innerHTML = "<div><dt>Subtotal</dt><dd>" + money(o.subtotal) + "</dd></div>" +
         "<div><dt>Frete</dt><dd>" + esc(freteTxt(o.frete)) + "</dd></div>" +
