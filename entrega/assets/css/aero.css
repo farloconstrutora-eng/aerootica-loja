@@ -2286,3 +2286,17 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
   .prow__cores { grid-column: 4 / -1; grid-row: 2; width: 0; min-width: 100%; }
   .prow:has(.prow__cores) .prow__acts { grid-column: 5; grid-row: 1; }
 }
+
+/* Painel: problema no pedido (FARLO-233). Coluna, selo e número usam o vermelho que já existe (--late, est--falhou, stat--alert). */
+/* 6 números. Celular: 3 + 2 + Vendido na largura toda. Computador: uma linha, com Vendido mais largo para não quebrar. */
+.stats--ped { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.stats--ped .stat { grid-column: span 2; }
+.stats--ped .stat:nth-child(4), .stats--ped .stat:nth-child(5) { grid-column: span 3; }
+.stats--ped .stat:last-child { grid-column: 1 / -1; }
+.stats--ped .stat__n { white-space: nowrap; }
+@media (min-width: 900px) {
+  .stats--ped { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(max-content, 1.4fr); }
+  .stats--ped .stat:nth-child(n) { grid-column: auto; }
+}
+.od__nota { margin: .4rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.od__prob { margin-bottom: 1rem; }

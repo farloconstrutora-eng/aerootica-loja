@@ -602,6 +602,17 @@
           }
           o.status = d.status; o.historico.push({ status: d.status, em: agora() });
         }
+        if (d.problema) {
+          var pr = d.problema, aberto = !!o.problema && !o.problema.resolvidoEm;
+          if (!!pr.resolucao !== aberto) throw falha(409, aberto ? "problema_ja_aberto" : "problema_nao_aberto", aberto ? "Este pedido já tem um problema aberto." : "Este pedido não tem problema aberto.");
+          if (aberto) {
+            o.problema.resolvidoEm = agora(); o.problema.resolucao = pr.resolucao;
+            o.historico.push({ evento: "problema_resolvido", em: agora(), motivo: o.problema.motivo, resolucao: pr.resolucao });
+          } else {
+            o.problema = { motivo: pr.motivo, nota: pr.nota || "", abertoEm: agora(), resolvidoEm: null, resolucao: null };
+            o.historico.push({ evento: "problema_aberto", em: agora(), motivo: pr.motivo, nota: o.problema.nota });
+          }
+        }
         return comFotos([salvarLista("pedidos", lista, o)])[0];
       }); },
       produtos: function (f) { return resposta(function () {
