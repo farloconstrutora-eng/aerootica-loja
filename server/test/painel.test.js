@@ -83,6 +83,12 @@ test("pagamento depois do prazo, sem estoque, com estorno recusado: a loja é av
   assert.equal(pg.status, "estorno_falhou");
   assert.equal(pg.estornadoEm, undefined);
   assert.ok((await avisos(o.id)).includes("estorno_falhou"));
+  // o segundo aviso do mesmo pagamento (RECEIVED, ou outra parcela) não reabre o pedido, nem com a peça de volta ao estoque
+  await db.query("update produtos set estoque = 1 where id = 'a006'");
+  const antes = await avisos(o.id);
+  assert.equal(await app.pedidos.confirmarPagamento(o.id), "ignorado(expirado)");
+  assert.equal((await ver(o.id)).pagamento.status, "estorno_falhou");
+  assert.deepEqual(await avisos(o.id), antes);
 });
 
 test("\"Vendi na loja\" com estoque zerado avisa e não registra saída", async () => {

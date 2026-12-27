@@ -255,7 +255,8 @@ export function criarServicoPedidos(db, pagador, cfg) {
         await notificar(q, "pedido_pago", o, `Pedido nº ${o.numero} pago`, quem(o));
         return "pago";
       }
-      if (o.status === "expirado" && o.pagamento.status !== "estornado") {
+      // estorno já pedido ou recusado: o Asaas ainda manda RECEIVED (e um aviso por parcela), que não reabre o pedido
+      if (o.status === "expirado" && !["estornado", "estorno_falhou"].includes(o.pagamento.status)) {
         // pagou segundos antes de expirar (§6.1): tenta reservar de novo; sem estoque, estorna
         const falta = await reservarEstoque(q, o, "reserva de pedido pago depois de expirar");
         if (!falta.length) {
