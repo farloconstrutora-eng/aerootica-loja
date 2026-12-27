@@ -9,8 +9,8 @@
   if (!A || !API) return;
   var MAX_TAGS = 8, MAX_TAG = 24, MAX_OBS = 1000;
   var REGIOES = [{ id: "", nome: "Todos" }, { id: "local", nome: "Goiânia e região" }, { id: "fora", nome: "Fora da região" }];
-  var COMPRAS = [{ id: "", nome: "Todos" }, { id: "30", nome: "Compraram nos últimos 30 dias" }, { id: "90", nome: "Compraram nos últimos 90 dias" }, { id: "parado", nome: "Sem comprar há mais de 6 meses" }];
-  var ORDENS = [{ id: "ultimo", nome: "Último pedido" }, { id: "gasto", nome: "Maior total gasto" }, { id: "nome", nome: "Nome" }];
+  var COMPRAS = [{ id: "", nome: "Todos" }, { id: "30", nome: "Últimos 30 dias" }, { id: "90", nome: "Últimos 90 dias" }, { id: "parado", nome: "Mais de 6 meses sem comprar" }];
+  var ORDENS = [{ id: "ultimo", nome: "Último pedido" }, { id: "gasto", nome: "Mais gastou" }, { id: "nome", nome: "Nome" }];
 
   var S = { estado: "inicio", lista: [], resumo: null, tags: [], q: "", reg: "", comp: "", tag: "", ord: "ultimo", aberto: null, ficha: null, pedido: 0 };
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -36,39 +36,38 @@
       return '<button class="chip" type="button" ' + attr + '="' + esc(s.id) + '" aria-pressed="' + (atual === s.id) + '">' + esc(s.nome) + "</button>";
     }).join("");
   }
+  /* FARLO-244: uma linha por cliente. "Sem novidades" só para quem não aceita mensagens (o caso que muda o que a loja pode fazer) */
   function linha(c) {
     return '<li><button class="crow" type="button" data-cli-open="' + esc(c.id) + '">' +
-      '<span class="crow__who"><span class="crow__name">' + esc(c.nome) + "</span>" + etiquetas(c) + "</span>" +
+      '<span class="crow__who"><span class="crow__name">' + esc(c.nome) + "</span>" + etiquetas(c) + (c.aceitaNovidades ? "" : '<span class="ctag ctag--nao">Sem novidades</span>') + "</span>" +
       '<span class="crow__c crow__tel"><span class="crow__k">Telefone </span>' + esc(P().telTxt(c.telefone)) + "</span>" +
       '<span class="crow__c crow__city"><span class="crow__k">Cidade </span>' + esc(c.cidade || "—") + "</span>" +
       '<span class="crow__c crow__n"><span class="crow__k">Pedidos </span>' + (c.pedidos || 0) + "</span>" +
-      '<span class="crow__c crow__total"><span class="crow__k">Total gasto </span>' + money(c.totalGasto) + "</span>" +
-      '<span class="crow__c crow__last"><span class="crow__k">Último pedido </span>' + (c.ultimoPedidoEm ? data(c.ultimoPedidoEm) : "Ainda não comprou") + "</span>" +
+      '<span class="crow__c crow__total"><span class="crow__k">Gasto </span>' + money(c.totalGasto) + "</span>" +
+      '<span class="crow__c crow__last"><span class="crow__k">Último pedido </span>' + (c.ultimoPedidoEm ? data(c.ultimoPedidoEm) : "—") + "</span>" +
     "</button></li>";
   }
   function estado(tipo) {
     if (tipo === "carregando") {
-      return '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando clientes…</p></div>' +
-        '<ul class="clist clist--sk" aria-hidden="true">' + [1, 2, 3, 4].map(function () { return '<li><span class="crow crow--sk"><span></span><span></span><span></span></span></li>'; }).join("") + "</ul>";
+      return '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando clientes…</p></div>';
     }
-    if (tipo === "vazio") return '<div class="cstate"><p class="cstate__t">Nenhum cliente ainda.</p><p class="cstate__p">Quando alguém criar uma conta no site, ela aparece aqui.</p></div>';
+    if (tipo === "vazio") return '<div class="cstate"><p class="cstate__t">Nenhum cliente ainda. Quem criar conta na loja aparece aqui.</p></div>';
     if (tipo === "nada") {
-      return '<div class="cstate"><p class="cstate__t">Nenhum cliente encontrado.</p><p class="cstate__p">Tente outro nome, e-mail ou telefone.</p>' +
-        '<button class="btn btn--sm btn--ghost" type="button" data-cli-clear>Limpar busca e filtros</button></div>';
+      return '<div class="cstate"><p class="cstate__t">Nenhum cliente encontrado.</p>' +
+        '<button class="btn btn--sm btn--ghost" type="button" data-cli-clear>Limpar filtros</button></div>';
     }
     return '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">Não deu para carregar os clientes.</p><p class="cstate__p">' + esc(S.erro) + "</p>" +
       '<button class="btn btn--sm" type="button" data-cli-retry>Tentar de novo</button></div>';
   }
+  function nomeDe(l, id) { return (l.filter(function (x) { return x.id === id; })[0] || {}).nome || id; }
 
   /* ---------- tela ---------- */
   function render() {
     var box = $("[data-cli-wrap]");
     if (!box) return;
-    var r = S.resumo, n = function (k) { return r ? r[k] : "–"; };
-    $("[data-cli-stats]").innerHTML =
-      '<li class="stat"><span class="stat__n">' + n("total") + '</span><span class="stat__l">Clientes</span></li>' +
-      '<li class="stat"><span class="stat__n">' + n("novosNoMes") + '</span><span class="stat__l">Novos no mês</span></li>' +
-      '<li class="stat"><span class="stat__n">' + n("recorrentes") + '</span><span class="stat__l">Compraram mais de uma vez</span></li>';
+    var r = S.resumo;
+    /* nenhum número aqui pede ação: ficam numa linha de texto (Nami, FARLO-243) */
+    $("[data-cli-stats]").innerHTML = r ? "<li>" + r.novosNoMes + " novos no mês</li><li>" + r.recorrentes + " voltaram a comprar</li>" : "";
 
     var temDados = S.estado === "ok" && (S.lista.length > 0 || filtrando());
     $("[data-cli-filters]").hidden = !temDados;
@@ -77,12 +76,19 @@
       $("[data-cli-reg]").innerHTML = chips(REGIOES, S.reg, "data-cli-reg-v");
       $("[data-cli-comp]").innerHTML = chips(COMPRAS, S.comp, "data-cli-comp-v");
       $("[data-cli-tagbox]").hidden = !S.tags.length;
-      $("[data-cli-tag]").innerHTML = chips([{ id: "", nome: "Todas as etiquetas" }].concat(S.tags.map(function (t) { return { id: t, nome: "Etiqueta: " + t }; })), S.tag, "data-cli-tag-v");
+      $("[data-cli-tag]").innerHTML = chips([{ id: "", nome: "Todas" }].concat(S.tags.map(function (t) { return { id: t, nome: t }; })), S.tag, "data-cli-tag-v");
       var sel = $("[data-cli-ord]");
       if (sel.value !== S.ord) sel.value = S.ord;
       var busca = $("[data-cli-search]");
       if (busca.value !== S.q) busca.value = S.q;
     }
+    /* filtros ligados no botão "Filtros": chip removível na linha de resumo */
+    var on = [];
+    if (S.reg) on.push(P().ativo("Mora: " + nomeDe(REGIOES, S.reg), 'data-cli-reg-v=""'));
+    if (S.comp) on.push(P().ativo("Compra: " + nomeDe(COMPRAS, S.comp), 'data-cli-comp-v=""'));
+    if (S.tag) on.push(P().ativo("Etiqueta: " + S.tag, 'data-cli-tag-v=""'));
+    $('[data-ativos="cli"]').innerHTML = on.join("");
+    $('[data-fn="cli"]').textContent = on.length ? String(on.length) : "";
     var lista = $("[data-cli-list]"), conta = $("[data-cli-count]");
     if (S.estado === "carregando" || S.estado === "inicio") { conta.textContent = ""; lista.innerHTML = estado("carregando"); return; }
     if (S.estado === "erro") { conta.textContent = ""; lista.innerHTML = estado("erro"); return; }
@@ -271,16 +277,22 @@
 
   function eventos() {
     var box = $("[data-cli-wrap]");
-    box.addEventListener("click", function (e) {
+    /* os chips de filtro ficam no painel "Filtros" da linha do topo (FARLO-244): os mesmos cliques valem lá */
+    [box, $('[data-tools="cli"]')].forEach(function (cx) { cx.addEventListener("click", clique); });
+    function clique(e) {
       var t = e.target, b;
-      if ((b = t.closest("[data-cli-reg-v]"))) { S.reg = b.getAttribute("data-cli-reg-v"); render(); foco("data-cli-reg-v", S.reg); carregar(false); return; }
-      if ((b = t.closest("[data-cli-comp-v]"))) { S.comp = b.getAttribute("data-cli-comp-v"); render(); foco("data-cli-comp-v", S.comp); carregar(false); return; }
-      if ((b = t.closest("[data-cli-tag-v]"))) { S.tag = b.getAttribute("data-cli-tag-v"); render(); foco("data-cli-tag-v", S.tag); carregar(false); return; }
+      if ((b = t.closest("[data-cli-reg-v]"))) { S.reg = b.getAttribute("data-cli-reg-v"); render(); foco(b, "data-cli-reg-v", S.reg); carregar(false); return; }
+      if ((b = t.closest("[data-cli-comp-v]"))) { S.comp = b.getAttribute("data-cli-comp-v"); render(); foco(b, "data-cli-comp-v", S.comp); carregar(false); return; }
+      if ((b = t.closest("[data-cli-tag-v]"))) { S.tag = b.getAttribute("data-cli-tag-v"); render(); foco(b, "data-cli-tag-v", S.tag); carregar(false); return; }
       if (t.closest("[data-cli-clear]")) { limpar(); var s = $("[data-cli-search]"); if (s) s.focus(); return; }
       if (t.closest("[data-cli-retry]")) { carregar(true); return; }
       if ((b = t.closest("[data-cli-open]"))) ficha(b.getAttribute("data-cli-open"));
-    });
-    function foco(attr, v) { var n = $("[" + attr + '="' + v.replace(/"/g, '\\"') + '"]'); if (n) n.focus(); }
+    }
+    /* escolheu no painel "Filtros": o foco fica no chip escolhido; tirou pelo chip da linha de resumo: vai para a busca */
+    function foco(b, attr, v) {
+      var n = b.closest("[data-popup]") ? $('[data-tools="cli"] [' + attr + '="' + v.replace(/"/g, '\\"') + '"]') : $("[data-cli-search]");
+      if (n) n.focus();
+    }
     $("[data-cli-search]").addEventListener("input", function (e) { S.q = e.target.value; buscarDepois(); });
     $("[data-cli-ord]").addEventListener("change", function (e) { S.ord = e.target.value; carregar(false); });
 
