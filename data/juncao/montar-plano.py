@@ -71,7 +71,7 @@ for r in csv.DictReader(open(os.path.join(ENT, 'resumo-por-produto.csv'), encodi
 def esperado(i):
     p = CAT[i]
     return {'nome': p['nome'], 'preco': round(p['preco'] * 100), 'categoria': p['categoria'], 'linha': p['linha'],
-            'marca': p.get('marca') or None, 'fotos': [f['url'] for f in p.get('fotos') or []]}
+            'marca': p.get('marca') or None, 'descricao': p.get('desc') or '', 'fotos': [f['url'] for f in p.get('fotos') or []]}
 
 saida = []
 for m in modelos.values():

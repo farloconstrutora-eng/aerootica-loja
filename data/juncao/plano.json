@@ -11,6 +11,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Hexagonal de ponte dupla, com aro preto e formato aviador.",
      "fotos": [
       "../assets/img/produtos/a001.webp"
      ]
@@ -40,6 +41,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular de aro grosso na cor azul-marinho.",
      "fotos": [
       "../assets/img/produtos/a002.webp"
      ]
@@ -77,6 +79,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Hexagonal de metal dourado, de linhas finas.",
      "fotos": [
       "../assets/img/produtos/a003.webp"
      ]
@@ -118,6 +121,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação gatinho de metal fino, com a parte de cima preta e o aro dourado.",
      "fotos": [
       "../assets/img/produtos/a004.webp"
      ]
@@ -128,6 +132,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação gatinho de metal fino, com a parte de cima em tom cobre e o aro dourado.",
      "fotos": [
       "../assets/img/produtos/a005.webp"
      ]
@@ -176,6 +181,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação de metal fino em dourado rosé, com formato borboleta suave.",
      "fotos": [
       "../assets/img/produtos/a006.webp"
      ]
@@ -186,6 +192,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação arredondada de metal dourado, com ponte fina e hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a015.webp"
      ]
@@ -234,6 +241,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Gatinho de acetato em tom cinza, da linha Morena Rosa.",
      "fotos": [
       "../assets/img/produtos/a007.webp"
      ]
@@ -244,6 +252,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Armação gatinho em marrom bem escuro, quase preto, com acabamento brilhante.",
      "fotos": [
       "../assets/img/produtos/a010.webp"
      ]
@@ -292,6 +301,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Armação gatinho em tom nude translúcido, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a008.webp"
      ]
@@ -302,6 +312,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Armação gatinho de acetato preto, com acabamento brilhante.",
      "fotos": [
       "../assets/img/produtos/a009.webp"
      ]
@@ -350,6 +361,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação de metal dourado bem fino, com a parte de cima levemente marcada em gatinho.",
      "fotos": [
       "../assets/img/produtos/a011.webp"
      ]
@@ -383,6 +395,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Armação gatinho translúcida em rosa claro, com detalhe laranja nas laterais.",
      "fotos": [
       "../assets/img/produtos/a012.webp"
      ]
@@ -416,6 +429,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação redonda de metal, com a parte de cima preta e o aro dourado.",
      "fotos": [
       "../assets/img/produtos/a013.webp"
      ]
@@ -449,6 +463,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação oval de metal dourado fino, com hastes em tom rosado.",
      "fotos": [
       "../assets/img/produtos/a014.webp"
      ]
@@ -459,6 +474,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação oval de metal fino em tom dourado rosé.",
      "fotos": [
       "../assets/img/produtos/a018.webp"
      ]
@@ -507,6 +523,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Armação hexagonal grande de acetato em cinza azulado translúcido.",
      "fotos": [
       "../assets/img/produtos/a016.webp"
      ]
@@ -540,6 +557,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Vizzano",
+     "descricao": "Armação hexagonal de metal fino, com contorno preto e hastes douradas.",
      "fotos": [
       "../assets/img/produtos/a017.webp"
      ]
@@ -585,6 +603,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho de acetato em marrom translúcido, com tom caramelo.",
      "fotos": [
       "../assets/img/produtos/a019.webp"
      ]
@@ -618,6 +637,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho em padrão tartaruga, com detalhe azul-turquesa nas laterais.",
      "fotos": [
       "../assets/img/produtos/a020.webp"
      ]
@@ -651,6 +671,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de metal vermelho com ponte e detalhes dourados.",
      "fotos": [
       "../assets/img/produtos/a021.webp"
      ]
@@ -680,6 +701,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de cantos arredondados em verde acinzentado translúcido.",
      "fotos": [
       "../assets/img/produtos/a022.webp"
      ]
@@ -713,6 +735,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação oval transparente, sem cor, com pequenos detalhes dourados nas hastes.",
      "fotos": [
       "../assets/img/produtos/a023.webp"
      ]
@@ -746,6 +769,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho grande em padrão tartaruga escuro.",
      "fotos": [
       "../assets/img/produtos/a024.webp"
      ]
@@ -779,6 +803,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada em acetato transparente com efeito perolado e hastes douradas.",
      "fotos": [
       "../assets/img/produtos/a025.webp"
      ]
@@ -812,6 +837,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho em padrão tartaruga com tons acinzentados e hastes claras.",
      "fotos": [
       "../assets/img/produtos/a026.webp"
      ]
@@ -845,6 +871,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada em tartaruga na parte de cima e bege translúcido embaixo.",
      "fotos": [
       "../assets/img/produtos/a027.webp"
      ]
@@ -878,6 +905,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho de acetato em rosa bem claro, quase nude.",
      "fotos": [
       "../assets/img/produtos/a028.webp"
      ]
@@ -888,6 +916,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho de acetato em verde bem escuro, com acabamento brilhante.",
      "fotos": [
       "../assets/img/produtos/a030.webp"
      ]
@@ -936,6 +965,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal arredondada em padrão tartaruga, com tons de rosa e roxo.",
      "fotos": [
       "../assets/img/produtos/a029.webp"
      ]
@@ -969,6 +999,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho com a parte de cima bege e o aro em padrão colorido tartaruga.",
      "fotos": [
       "../assets/img/produtos/a031.webp"
      ]
@@ -1002,6 +1033,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de acetato preto em cima e âmbar degradê embaixo.",
      "fotos": [
       "../assets/img/produtos/a032.webp"
      ]
@@ -1035,6 +1067,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho angular em acetato totalmente transparente.",
      "fotos": [
       "../assets/img/produtos/a033.webp"
      ]
@@ -1045,6 +1078,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal em acetato transparente, com detalhes brilhantes nas laterais.",
      "fotos": [
       "../assets/img/produtos/a051.webp"
      ]
@@ -1080,6 +1114,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal com a parte de cima tartaruga, aro rosa claro e ponte de metal dourado.",
      "fotos": [
       "../assets/img/produtos/a034.webp"
      ]
@@ -1113,6 +1148,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda grossa em tartaruga, com as pontas em bege.",
      "fotos": [
       "../assets/img/produtos/a035.webp"
      ]
@@ -1123,6 +1159,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho arredondada em vinho translúcido, com a parte de cima em mosaico escuro.",
      "fotos": [
       "../assets/img/produtos/a077.webp"
      ]
@@ -1171,6 +1208,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação arredondada em tartaruga, com ponte de metal dourado.",
      "fotos": [
       "../assets/img/produtos/a036.webp"
      ]
@@ -1181,6 +1219,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda grande em acetato tartaruga, com ponte de metal dourado.",
      "fotos": [
       "../assets/img/produtos/a081.webp"
      ]
@@ -1216,6 +1255,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal de acetato preto, com detalhe branco nas laterais.",
      "fotos": [
       "../assets/img/produtos/a037.webp"
      ]
@@ -1249,6 +1289,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação de metal dourado com contorno ondulado e detalhe tartaruga nas pontas.",
      "fotos": [
       "../assets/img/produtos/a038.webp"
      ]
@@ -1259,6 +1300,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação arredondada de metal fino, com contorno preto e hastes douradas.",
      "fotos": [
       "../assets/img/produtos/a058.webp"
      ]
@@ -1307,6 +1349,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação poligonal de metal fino dourado, com detalhes pretos nas pontas.",
      "fotos": [
       "../assets/img/produtos/a039.webp"
      ]
@@ -1340,6 +1383,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de acetato tartaruga escuro, com toque azul na parte de baixo.",
      "fotos": [
       "../assets/img/produtos/a040.webp"
      ]
@@ -1373,6 +1417,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação de metal prateado fino, com parte de cima reta e cantos marcados.",
      "fotos": [
       "../assets/img/produtos/a041.webp"
      ]
@@ -1406,6 +1451,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de cantos arredondados em acetato tartaruga marrom.",
      "fotos": [
       "../assets/img/produtos/a042.webp"
      ]
@@ -1416,6 +1462,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de cantos arredondados em acetato preto brilhante.",
      "fotos": [
       "../assets/img/produtos/a076.webp"
      ]
@@ -1464,6 +1511,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal com aro fino de metal e acabamento tartaruga âmbar.",
      "fotos": [
       "../assets/img/produtos/a043.webp"
      ]
@@ -1474,6 +1522,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal com a parte de cima azul escura e o aro listrado transparente.",
      "fotos": [
       "../assets/img/produtos/a054.webp"
      ]
@@ -1522,6 +1571,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho angular em acetato com padrão azul e preto.",
      "fotos": [
       "../assets/img/produtos/a044.webp"
      ]
@@ -1555,6 +1605,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada com parte de cima em tartaruga rosa e cinza, e parte de baixo transparente.",
      "fotos": [
       "../assets/img/produtos/a045.webp"
      ]
@@ -1588,6 +1639,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de metal com ponte dupla, aro preto e detalhes dourados.",
      "fotos": [
       "../assets/img/produtos/a046.webp"
      ]
@@ -1621,6 +1673,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação poligonal com ponte dupla e aro fino transparente com hastes douradas.",
      "fotos": [
       "../assets/img/produtos/a047.webp"
      ]
@@ -1631,6 +1684,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação poligonal de metal preto fino, com ponte dupla.",
      "fotos": [
       "../assets/img/produtos/a070.webp"
      ]
@@ -1679,6 +1733,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho de acetato preto, com camadas marcadas nas laterais.",
      "fotos": [
       "../assets/img/produtos/a048.webp"
      ]
@@ -1712,6 +1767,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho com padrão tartaruga rosa e preto, e laterais em vermelho.",
      "fotos": [
       "../assets/img/produtos/a049.webp"
      ]
@@ -1745,6 +1801,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de cantos arredondados em acetato transparente.",
      "fotos": [
       "../assets/img/produtos/a050.webp"
      ]
@@ -1778,6 +1835,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho em cinza translúcido, com detalhe ondulado na parte de cima.",
      "fotos": [
       "../assets/img/produtos/a052.webp"
      ]
@@ -1811,6 +1869,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho de metal prateado, com laterais decoradas em padrão rosa.",
      "fotos": [
       "../assets/img/produtos/a053.webp"
      ]
@@ -1844,6 +1903,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Hexagonal de metal dourado, com a parte de cima preta.",
      "fotos": [
       "../assets/img/produtos/a055.webp"
      ]
@@ -1877,6 +1937,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho acentuado em vermelho translúcido.",
      "fotos": [
       "../assets/img/produtos/a056.webp"
      ]
@@ -1887,6 +1948,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho acentuado em azul translúcido.",
      "fotos": [
       "../assets/img/produtos/a057.webp"
      ]
@@ -1897,6 +1959,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho acentuada em azul petróleo translúcido.",
      "fotos": [
       "../assets/img/produtos/a063.webp"
      ]
@@ -1960,6 +2023,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de metal dourado, com detalhes pretos nas pontas superiores.",
      "fotos": [
       "../assets/img/produtos/a059.webp"
      ]
@@ -1993,6 +2057,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho angular em acetato listrado, com tons de marrom e amarelo.",
      "fotos": [
       "../assets/img/produtos/a060.webp"
      ]
@@ -2003,6 +2068,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho angular de acetato preto, com hastes pretas e detalhe vermelho por dentro.",
      "fotos": [
       "../assets/img/produtos/a078.webp"
      ]
@@ -2051,6 +2117,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho em padrão tartaruga com tons de verde, bege e azul, pontas claras.",
      "fotos": [
       "../assets/img/produtos/a061.webp"
      ]
@@ -2084,6 +2151,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho preta, com as laterais em azul e laranja.",
      "fotos": [
       "../assets/img/produtos/a062.webp"
      ]
@@ -2117,6 +2185,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho em rosa claro translúcido, com as pontas externas pretas.",
      "fotos": [
       "../assets/img/produtos/a064.webp"
      ]
@@ -2150,6 +2219,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal em padrão tartaruga claro na parte de cima e preto embaixo.",
      "fotos": [
       "../assets/img/produtos/a065.webp"
      ]
@@ -2183,6 +2253,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho angular em padrão mosaico azul e preto.",
      "fotos": [
       "../assets/img/produtos/a066.webp"
      ]
@@ -2216,6 +2287,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho em acetato transparente com padrão mosaico cinza.",
      "fotos": [
       "../assets/img/produtos/a067.webp"
      ]
@@ -2249,6 +2321,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação transparente de formato arredondado, com detalhe em estampa de onça nas laterais.",
      "fotos": [
       "../assets/img/produtos/a068.webp"
      ]
@@ -2282,6 +2355,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação poligonal de metal dourado fino, com detalhe tartaruga nas pontas.",
      "fotos": [
       "../assets/img/produtos/a069.webp"
      ]
@@ -2315,6 +2389,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de acetato com parte de cima bege e parte de baixo marrom avermelhado.",
      "fotos": [
       "../assets/img/produtos/a071.webp"
      ]
@@ -2348,6 +2423,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal grande em padrão tartaruga, com laterais em âmbar claro.",
      "fotos": [
       "../assets/img/produtos/a072.webp"
      ]
@@ -2381,6 +2457,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho com a parte de cima em mosaico escuro e a parte de baixo azul claro.",
      "fotos": [
       "../assets/img/produtos/a073.webp"
      ]
@@ -2414,6 +2491,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho fina em tom champanhe translúcido.",
      "fotos": [
       "../assets/img/produtos/a074.webp"
      ]
@@ -2447,6 +2525,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de acetato grosso em tom champanhe translúcido.",
      "fotos": [
       "../assets/img/produtos/a075.webp"
      ]
@@ -2480,6 +2559,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de acetato em âmbar claro translúcido, com detalhes dourados nas laterais.",
      "fotos": [
       "../assets/img/produtos/a079.webp"
      ]
@@ -2513,6 +2593,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal em azul na parte de cima, que clareia até o transparente embaixo.",
      "fotos": [
       "../assets/img/produtos/a080.webp"
      ]
@@ -2523,6 +2604,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação hexagonal em acetato listrado, com tons de cinza e rosa escuro.",
      "fotos": [
       "../assets/img/produtos/a083.webp"
      ]
@@ -2571,6 +2653,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de acetato transparente, com pequenos detalhes nas hastes.",
      "fotos": [
       "../assets/img/produtos/a082.webp"
      ]
@@ -2604,6 +2687,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho transparente, com hastes em estampa clara.",
      "fotos": [
       "../assets/img/produtos/a084.webp"
      ]
@@ -2637,6 +2721,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho grossa, com a parte de cima em tartaruga creme e a de baixo preta.",
      "fotos": [
       "../assets/img/produtos/a085.webp"
      ]
@@ -2670,6 +2755,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Sem aro, com ponte e hastes douradas com a marca Morena Rosa.",
      "fotos": [
       "../assets/img/produtos/a086.webp"
      ]
@@ -2680,6 +2766,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Sem aro, com ponte e hastes douradas com a marca Morena Rosa.",
      "fotos": [
       "../assets/img/produtos/a092.webp"
      ]
@@ -2690,6 +2777,7 @@
      "categoria": "armacoes",
      "linha": "grife",
      "marca": "Morena Rosa",
+     "descricao": "Sem aro, com ponte e hastes douradas com a marca Morena Rosa.",
      "fotos": [
       "../assets/img/produtos/a093.webp"
      ]
@@ -2753,6 +2841,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, de formato grande e arredondado, com ponte e hastes finas.",
      "fotos": [
       "../assets/img/produtos/a087.webp"
      ]
@@ -2786,6 +2875,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, em formato gatinho suave, com hastes finas.",
      "fotos": [
       "../assets/img/produtos/a088.webp"
      ]
@@ -2819,6 +2909,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, de formato oval, com hastes finas e douradas.",
      "fotos": [
       "../assets/img/produtos/a089.webp"
      ]
@@ -2852,6 +2943,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, em formato gatinho, com ponte prateada.",
      "fotos": [
       "../assets/img/produtos/a090.webp"
      ]
@@ -2885,6 +2977,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, de formato arredondado, com ponte e hastes em dourado rosé.",
      "fotos": [
       "../assets/img/produtos/a091.webp"
      ]
@@ -2918,6 +3011,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de metal fino, com aro preto e hastes douradas.",
      "fotos": [
       "../assets/img/produtos/a094.webp"
      ]
@@ -2951,6 +3045,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação poligonal de metal fino em dourado rosé.",
      "fotos": [
       "../assets/img/produtos/a095.webp"
      ]
@@ -2984,6 +3079,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de metal fino em dourado rosé, com hastes claras.",
      "fotos": [
       "../assets/img/produtos/a096.webp"
      ]
@@ -3017,6 +3113,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação de metal preto fino, com formato borboleta e cantos marcados.",
      "fotos": [
       "../assets/img/produtos/a097.webp"
      ]
@@ -3050,6 +3147,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação gatinho de metal preto bem fino, com ponte curta.",
      "fotos": [
       "../assets/img/produtos/a098.webp"
      ]
@@ -3083,6 +3181,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de acetato preto fosco, com formato reto.",
      "fotos": [
       "../assets/img/produtos/a099.webp"
      ]
@@ -3093,6 +3192,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular de altura maior em preto fosco, com cantos suaves.",
      "fotos": [
       "../assets/img/produtos/a150.webp"
      ]
@@ -3128,6 +3228,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular preta, com hastes em vermelho.",
      "fotos": [
       "../assets/img/produtos/a100.webp"
      ]
@@ -3161,6 +3262,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta, com ponte dupla em metal prateado.",
      "fotos": [
       "../assets/img/produtos/a101.webp"
      ]
@@ -3171,6 +3273,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular em azul-marinho, com ponte dupla de metal.",
      "fotos": [
       "../assets/img/produtos/a162.webp"
      ]
@@ -3181,6 +3284,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta, com ponte dupla de metal escuro.",
      "fotos": [
       "../assets/img/produtos/a170.webp"
      ]
@@ -3244,6 +3348,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de linhas retas em marrom escuro.",
      "fotos": [
       "../assets/img/produtos/a102.webp"
      ]
@@ -3277,6 +3382,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular fina em marrom escuro, com a parte de cima mais reta.",
      "fotos": [
       "../assets/img/produtos/a103.webp"
      ]
@@ -3310,6 +3416,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta fina, com ponte de metal prateado.",
      "fotos": [
       "../assets/img/produtos/a104.webp"
      ]
@@ -3320,6 +3427,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular em azul bem escuro, com ponte de metal prateado.",
      "fotos": [
       "../assets/img/produtos/a136.webp"
      ]
@@ -3330,6 +3438,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta, com ponte prateada e pequenos pontos metálicos nas laterais.",
      "fotos": [
       "../assets/img/produtos/a130.webp"
      ]
@@ -3380,6 +3489,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada de aro grosso em preto brilhante.",
      "fotos": [
       "../assets/img/produtos/a105.webp"
      ]
@@ -3390,6 +3500,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Quadrada preta, com a parte de cima mais grossa que a de baixo.",
      "fotos": [
       "../assets/img/produtos/a151.webp"
      ]
@@ -3400,6 +3511,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada preta, com aro mais grosso na parte de cima.",
      "fotos": [
       "../assets/img/produtos/a108.webp"
      ]
@@ -3450,6 +3562,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de acetato transparente, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a106.webp"
      ]
@@ -3483,6 +3596,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta fina, com a ponta das hastes em azul.",
      "fotos": [
       "../assets/img/produtos/a107.webp"
      ]
@@ -3516,6 +3630,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular em preto fosco, de formato reto e hastes finas.",
      "fotos": [
       "../assets/img/produtos/a109.webp"
      ]
@@ -3549,6 +3664,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular em cinza translúcido fosco.",
      "fotos": [
       "../assets/img/produtos/a110.webp"
      ]
@@ -3582,6 +3698,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta de linhas finas e cantos arredondados.",
      "fotos": [
       "../assets/img/produtos/a111.webp"
      ]
@@ -3615,6 +3732,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de aro preto grosso, com ponte reta.",
      "fotos": [
       "../assets/img/produtos/a112.webp"
      ]
@@ -3625,6 +3743,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Redonda, de aro preto grosso.",
      "fotos": [
       "../assets/img/produtos/a143.webp"
      ]
@@ -3673,6 +3792,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda grossa em cinza translúcido, com dois pontos metálicos na frente.",
      "fotos": [
       "../assets/img/produtos/a113.webp"
      ]
@@ -3706,6 +3826,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda fina em preto fosco, com hastes em marrom.",
      "fotos": [
       "../assets/img/produtos/a114.webp"
      ]
@@ -3739,6 +3860,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda preta, com a ponta das hastes em azul.",
      "fotos": [
       "../assets/img/produtos/a115.webp"
      ]
@@ -3749,6 +3871,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda compacta em preto fosco, com detalhe azul na haste.",
      "fotos": [
       "../assets/img/produtos/a169.webp"
      ]
@@ -3784,6 +3907,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Redonda, de aro preto.",
      "fotos": [
       "../assets/img/produtos/a116.webp"
      ]
@@ -3817,6 +3941,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda preta, com hastes em padrão tartaruga.",
      "fotos": [
       "../assets/img/produtos/a117.webp"
      ]
@@ -3827,6 +3952,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação arredondada em preto fosco, com hastes em padrão tartaruga.",
      "fotos": [
       "../assets/img/produtos/a158.webp"
      ]
@@ -3862,6 +3988,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de metal preto bem fino, com hastes pretas.",
      "fotos": [
       "../assets/img/produtos/a118.webp"
      ]
@@ -3872,6 +3999,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de metal fino em azul-marinho, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a180.webp"
      ]
@@ -3907,6 +4035,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular larga, em preto fosco com acabamento liso.",
      "fotos": [
       "../assets/img/produtos/a119.webp"
      ]
@@ -3917,6 +4046,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de aro grosso em preto brilhante, com haste azul por dentro.",
      "fotos": [
       "../assets/img/produtos/a121.webp"
      ]
@@ -3927,6 +4057,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular preta e larga, com aro grosso na parte de cima.",
      "fotos": [
       "../assets/img/produtos/a135.webp"
      ]
@@ -3990,6 +4121,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada preta brilhante, com detalhe metálico nas laterais.",
      "fotos": [
       "../assets/img/produtos/a120.webp"
      ]
@@ -4000,6 +4132,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Quadrada de altura maior, em preto brilhante, com detalhes metálicos.",
      "fotos": [
       "../assets/img/produtos/a129.webp"
      ]
@@ -4035,6 +4168,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação arredondada de acetato em azul-marinho, com pequenos pontos metálicos.",
      "fotos": [
       "../assets/img/produtos/a122.webp"
      ]
@@ -4045,6 +4179,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação arredondada em marrom escuro fosco, com pequenos pontos metálicos nas laterais.",
      "fotos": [
       "../assets/img/produtos/a141.webp"
      ]
@@ -4093,6 +4228,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular de altura mais baixa, em preto brilhante.",
      "fotos": [
       "../assets/img/produtos/a123.webp"
      ]
@@ -4126,6 +4262,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de aro grosso e brilhante em preto, com hastes pretas.",
      "fotos": [
       "../assets/img/produtos/a124.webp"
      ]
@@ -4159,6 +4296,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação de meio aro com a parte de cima em metal preto e fio transparente embaixo.",
      "fotos": [
       "../assets/img/produtos/a125.webp"
      ]
@@ -4192,6 +4330,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação quadrada em cinza fosco, com o contorno interno em laranja.",
      "fotos": [
       "../assets/img/produtos/a126.webp"
      ]
@@ -4225,6 +4364,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de metal fino em cor grafite.",
      "fotos": [
       "../assets/img/produtos/a127.webp"
      ]
@@ -4235,6 +4375,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular larga, de metal preto fino.",
      "fotos": [
       "../assets/img/produtos/a183.webp"
      ]
@@ -4245,6 +4386,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de metal fino em cor chumbo.",
      "fotos": [
       "../assets/img/produtos/a166.webp"
      ]
@@ -4295,6 +4437,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular bem fina em marrom escuro.",
      "fotos": [
       "../assets/img/produtos/a128.webp"
      ]
@@ -4328,6 +4471,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta fina, com hastes em azul claro.",
      "fotos": [
       "../assets/img/produtos/a131.webp"
      ]
@@ -4361,6 +4505,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular em acetato transparente fosco, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a132.webp"
      ]
@@ -4371,6 +4516,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular de acetato transparente fosco, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a185.webp"
      ]
@@ -4406,6 +4552,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular em cinza escuro, com as hastes em verde limão.",
      "fotos": [
       "../assets/img/produtos/a133.webp"
      ]
@@ -4439,6 +4586,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta fosca, com detalhe verde na ponta das hastes.",
      "fotos": [
       "../assets/img/produtos/a134.webp"
      ]
@@ -4449,6 +4597,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta, com a ponta das hastes em vermelho.",
      "fotos": [
       "../assets/img/produtos/a163.webp"
      ]
@@ -4497,6 +4646,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda em marrom escuro fosco, com hastes finas.",
      "fotos": [
       "../assets/img/produtos/a137.webp"
      ]
@@ -4530,6 +4680,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de acetato azul petróleo translúcido, com ponte marcada.",
      "fotos": [
       "../assets/img/produtos/a138.webp"
      ]
@@ -4540,6 +4691,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda em padrão tartaruga amarelo e marrom, com ponte marcada.",
      "fotos": [
       "../assets/img/produtos/a145.webp"
      ]
@@ -4550,6 +4702,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda com a parte de cima em tartaruga amarelo e a de baixo transparente.",
      "fotos": [
       "../assets/img/produtos/a153.webp"
      ]
@@ -4560,6 +4713,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda em acetato transparente com padrão mosaico cinza e preto.",
      "fotos": [
       "../assets/img/produtos/a160.webp"
      ]
@@ -4638,6 +4792,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda fina com acabamento listrado em azul e cinza.",
      "fotos": [
       "../assets/img/produtos/a139.webp"
      ]
@@ -4671,6 +4826,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda em verde escuro translúcido, com hastes finas.",
      "fotos": [
       "../assets/img/produtos/a140.webp"
      ]
@@ -4704,6 +4860,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda fina em acetato transparente fosco, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a142.webp"
      ]
@@ -4714,6 +4871,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda fina em vinho fosco, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a144.webp"
      ]
@@ -4762,6 +4920,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de metal preto bem fino, com hastes pretas.",
      "fotos": [
       "../assets/img/produtos/a146.webp"
      ]
@@ -4795,6 +4954,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de metal fino em tom bronze.",
      "fotos": [
       "../assets/img/produtos/a147.webp"
      ]
@@ -4805,6 +4965,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda de metal preto fino, com ponte curta e hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a181.webp"
      ]
@@ -4853,6 +5014,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda pequena em acetato transparente, com pontos metálicos nas laterais.",
      "fotos": [
       "../assets/img/produtos/a148.webp"
      ]
@@ -4863,6 +5025,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda pequena em preto brilhante, com pequenos pontos metálicos nas laterais.",
      "fotos": [
       "../assets/img/produtos/a152.webp"
      ]
@@ -4911,6 +5074,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta, com a parte interna das hastes em azul.",
      "fotos": [
       "../assets/img/produtos/a149.webp"
      ]
@@ -4944,6 +5108,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular em preto fosco, com a parte de dentro azul.",
      "fotos": [
       "../assets/img/produtos/a154.webp"
      ]
@@ -4977,6 +5142,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda em acetato transparente, com pontos metálicos nas laterais.",
      "fotos": [
       "../assets/img/produtos/a155.webp"
      ]
@@ -5010,6 +5176,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação arredondada em preto fosco, de linhas finas e ponte baixa.",
      "fotos": [
       "../assets/img/produtos/a156.webp"
      ]
@@ -5043,6 +5210,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação redonda fina em caramelo translúcido, com detalhe tartaruga.",
      "fotos": [
       "../assets/img/produtos/a157.webp"
      ]
@@ -5076,6 +5244,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular preta brilhante, de tamanho médio e cantos suaves.",
      "fotos": [
       "../assets/img/produtos/a159.webp"
      ]
@@ -5086,6 +5255,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de aro grosso em preto fosco.",
      "fotos": [
       "../assets/img/produtos/a164.webp"
      ]
@@ -5134,6 +5304,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular em tom marrom, de altura maior.",
      "fotos": [
       "../assets/img/produtos/a161.webp"
      ]
@@ -5167,6 +5338,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de metal preto fino, com hastes pretas.",
      "fotos": [
       "../assets/img/produtos/a165.webp"
      ]
@@ -5200,6 +5372,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular preta, com detalhe laranja nas hastes.",
      "fotos": [
       "../assets/img/produtos/a167.webp"
      ]
@@ -5233,6 +5406,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Retangular larga, em cinza translúcido.",
      "fotos": [
       "../assets/img/produtos/a168.webp"
      ]
@@ -5266,6 +5440,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação de meio aro, com a parte de cima em metal grafite e fio transparente embaixo.",
      "fotos": [
       "../assets/img/produtos/a171.webp"
      ]
@@ -5299,6 +5474,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação com a parte de cima em acetato preto e o aro de baixo em metal dourado.",
      "fotos": [
       "../assets/img/produtos/a172.webp"
      ]
@@ -5332,6 +5508,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação com a parte de cima em acetato preto e o aro de baixo em metal prateado.",
      "fotos": [
       "../assets/img/produtos/a173.webp"
      ]
@@ -5365,6 +5542,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação de meio aro em metal preto, com fio transparente embaixo.",
      "fotos": [
       "../assets/img/produtos/a174.webp"
      ]
@@ -5398,6 +5576,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular de metal prateado fino, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a175.webp"
      ]
@@ -5431,6 +5610,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, de formato retangular, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a176.webp"
      ]
@@ -5464,6 +5644,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular com a parte de cima em preto e o aro de baixo em dourado.",
      "fotos": [
       "../assets/img/produtos/a177.webp"
      ]
@@ -5497,6 +5678,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, de formato retangular, com ponte e hastes finas.",
      "fotos": [
       "../assets/img/produtos/a178.webp"
      ]
@@ -5530,6 +5712,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Sem aro, de formato retangular, com ponte e hastes em azul escuro.",
      "fotos": [
       "../assets/img/produtos/a179.webp"
      ]
@@ -5563,6 +5746,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação poligonal de meio aro, com a parte de cima em metal preto e fio transparente embaixo.",
      "fotos": [
       "../assets/img/produtos/a182.webp"
      ]
@@ -5596,6 +5780,7 @@
      "categoria": "armacoes",
      "linha": "propria",
      "marca": "Aero",
+     "descricao": "Armação retangular em cinza translúcido, com hastes escuras.",
      "fotos": [
       "../assets/img/produtos/a184.webp"
      ]

@@ -5,6 +5,7 @@ import { abrirBanco } from "../db.js";
 import { migrar } from "../migrar.js";
 import { montarApp, lerConfig } from "../app.js";
 import { lerPlano, analisar, gravar, voltar } from "../juncao.js";
+import { reservarEstoque } from "../pedidos.js";
 
 let db, app, adm, cli, plano, pedidoAntigo;
 const ENT = { cep: "74000000", rua: "Rua Teste", numero: "1", bairro: "Centro", cidade: "Goiânia", uf: "GO" };
@@ -26,6 +27,16 @@ before(async () => {
   const c = await req("POST", "/api/auth/cadastro", { corpo: { nome: "Cliente J", email: "j@teste.local", senha: "senha-cliente-1", telefone: "62999990000", nascimento: "1990-01-01", aceiteLgpd: true } });
   cli = cookieDe(c.res);
   plano = await lerPlano();
+  // tons e descrições de teste (os de verdade vêm da FARLO-229 e da FARLO-228)
+  plano.tons = {}; plano.descricoes = {};
+  for (const m of plano.modelos.filter((x) => x.cores.length > 1)) {
+    plano.tons[m.id] = Object.fromEntries(m.cores.map((c) => [c.nome, "#112233"]));
+    plano.descricoes[m.id] = `Descrição sem cor da ${m.id}.`;
+  }
+  // correções aprovadas: a086/a092/a093 viram óculos de sol; a da a001 não vale (o nome no banco é outro)
+  const sol = { tipo: { atual: "armacoes", novo: "sol" } };
+  plano.correcoes = { a086: { ...sol, nome: { atual: "Óculos de sol 086", novo: "Morena Rosa sem aro haste dourada" } }, a092: sol, a093: sol,
+    a001: { nome: { atual: "Nome que não está no banco", novo: "Outro" } } };
 });
 after(async () => { await app.close(); await db.fechar(); });
 
@@ -37,12 +48,33 @@ test("plano: 140 modelos (28 com cores), cobre os 185 registros e nenhuma foto d
   assert.equal(plano.fora.length, 8);
 });
 
+test("sem tons ou descrições: a simulação diz quanto falta e o --gravar para sem gravar nada", async () => {
+  const sem = { ...plano, tons: null, descricoes: { a004: "x" } };
+  const r = await analisar(db, sem);
+  assert.equal(r.podeGravar, false);
+  assert.deepEqual(r.semArquivo, ["tons.json"]);
+  assert.equal(r.faltam.tons.length, 62);
+  assert.equal(r.faltam.descricoes.length, 27);
+  await assert.rejects(gravar(db, sem), /falta o arquivo tons.json; 62 cor\(es\) sem tom; 27 descrição/);
+  assert.equal((await um("select count(*)::int as n from produto_cores")).n, 0);
+  assert.equal((await um("select count(*)::int as n from juncao_backup")).n, 0);
+});
+
+test("gravação trava os registros antes de ler estoque e pedidos", async () => {
+  const sqls = [];
+  await db.tx(async (q) => analisar({ query: (s, p) => { sqls.push(s); return q.query(s, p); } }, plano, { travar: true }));
+  const trava = sqls.findIndex((s) => /from produtos where id = any\(\$1\) order by id for update/.test(s));
+  assert.equal(trava, 0, "a trava é a primeira leitura");
+  assert.ok(sqls.findIndex((s) => /from pedidos/.test(s)) > trava);
+});
+
 test("simulação não grava; junção grava, a segunda execução não duplica e a volta desfaz", async () => {
   await db.query("update produtos set estoque = 3 where id = 'a005'");
   await db.query("update produtos set estoque = 2 where id = 'a130'");
   // mudado pelo painel: preço diferente num registro do grupo (pula o modelo) e nome trocado (não sobrescreve)
   await db.query("update produtos set preco = preco + 1000 where id = 'a181'");
   await db.query("update produtos set nome = 'Óculos de sol 086' where id = 'a086'");
+  await db.query("update produtos set descricao = 'Escrita no painel.' where id = 'a008'");
   // pedido antigo com um registro que vai sair (cancelado: só para ver depois) e um aguardando pagamento (pula o modelo)
   const o = await req("POST", "/api/pedidos", { cookie: cli, corpo: { itens: [{ produtoId: "a005", quantidade: 1 }], entrega: ENT } });
   assert.equal(o.status, 201, JSON.stringify(o.json));
@@ -57,7 +89,10 @@ test("simulação não grava; junção grava, a segunda execução não duplica 
   assert.deepEqual(sim.pulados.map((p) => p.id).sort(), ["a007", "a147"]);
   assert.match(sim.pulados.find((p) => p.id === "a147").motivo, /preço/);
   assert.match(sim.pulados.find((p) => p.id === "a007").motivo, /aguardando pagamento/);
-  assert.ok(sim.painel.some((p) => p.id === "a086" && p.campo === "nome"));
+  assert.ok(!sim.painel.some((p) => p.id === "a086" && p.campo === "nome"), "correção aprovada não é listada como painel");
+  assert.ok(sim.painel.some((p) => p.id === "a008" && p.campo === "descrição"));
+  assert.deepEqual(sim.semCorrecao.map((c) => c.id), ["a001"]);
+  assert.equal(sim.corrigidos.length, 4);
   assert.equal(sim.pares.length, 11);
   assert.equal(sim.aVendaAntes, antes.n);
   // 45 registros saem; a007 e a147 ficam como estão (2 registros a menos)
@@ -68,12 +103,18 @@ test("simulação não grava; junção grava, a segunda execução não duplica 
   assert.equal((await um("select count(*)::int as n from produtos where ativo")).n, sim.aVendaDepois);
   const a004 = await um("select nome, estoque, fotos from produtos where id = 'a004'");
   assert.equal(a004.nome, "Vizzano gatinho metal");
+  assert.equal((await um("select descricao from produtos where id = 'a004'")).descricao, "Descrição sem cor da a004.");
+  assert.equal((await um("select descricao from produtos where id = 'a008'")).descricao, "Escrita no painel.", "descrição do painel fica");
+  assert.equal((await um("select hex from produto_cores where id = 'jn-a004-1'")).hex, "#112233");
+  const a086 = await um("select nome, categoria from produtos where id = 'a086'");
+  assert.deepEqual([a086.nome, a086.categoria], ["Morena Rosa sem aro haste dourada", "sol"]);
+  assert.equal((await um("select categoria from produtos where id = 'a093'")).categoria, "sol");
+  assert.equal((await um("select nome from produtos where id = 'a001'")).nome, "Armação aviador hexagonal aro preto ponte dupla");
   const cores = (await db.query("select id, nome, estoque, fotos from produto_cores where produto_id = 'a004' order by ordem")).rows;
   assert.deepEqual(cores.map((c) => [c.id, c.nome, c.estoque]), [["jn-a004-1", "Preto e dourado", 1], ["jn-a004-2", "Cobre e dourado", 3]]);
   assert.equal(a004.estoque, 4);
   assert.ok(cores[0].fotos.length >= 1 && cores[0].fotos[0].url.startsWith("/api/fotos/jn-a004-"));
   assert.equal((await req("GET", cores[0].fotos[0].url)).status, 200);
-  assert.equal((await um("select nome from produtos where id = 'a086'")).nome, "Óculos de sol 086", "nome mudado no painel fica");
   assert.equal((await um("select ativo from produtos where id = 'a005'")).ativo, false);
   // par repetido: fica o estoque do registro que fica, sem somar
   assert.equal((await um("select estoque from produto_cores where id = 'jn-a104-1'")).estoque, 1);
@@ -116,14 +157,28 @@ test("simulação não grava; junção grava, a segunda execução não duplica 
   assert.deepEqual([novo.json.itens[0].produtoId, novo.json.itens[0].corId, novo.json.itens[0].corNome], ["a004", "jn-a004-2", "Cobre e dourado"]);
   assert.equal((await um("select estoque from produto_cores where id = 'jn-a004-2'")).estoque, 2);
 
-  // volta: tudo como antes; a venda feita depois da junção não se perde
-  assert.equal(await voltar(db), 138);
+  // registro desativado não é reservado, nem produto que ganhou cores (pedido que leu o produto antes da junção)
+  const falta = await db.tx((q) => reservarEstoque(q, { id: "o_x", itens: [{ produtoId: "a005", quantidade: 1 }, { produtoId: "a004", corId: null, quantidade: 1 }] }, "teste", { novo: true }));
+  assert.deepEqual(falta.map((f) => f.produtoId), ["a005", "a004"]);
+  assert.equal((await um("select estoque from produtos where id = 'a004'")).estoque, 3);
+
+  // volta com pedido em aberto numa cor da junção: o modelo fica juntado e vai para a lista
+  const v1 = await voltar(db);
+  assert.equal(v1.desfeitos, 137);
+  assert.deepEqual(v1.pulados.map((p) => p.id), ["a004"]);
+  assert.equal((await um("select count(*)::int as n from produto_cores where produto_id = 'a004'")).n, 2);
+  // o pedido foi entregue: a volta desfaz a a004, e a venda feita depois da junção não se perde
+  await db.query("update pedidos set status = 'enviado' where id = $1", [novo.json.id]);
+  assert.equal((await voltar(db)).desfeitos, 1);
   assert.equal((await um("select count(*)::int as n from produto_cores")).n, 0);
   assert.equal((await um("select count(*)::int as n from produto_redirecionamentos")).n, 0);
   assert.equal((await um("select count(*)::int as n from fotos where id like 'jn-%'")).n, 0);
   assert.equal((await um("select count(*)::int as n from produtos where ativo")).n, antes.n);
   const v4 = await um("select nome, estoque from produtos where id = 'a004'");
   assert.equal(v4.nome, "Vizzano gatinho metal preto e dourado");
+  assert.notEqual((await um("select descricao from produtos where id = 'a004'")).descricao, "Descrição sem cor da a004.");
+  const v86 = await um("select nome, categoria from produtos where id = 'a086'");
+  assert.deepEqual([v86.nome, v86.categoria], ["Óculos de sol 086", "armacoes"]);
   assert.equal(v4.estoque, 1);
   assert.equal((await um("select estoque from produtos where id = 'a005'")).estoque, 2, "a venda da cor depois da junção fica no a005");
   assert.equal((await um("select fotos from produtos where id = 'a002'")).fotos[0].url, "../assets/img/produtos/a002.webp");

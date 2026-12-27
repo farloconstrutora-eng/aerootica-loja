@@ -48,8 +48,10 @@ async function devolverEstoque(q, o, motivo) {
 
 /* Reserva todos os itens ou nenhum. Devolve a lista do que falta (vazia = reservou).
    Cor com estoque próprio: confere e desconta a cor antes do produto (o produto continua sendo o total).
-   Em falta, volta ao savepoint: quem chamou segue na mesma transação (ex.: grava o estorno) sem a cor descontada. */
-async function reservarEstoque(q, o, motivo) {
+   Em falta, volta ao savepoint: quem chamou segue na mesma transação (ex.: grava o estorno) sem a cor descontada.
+   novo (pedido sendo criado): o produto foi lido antes, sem trava. Se nesse meio tempo ele saiu da loja ou ganhou cores
+   (junção das cores, FARLO-227), não reserva: o cliente vê o aviso de estoque e refaz com o produto e a cor atuais. */
+export async function reservarEstoque(q, o, motivo, { novo = false } = {}) {
   await q.query("savepoint reserva");
   const falta = [];
   for (const i of o.itens) {
@@ -63,8 +65,13 @@ async function reservarEstoque(q, o, motivo) {
     if (i.corId) await q.query("update produto_cores set estoque = estoque - $2 where id = $1 and estoque is not null", [i.corId, i.quantidade]);
   }
   for (const i of o.itens) {
-    const r = await q.query("update produtos set estoque = estoque - $2, atualizado_em = now() where id = $1 and estoque >= $2 returning estoque", [i.produtoId, i.quantidade]);
-    if (!r.rows.length) {
+    const r = await q.query(`update produtos set estoque = estoque - $2, atualizado_em = now() where id = $1 and estoque >= $2
+      ${novo ? "and ativo" : ""} returning estoque`, [i.produtoId, i.quantidade]);
+    // consulta separada (e depois do update, que espera a trava da junção): enxerga as cores que acabaram de ser criadas
+    const ganhouCor = novo && r.rows.length && !i.corId &&
+      (await q.query("select 1 from produto_cores where produto_id = $1 and ativo limit 1", [i.produtoId])).rows.length;
+    if (ganhouCor) falta.push({ produtoId: i.produtoId, disponivel: 0 });
+    else if (!r.rows.length) {
       const d = await q.query("select estoque from produtos where id = $1", [i.produtoId]);
       falta.push({ produtoId: i.produtoId, disponivel: d.rows[0]?.estoque ?? 0 });
     }
@@ -171,7 +178,7 @@ export function criarServicoPedidos(db, pagador, cfg) {
         [id, usuario.id, o.status, JSON.stringify(o.cliente), JSON.stringify(o.entrega), JSON.stringify(itens), subtotal, o.frete, o.total,
           JSON.stringify(o.pagamento), JSON.stringify(o.historico), cfg.cartaoPrazoMin],
       );
-      const falta2 = await reservarEstoque(q, o, "reserva do pedido");
+      const falta2 = await reservarEstoque(q, o, "reserva do pedido", { novo: true });
       if (falta2.length) throw falha(409, "estoque_insuficiente", "Alguns itens não têm estoque suficiente.", null, { itens: falta2 });
       const { rows } = await q.query(`select ${COLS_PEDIDO} from pedidos where id = $1`, [id]);
       return mapPedido(rows[0]);
