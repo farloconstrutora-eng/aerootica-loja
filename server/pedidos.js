@@ -1,11 +1,13 @@
 // Regras de pedido, estoque e pagamento (contrato §6, §6.1 e §7). Toda mudança de status passa por aqui.
 // Estoque: reservado ao criar o pedido; volta quando o pedido expira ou é cancelado. Cada mudança vira um movimento_estoque.
-import { COLS_PEDIDO, COLS_USUARIO, pedido as mapPedido } from "./modelos.js";
+import { COLS_PEDIDO, COLS_USUARIO, pedido, pedidoDoCliente } from "./modelos.js";
 import { falha, naoEncontrado, validacao, idNovo, digitos, reais, precoVigente, fretePara, diasUteisAPartirDeHoje, validarCpf } from "./util.js";
 
 const RESERVADO = ["aguardando_pagamento", "pago", "separado"];
 const ORDEM = ["pago", "separado", "enviado"];
 const agora = () => new Date().toISOString();
+// aqui o pedido é sempre lido inteiro: gravarPedido regrava o histórico, e a visão do cliente perderia os eventos de problema
+const mapPedido = (r) => pedido(r, { interno: true });
 
 async function travarPedido(q, id) {
   const { rows } = await q.query(`select ${COLS_PEDIDO}, asaas_cobranca_id, asaas_parcelamento_id from pedidos where id = $1 for update`, [id]);
@@ -186,7 +188,7 @@ export function criarServicoPedidos(db, pagador, cfg) {
       const falta2 = await reservarEstoque(q, o, "reserva do pedido", { novo: true });
       if (falta2.length) throw falha(409, "estoque_insuficiente", "Alguns itens não têm estoque suficiente.", null, { itens: falta2 });
       const { rows } = await q.query(`select ${COLS_PEDIDO} from pedidos where id = $1`, [id]);
-      return mapPedido(rows[0]);
+      return pedidoDoCliente(mapPedido(rows[0]));
     });
   }
 
@@ -234,7 +236,7 @@ export function criarServicoPedidos(db, pagador, cfg) {
       });
       return p;
     });
-    return { pedido: final, ...resposta };
+    return { pedido: pedidoDoCliente(final), ...resposta };
   }
 
   /* ---------- Confirmações (webhook do Asaas ou simulação) ---------- */
@@ -318,6 +320,21 @@ export function criarServicoPedidos(db, pagador, cfg) {
   }
 
   /* ---------- Painel ---------- */
+  /* Problema do pedido (FARLO-233): marca à parte do status, um aberto por vez. `resolucao` resolve; sem ela, abre. */
+  function marcarProblema(o, { motivo, nota, resolucao }, por) {
+    const aberto = !!o.problema && !o.problema.resolvidoEm;
+    const em = agora();
+    if (resolucao) {
+      if (!aberto) throw falha(409, "problema_nao_aberto", "Este pedido não tem problema aberto.");
+      o.problema = { ...o.problema, resolvidoEm: em, resolvidoPor: por, resolucao };
+      o.historico.push({ evento: "problema_resolvido", em, por, motivo: o.problema.motivo, resolucao });
+    } else {
+      if (aberto) throw falha(409, "problema_ja_aberto", "Este pedido já tem um problema aberto.");
+      o.problema = { motivo, nota, abertoEm: em, abertoPor: por, resolvidoEm: null, resolvidoPor: null, resolucao: null };
+      o.historico.push({ evento: "problema_aberto", em, por, motivo, nota });
+    }
+  }
+
   async function atualizarPeloPainel(adminId, id, d) {
     let estornar = null;
     let cancelarCobranca = null;
@@ -325,6 +342,7 @@ export function criarServicoPedidos(db, pagador, cfg) {
       const linha = await travarPedido(q, id);
       if (!linha) throw naoEncontrado("Pedido não encontrado.");
       const o = mapPedido(linha);
+      const extra = {};
       if (d.rastreio !== undefined) {
         const r = String(d.rastreio || "").toUpperCase().replace(/\s/g, "");
         if (r && !/^[A-Z]{2}\d{9}[A-Z]{2}$/.test(r)) throw validacao({ rastreio: "Formato: AA123456789BR." }, "Código de rastreio inválido.");
@@ -347,8 +365,13 @@ export function criarServicoPedidos(db, pagador, cfg) {
         }
         o.status = d.status;
         o.historico.push({ status: d.status, em: agora() });
+        extra.pagamento_expira_em = null;
       }
-      await gravarPedido(q, o, { pagamento_expira_em: null });
+      if (d.problema) {
+        marcarProblema(o, d.problema, adminId);
+        extra.problema = JSON.stringify(o.problema);
+      }
+      await gravarPedido(q, o, extra);
       return o;
     });
     if (cancelarCobranca) await pagador.cancelarCobranca(cancelarCobranca);

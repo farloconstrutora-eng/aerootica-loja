@@ -22,8 +22,11 @@
     { id: "pago", nome: "Pago" },
     { id: "separado", nome: "Separado" },
     { id: "enviado", nome: "Enviados" },
+    { id: "problema", nome: "Com problema" },
     { id: "", nome: "Todos" }
   ];
+  /* Problema do pedido (FARLO-233): marca da loja por cima do status, um aberto por vez. O cliente não vê. */
+  var MOTIVOS = { atraso: "Atrasou", nao_chegou: "Não chegou", pedido_errado: "Pedido errado", defeito: "Veio com defeito", outro: "Outro" };
   var VISTAS = [{ id: "quadro", nome: "Quadro" }, { id: "lista", nome: "Lista por dia" }];
   var SEM_CURTA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   var ST_ENTREGAS = ["pago", "separado", "enviado"];
@@ -240,6 +243,12 @@
   var ESTORNO = { estornado: ["ok", "Estornado"], estorno_pendente: ["pend", "Estorno em andamento"], estorno_falhou: ["falhou", "Estorno falhou"] };
   function estorno(o) { return (o && o.pagamento && ESTORNO[o.pagamento.status]) || null; }
   function estTag(o) { var e = estorno(o); return e ? '<span class="est est--' + e[0] + '">' + e[1] + "</span>" : ""; }
+  function probAberto(o) { return !!(o.problema && !o.problema.resolvidoEm); }
+  function motivoTxt(m) { return MOTIVOS[m] || "Outro"; }
+  function probTag(o) {
+    return probAberto(o) ? '<span class="est est--falhou">' + esc(motivoTxt(o.problema.motivo)) + "</span>"
+      : o.problema ? '<span class="est est--ok">Problema resolvido</span>' : "";
+  }
   function foiPago(o) { return ENTREGA.indexOf(o.status) >= 0 || (o.pagamento && o.pagamento.status === "confirmado"); }
   /* Cores do painel (FARLO-71): vermelho = atrasado, âmbar = vence hoje. O selo sempre leva o texto. */
   function venceHoje(o) { return o.sit === "noprazo" && ymd(o.entrega.prazo) === ymd(new Date().toISOString()); }
@@ -289,15 +298,19 @@
   }
   function passaSit(o, sitF) {
     if (sitF === "aberto") return o.status === "pago" || o.status === "separado";
+    if (sitF === "problema") return probAberto(o);
     return !sitF || o.status === sitF;
   }
+  /* na aba Entregas: pago, separado, enviado, e qualquer pedido com problema aberto (ex.: cancelado) */
+  function naEntrega(o) { return ENTREGA.indexOf(o.status) >= 0 || probAberto(o); }
   /* semBusca: aplica só os filtros (usado para contar o que a busca acharia em "Todos") */
   function filtrar(all, semSit) {
     var f = F[aba], ent = aba === "inicio", b = buscaDe(f.q);
     return all.filter(function (o) {
-      if (ent && ENTREGA.indexOf(o.status) < 0) return false;
-      if (ent && !semSit && !passaSit(o, f.sit)) return false;
-      if (!ent && f.st && (f.st === "estornados" ? !estorno(o) : o.status !== f.st)) return false;
+      if (ent && !naEntrega(o)) return false;
+      /* em "A enviar", o problema aberto aparece sempre, mesmo de pedido já enviado */
+      if (ent && !semSit && !passaSit(o, f.sit) && !(f.sit === "aberto" && probAberto(o))) return false;
+      if (!ent && f.st && (f.st === "estornados" ? !estorno(o) : f.st === "problema" ? !o.problema : o.status !== f.st)) return false;
       if (!ent) {
         var d = ymd(o.criadoEm), fx = faixa(f);
         if (fx[0] && d < fx[0]) return false;
@@ -316,7 +329,7 @@
 
   /* ---------- telas ---------- */
   var TXT = {
-    inicio: ["Entregas", "Uma coluna por dia da compra, do mais recente ao mais antigo. Pedido com prazo vencido leva o selo vermelho. Toque no pedido para abrir."],
+    inicio: ["Entregas", "Uma coluna por dia da compra, do mais recente ao mais antigo. Pedido com problema fica na primeira coluna até ser resolvido. Prazo vencido leva o selo vermelho. Toque no pedido para abrir."],
     historico: ["Histórico", "Todos os pedidos, um por linha. Clique no título da coluna para ordenar e na linha para abrir o pedido."],
     produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
     clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
@@ -367,12 +380,14 @@
     filtros.hidden = false;
     var all = ok ? P.lista : [], ativos = all.filter(function (o) { return ENTREGA.indexOf(o.status) >= 0; });
     var atrasados = ativos.filter(function (o) { return o.sit === "atrasado"; }).length;
+    var problemas = all.filter(probAberto).length;
     function nTxt(n) { return ok ? n : '<span aria-hidden="true">–</span><span class="sr-only">carregando</span>'; }
     stats.innerHTML = ST_ENTREGAS.map(function (s) {
       var n = ativos.filter(function (o) { return o.status === s; }).length;
       return '<li class="stat stat--' + s + '"><span class="stat__n">' + nTxt(n) + '</span><span class="stat__l">' + STATUS_TXT[s] + "</span></li>";
     }).join("") +
       '<li class="stat' + (atrasados ? " stat--alert" : "") + '"><span class="stat__n">' + nTxt(atrasados) + '</span><span class="stat__l">Atrasados</span></li>' +
+      '<li class="stat' + (problemas ? " stat--alert" : "") + '"><span class="stat__n">' + nTxt(problemas) + '</span><span class="stat__l">Problemas</span></li>' +
       '<li class="stat"><span class="stat__n">' + nTxt(money(ativos.reduce(function (s, o) { return s + o.total; }, 0))) + '</span><span class="stat__l">Vendido</span></li>';
 
     var f = F[aba], sumEl = $("[data-tab-sum]");
@@ -391,10 +406,10 @@
     $("[data-view-box]").hidden = !ent;
     $("[data-st-box]").hidden = ent;
     $("[data-sit-filter]").innerHTML = chips(SITUACOES, f.sit, "data-sit", ok ? function (id) {
-      return ativos.filter(function (o) { return passaSit(o, id) && bate(o, b); }).length;
+      return all.filter(function (o) { return naEntrega(o) && passaSit(o, id) && bate(o, b); }).length;
     } : null);
     $("[data-view-filter]").innerHTML = chips(VISTAS, vista, "data-vista");
-    $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(ST_HISTORICO.map(function (s) { return { id: s, nome: STATUS_TXT[s] }; })).concat([{ id: "estornados", nome: "Estornados" }]), f.st, "data-st");
+    $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(ST_HISTORICO.map(function (s) { return { id: s, nome: STATUS_TXT[s] }; })).concat([{ id: "estornados", nome: "Estornados" }, { id: "problema", nome: "Com problema" }]), f.st, "data-st");
     $("[data-per-box]").hidden = ent;
     $("[data-per-filter]").innerHTML = chips(PERIODOS, f.per, "data-per");
     $("[data-dates-box]").hidden = ent || f.per !== "custom";
@@ -430,12 +445,13 @@
   }
 
   /* ---------- Entregas: quadro por dia da compra (FARLO-88; Alexandre, 18/12/2026: o dia é o da compra, não o prazo) ----------
-     Colunas: Hoje · Ontem · um dia por coluna, do mais recente ao mais antigo · Enviados (quando o filtro mostra).
+     Colunas: Problemas (abertos, de qualquer dia) · Hoje · Ontem · um dia por coluna, do mais recente ao mais antigo · Enviados (quando o filtro mostra).
      Dia sem pedido não vira coluna. Pedido com prazo vencido fica no dia da compra, com o selo vermelho "Venceu". */
   function colunas(l) {
     var hj = hoje0(), cols = {}, ordem = [];
     function col(k, t, cls, sort) { if (!cols[k]) { cols[k] = { k: k, t: t, cls: cls, sort: sort, l: [] }; ordem.push(k); } return cols[k]; }
     l.forEach(function (o) {
+      if (probAberto(o)) { col("!prob", "Problemas", "late", "!").l.push(o); return; }
       if (o.status === "enviado") { col("~env", "Enviados", "env", "~").l.push(o); return; }
       var p = ymd(o.criadoEm), dif = Math.round((hj - dia0(o.criadoEm)) / 86400000);
       var t = dif === 0 ? "Hoje" : dif === 1 ? "Ontem" : SEM_CURTA[D(p).getDay()] + ", " + ddmm(p);
@@ -473,6 +489,7 @@
       : '<span class="kcard__d">Prazo ' + ddmm(o.entrega.prazo) + "</span>";
     return '<button class="kcard' + (o.sit === "atrasado" ? " kcard--late" : venceHoje(o) ? " kcard--hoje" : "") + '" type="button" data-open="' + esc(o.id) + '">' +
       '<span class="kcard__top"><span class="kcard__num">nº ' + hl(o.numero, b) + "</span>" + venc + "</span>" +
+      (probAberto(o) ? "<span>" + probTag(o) + "</span>" : "") +
       '<span class="kcard__name">' + hl(o.cliente.nome, b) + "</span>" +
       '<span class="kcard__row">' + minis(o) + '<span class="kcard__items" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
       (x ? '<span class="kcard__hit">' + x + "</span>" : "") +
@@ -551,7 +568,7 @@
           '<span class="hrow__itens">' + minis(o, 1) + '<span class="hrow__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
           '<span class="hrow__total">' + totalTxt(o) + "</span>" +
           '<span class="hrow__pag">' + pg + "</span>" +
-          '<span class="hrow__st">' + chip(o.status) + estTag(o) + "</span>" +
+          '<span class="hrow__st">' + chip(o.status) + estTag(o) + probTag(o) + "</span>" +
           '<span class="hrow__ent">' + entregaCurta(o) + "</span>" +
         "</button></li>";
       }).join("") + "</ul>" +
@@ -598,6 +615,7 @@
       '<dl class="od">' +
         row("Status", chip(o.status) + estTag(o) +
           (o.pagamento && o.pagamento.status === "estorno_falhou" ? '<p class="od__est">Faça o estorno pelo app do Asaas.</p>' : "")) +
+        probRows(o) +
         row("Compra", compraTxt(o.criadoEm) + ", " + hora(o.criadoEm)) +
         (ent ? row("Prazo de entrega", "<strong>até " + ddmm(o.entrega.prazo) + "</strong> (" + quando(o.entrega.prazo) + ")") + row("Situação", sitTxt) : "") +
         row("Comprador", esc(o.cliente.nome)) +
@@ -616,12 +634,43 @@
       "</dl>" +
       (acoes ? '<div class="od__acts">' + acoes + "</div>" : "") +
       '<div class="od__envio" data-envio-form hidden></div>' +
+      '<button class="btn btn--block btn--light od__prob" type="button" data-prob>' + (probAberto(o) ? "Resolver problema" : "Marcar problema") + "</button>" +
       '<a class="btn btn--block btn--light od__wa" href="https://wa.me/' + waNumero(o.cliente.telefone) + "?text=" + encodeURIComponent("Olá, " + primeiroNome(o.cliente.nome) + "! Aqui é da Aero Ótica, sobre o seu pedido nº " + o.numero + ".") +
         '" target="_blank" rel="noopener">' + A.icons.wa + "Falar com " + esc(primeiroNome(o.cliente.nome)) + ' no WhatsApp<span class="sr-only"> (abre em nova aba)</span></a>' +
       (podeCancelar ? '<button class="link link--quiet od__cancel" type="button" data-cancelar>Cancelar pedido</button>'
         : o.status === "enviado" ? '<p class="help od__nocancel">Pedido enviado não pode ser cancelado por aqui.</p>' : "");
     var r = $("#rastreio-cod", m);
     if (r) ligarRastreio(r);
+  }
+  /* o aberto em destaque; os resolvidos vêm do histórico do pedido */
+  function probRows(o) {
+    var p = o.problema;
+    return (probAberto(o) ? row("Problema", probTag(o) + (p.nota ? '<p class="od__nota">' + esc(p.nota) + "</p>" : "") +
+        '<p class="help">' + quandoNot(p.abertoEm) + "</p>") : "") +
+      (o.historico || []).filter(function (h) { return h.evento === "problema_resolvido"; }).map(function (h) {
+        return row("Problema resolvido", esc(motivoTxt(h.motivo)) + '<p class="od__nota">' + esc(h.resolucao) + "</p>" +
+          '<p class="help">' + quandoNot(h.em) + "</p>");
+      }).join("");
+  }
+  function formProblema(o) {
+    var res = probAberto(o);
+    return '<div class="od__envio od__envio--prob">' +
+      (res ? "" : '<div class="field"><label for="prob-motivo">Motivo</label><select id="prob-motivo" aria-describedby="prob-motivo-e"><option value="">Escolha</option>' +
+        Object.keys(MOTIVOS).map(function (k) { return '<option value="' + k + '">' + MOTIVOS[k] + "</option>"; }).join("") +
+        '</select><span class="err" id="prob-motivo-e">Escolha o motivo.</span></div>') +
+      '<div class="field"><label for="prob-txt">' + (res ? "O que foi feito" : 'Observação <span class="req">(opcional)</span>') + "</label>" +
+        '<textarea id="prob-txt" maxlength="500" rows="3" aria-describedby="prob-txt-h prob-txt-e"></textarea>' +
+        '<span class="help" id="prob-txt-h">Só a loja vê. Até 500 caracteres.</span>' +
+        '<span class="err" id="prob-txt-e">Conte o que foi feito.</span></div>' +
+      '<div class="od__envio-b"><button class="btn btn--sm" type="button" data-prob-ok>' + (res ? "Resolver problema" : "Marcar problema") + "</button>" +
+      '<button class="btn btn--sm btn--light" type="button" data-envio-cancel>Voltar</button></div></div>';
+  }
+  function salvarProblema(btn) {
+    var res = probAberto(aberto), campo = $(res ? "#prob-txt" : "#prob-motivo"), txt = $("#prob-txt").value.trim();
+    var falta = res ? !txt : !campo.value;
+    A.mark(campo, falta);
+    if (falta) { campo.focus(); return; }
+    atualizar({ problema: res ? { resolucao: txt } : { motivo: campo.value, nota: txt } }, btn, res ? "Problema resolvido." : "Problema marcado.");
   }
   function envioTxt(o) {
     if (!o.entrega.rastreio) return 'Sem código <button class="link link--quiet" type="button" data-rastreio-edit>Informar código</button>';
@@ -665,11 +714,12 @@
       var f = $("[data-order-body] button:not([disabled]), [data-order-body] a[href]");
       $("#order-title").setAttribute("tabindex", "-1");
       (f && f.closest(".od__acts") ? f : $("#order-title")).focus();
+      $("[data-od-msg]").scrollIntoView({ block: "nearest" });
     }, function (e) {
       if (fechado) return;
       if (btn) { btn.disabled = false; btn.textContent = txt; }
       if (e && e.status === 409) {
-        abrirPedido(o.id, "Este pedido já mudou de status. A tela foi atualizada. Confira e tente de novo.");
+        abrirPedido(o.id, "Este pedido já mudou" + (dados.problema ? "" : " de status") + ". A tela foi atualizada. Confira e tente de novo.");
         carregarPedidos();
         return;
       }
@@ -884,6 +934,13 @@
       }
       if ((b = t.closest("[data-envio-ok]"))) { confirmarEnvio(b); return; }
       if (t.closest("[data-envio-cancel]")) { desenharPedido(aberto); return; }
+      if ((b = t.closest("[data-prob]"))) {
+        b.outerHTML = formProblema(aberto);
+        var cp = $("#prob-motivo, #prob-txt");
+        cp.addEventListener("input", function () { A.mark(cp, false); });
+        cp.focus(); return;
+      }
+      if ((b = t.closest("[data-prob-ok]"))) { salvarProblema(b); return; }
       if (t.closest("[data-cancelar]")) { cancelarPedido(); return; }
       if ((b = t.closest("[data-not-f]"))) { N.soNaoLidas = b.getAttribute("data-not-f") === "nao"; N.estado = "inicio"; carregarNotificacoes(); focar("[data-not-f]", b); return; }
       if (t.closest("[data-not-retry]")) { carregarNotificacoes(); return; }

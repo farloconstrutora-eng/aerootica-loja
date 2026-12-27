@@ -290,3 +290,65 @@ test("painel: itens do pedido trazem a primeira foto do produto; sem foto, apaga
     await db.query("delete from produtos where id in ('t199a', 't199b')");
   }
 });
+
+test("problema no pedido (FARLO-233): abre, resolve, fica no histórico e o cliente não vê nada", async () => {
+  // reaproveita a conta do 1º teste: cadastro novo esbarra no limite de tentativas
+  const c = cookieDe((await req("POST", "/api/auth/login", { corpo: { email: "c1@teste.local", senha: "senha-cliente-1" } })).res);
+  const adm = await admin();
+  const o = (await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a010", quantidade: 1 }], entrega: ENT } })).json;
+  const url = `/api/admin/pedidos/${o.id}`;
+  const patch = (corpo, cookie = adm) => req("PATCH", url, { cookie, corpo });
+  const semRastro = (p) => {
+    assert.ok(!("problema" in p));
+    assert.ok(p.historico.length && p.historico.every((h) => h.status && !h.evento), JSON.stringify(p.historico));
+  };
+
+  // só o painel marca
+  assert.equal((await patch({ problema: { motivo: "atraso" } }, null)).status, 401);
+  assert.equal((await patch({ problema: { motivo: "atraso" } }, c)).status, 403);
+
+  // validação
+  const ruim = await patch({ problema: { motivo: "sumiu" } });
+  assert.equal(ruim.status, 422);
+  assert.ok(ruim.json.erro.campos.motivo);
+  assert.equal((await patch({ problema: null })).status, 422);
+  assert.equal((await patch({ problema: { motivo: "outro", nota: "x".repeat(501) } })).status, 422);
+  assert.equal((await patch({ problema: { resolucao: "Reenviado" } })).status, 409); // nada aberto ainda
+
+  // abrir: não muda o status nem o prazo de pagamento (senão o pedido nunca expira e o estoque fica preso)
+  const aberto = await patch({ problema: { motivo: "nao_chegou", nota: " Vizinho não recebeu " } });
+  assert.equal(aberto.status, 200, JSON.stringify(aberto.json));
+  assert.equal(aberto.json.status, "aguardando_pagamento");
+  assert.equal(aberto.json.problema.motivo, "nao_chegou");
+  assert.equal(aberto.json.problema.nota, "Vizinho não recebeu");
+  assert.equal(aberto.json.problema.resolvidoEm, null);
+  assert.ok((await db.query("select pagamento_expira_em from pedidos where id = $1", [o.id])).rows[0].pagamento_expira_em);
+  assert.equal((await patch({ problema: { motivo: "defeito" } })).status, 409); // um aberto por vez
+  const naLista = await req("GET", `/api/admin/pedidos?busca=${o.numero}`, { cookie: adm });
+  assert.equal(naLista.json.itens.find((x) => x.id === o.id).problema.motivo, "nao_chegou");
+
+  // o cliente paga e o pedido anda com o problema aberto; nenhuma resposta dele traz o problema
+  const pg = await req("POST", `/api/pedidos/${o.id}/pagamento`, { cookie: c, corpo: { metodo: "pix" } });
+  assert.equal(pg.status, 200, JSON.stringify(pg.json));
+  semRastro(pg.json.pedido);
+  await db.query("update simulacoes set executar_em = now() - interval '1 second' where pedido_id = $1", [o.id]);
+  semRastro((await req("GET", `/api/pedidos/${o.id}`, { cookie: c })).json);
+  const andou = await patch({ status: "separado" });
+  assert.equal(andou.json.status, "separado");
+  assert.equal(andou.json.problema.resolvidoEm, null);
+
+  // resolver
+  assert.equal((await patch({ problema: { resolucao: "  " } })).status, 422);
+  const ok = await patch({ problema: { resolucao: "Reenviado hoje" } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.json));
+  assert.equal(ok.json.problema.motivo, "nao_chegou");
+  assert.equal(ok.json.problema.resolucao, "Reenviado hoje");
+  assert.ok(ok.json.problema.resolvidoEm && ok.json.problema.resolvidoPor);
+  assert.deepEqual(ok.json.historico.map((h) => h.evento || h.status),
+    ["aguardando_pagamento", "problema_aberto", "pago", "separado", "problema_resolvido"]);
+
+  const minhas = await req("GET", "/api/conta/pedidos", { cookie: c });
+  assert.equal(minhas.status, 200, JSON.stringify(minhas.json));
+  minhas.json.itens.forEach(semRastro);
+  semRastro((await req("GET", `/api/conta/pedidos/${o.id}`, { cookie: c })).json);
+});

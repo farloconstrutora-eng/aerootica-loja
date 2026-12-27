@@ -44,16 +44,24 @@ export function produto(r, { publico = false } = {}) {
 }
 
 export const COLS_PEDIDO = `id, numero::text as numero, usuario_id, status, cliente, entrega, itens, subtotal, frete, total,
-  pagamento, historico, criado_em`;
+  pagamento, historico, problema, criado_em`;
 
-export function pedido(r) {
+/* `interno` (só painel) acrescenta o problema marcado pela loja e os eventos dele no histórico (FARLO-233).
+   O padrão é a visão do cliente, que não sabe de nada disso. */
+export function pedido(r, { interno = false } = {}) {
   if (!r) return null;
-  return {
+  const o = {
     id: r.id, numero: String(r.numero), criadoEm: iso(r.criado_em), status: r.status,
     cliente: json(r.cliente, {}), entrega: json(r.entrega, {}), itens: json(r.itens, []),
     subtotal: r.subtotal, frete: r.frete ?? null, total: r.total,
-    pagamento: json(r.pagamento, {}), historico: json(r.historico, []),
+    pagamento: json(r.pagamento, {}), historico: json(r.historico, []), problema: json(r.problema, null),
   };
+  return interno ? o : pedidoDoCliente(o);
+}
+
+/* Eventos de entrega têm `status`; os de problema têm `evento`. */
+export function pedidoDoCliente({ problema, ...o }) {
+  return { ...o, historico: o.historico.filter((h) => h.status) };
 }
 
 export function notificacao(r) {
