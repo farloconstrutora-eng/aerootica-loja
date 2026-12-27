@@ -62,7 +62,7 @@
   }
   function miniatura(p) {
     var f = A.foto(p, 0) || A.foto(A.cor(p), 0);
-    return f && f.url ? '<img src="' + esc(f.url) + '" width="80" height="37" alt="" loading="lazy" decoding="async">' : semFoto();
+    return f && f.url ? '<img src="' + esc(f.url) + '" width="176" height="82" alt="" loading="lazy" decoding="async">' : semFoto();
   }
 
   /* ---------- lista ---------- */
@@ -417,20 +417,41 @@
   }
   function corTela(c) {
     var f = daTela(c.fotos);
-    var o = { k: chave(), id: c.id, nome: c.nome || "", hex: A.hex(c.hex) || null, ativo: c.ativo !== false, estoque: c.estoque == null ? null : c.estoque, fotos: f, servidor: chaves(f) };
+    var o = { k: chave(), id: c.id, nome: c.nome || "", hex: A.hex(c.hex) || null, ativo: c.ativo !== false, estoque: c.estoque == null ? null : c.estoque, fotos: f, servidor: chaves(f), aberta: false };
     o.salvo = JSON.stringify(dadosCor(o));
     return o;
   }
   function corRotulo(c, i) { return c.nome.trim() || "cor " + (i + 1); }
+  /* FARLO-241: cada cor fica fechada numa linha de resumo (amostra, nome, estoque) com um botão que abre e fecha só ela.
+     c.aberta é só da tela: não entra no retrato nem vai ao servidor. */
+  function corEstTxt(c) { return c.estoque == null ? "usa o estoque do produto" : c.estoque === 0 ? "esgotada" : c.estoque + " em estoque"; }
+  function corAmostraTela(c) { return '<i class="pcor__am' + (c.hex ? "" : " pcor__am--vazia") + '" data-pc-am aria-hidden="true"' + (c.hex ? ' style="background:' + c.hex + '"' : "") + "></i>"; }
+  function abreTxt(c) { return c.aberta ? "Fechar" : "Editar"; }
+  function abrirCor(c, aberta) {
+    c.aberta = aberta;
+    var li = $('[data-pc="' + c.k + '"]'); if (!li) return;
+    $("[data-pc-corpo]", li).hidden = !aberta;
+    var b = $("[data-pc-abre]", li);
+    b.setAttribute("aria-expanded", aberta ? "true" : "false");
+    $("[data-pc-abre-t]", b).textContent = abreTxt(c);
+    li.classList.toggle("pcor--aberta", aberta);
+  }
   function corHTML(c, i) {
     var id = "pc-" + c.k, nome = esc(corRotulo(c, i)), ult = i === E.cores.length - 1;
     var padrao = E.cores.filter(function (x) { return x.ativo; })[0] === c;
-    return '<li class="pcor' + (c.ativo ? "" : " pcor--off") + '" data-pc="' + c.k + '">' +
-      '<div class="pcor__cab"><p class="pcor__t"><span data-pc-rot>' + nome + "</span>" + (padrao ? ' <span class="psit">Padrão</span>' : "") + (c.ativo ? "" : ' <span class="psit psit--inativo">Escondida</span>') + "</p>" +
+    return '<li class="pcor' + (c.ativo ? "" : " pcor--off") + (c.aberta ? " pcor--aberta" : "") + '" data-pc="' + c.k + '">' +
+      '<div class="pcor__cab">' +
+        '<button class="pcor__abre" type="button" data-pc-abre aria-expanded="' + (c.aberta ? "true" : "false") + '" aria-controls="' + id + '-corpo">' +
+          corAmostraTela(c) +
+          '<span class="pcor__res" data-pc-res><span class="pcor__t"><span data-pc-rot>' + nome + "</span>" + (padrao ? ' <span class="psit">Padrão</span>' : "") + (c.ativo ? "" : ' <span class="psit psit--inativo">Escondida</span>') + "</span>" +
+            '<span class="pcor__est-t"><span class="sr-only">, </span><span data-pc-est-t>' + corEstTxt(c) + "</span></span></span>" +
+          '<span class="pcor__abre-t"><span data-pc-abre-t>' + abreTxt(c) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></span>' +
+        "</button>" +
         '<span class="pcor__mv">' +
           '<button class="icon-btn pfoto__mv" type="button" data-pc-mv="-1" aria-label="Subir ' + nome + '"' + (i ? "" : " disabled") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button>' +
           '<button class="icon-btn pfoto__mv" type="button" data-pc-mv="1" aria-label="Descer ' + nome + '"' + (ult ? " disabled" : "") + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>' +
         "</span></div>" +
+      '<div class="pcor__corpo" id="' + id + '-corpo" data-pc-corpo' + (c.aberta ? "" : " hidden") + ">" +
       '<div class="pcor__dados">' +
         campo(id, "Nome da cor" + AST, "", T.corNome, '<input id="' + id + '" type="text" maxlength="40" autocomplete="off" aria-required="true" data-pc-nome placeholder="Preto e dourado" value="' + esc(c.nome) + '"' + desc(id, 0, 1) + ">") +
         '<div class="field"><label for="' + id + '-hex">Amostra' + OPC + "</label>" +
@@ -444,6 +465,7 @@
         '<p class="cf__msg" role="status" data-pf-foto-msg></p></div>' +
       '<div class="pcor__pe"><label class="check"><input type="checkbox" data-pc-ativo' + (c.ativo ? " checked" : "") + "><span>Mostrar esta cor na loja</span></label>" +
         '<button class="link link--quiet pfoto__l" type="button" data-pc-rm>Remover cor<span class="sr-only"> ' + nome + "</span></button></div>" +
+      "</div>" +
     "</li>";
   }
   function pintarCores(foco, msg) {
@@ -453,14 +475,19 @@
     ad.disabled = cheio; ad.textContent = cheio ? "Limite de " + MAX_CORES + " cores" : E.cores.length ? "Adicionar outra cor" : "Adicionar cor";
     $("[data-pc-msg]").textContent = msg || "";
     pintarTotal();
-    if (foco) { var el = $(foco); if (!el || el.disabled) el = ad; el.focus(); }
+    if (foco) {
+      var el = $(foco), corpo = el && el.closest("[data-pc-corpo]");
+      if (corpo && corpo.hidden) el = $("[data-pc-abre]", corpo.closest("[data-pc]"));
+      if (!el || el.disabled) el = ad;
+      el.focus();
+    }
     previa();
   }
   function noCor(k, s) { return '[data-pc="' + k + '"] ' + s; }
   /* cliques da seção; devolve true se tratou */
   function cliqueCor(t) {
     if (t.closest("[data-pc-add]")) {
-      var nova = { k: chave(), id: null, nome: "", hex: null, ativo: true, estoque: null, fotos: [], servidor: [], salvo: "" };
+      var nova = { k: chave(), id: null, nome: "", hex: null, ativo: true, estoque: null, fotos: [], servidor: [], salvo: "", aberta: true };
       E.cores.push(nova); E.corPrevia = nova.k;
       pintarCores(noCor(nova.k, "[data-pc-nome]"), "Cor nova. Dê um nome e adicione as fotos.");
       return true;
@@ -468,6 +495,7 @@
     var li = t.closest("[data-pc]"), c = li && corK(li.getAttribute("data-pc")), b;
     if (!c) return false;
     var i = E.cores.indexOf(c), nome = corRotulo(c, i);
+    if (t.closest("[data-pc-abre]")) { abrirCor(c, !c.aberta); return true; }
     if ((b = t.closest("[data-pc-mv]"))) {
       var d = +b.getAttribute("data-pc-mv");
       mover(E.cores, i, i + d);
@@ -491,6 +519,7 @@
       var n = sem(c.nome.trim()), erro = !n ? T.corNome : vistos[n] ? T.corRepetida : "";
       vistos[n] = true;
       ok = marca("pc-" + c.k, !!erro, erro) && ok;
+      if (erro) abrirCor(c, true); /* a cor com erro abre sozinha; o foco vai para o campo pelo primeiroInvalido() */
     });
     return ok;
   }
@@ -641,6 +670,8 @@
   function primeiroInvalido() {
     var inv = $('.ped__form [aria-invalid="true"]');
     if (!inv) return;
+    var li = inv.closest("[data-pc]"), c = li && corK(li.getAttribute("data-pc"));
+    if (c && !c.aberta) abrirCor(c, true);
     if (inv.id === "pf-fotos") { $(".pfotos-field").scrollIntoView({ block: "center" }); }
     inv.focus();
   }
@@ -701,6 +732,7 @@
           E.coresServidor.push(c.id); c.salvo = txt; trocar(p);
         });
         else if (txt !== c.salvo) passo = P().chamar(API.admin.salvarCor(id, c.id, mudancasCor(c))).then(function (p) { c.salvo = txt; trocar(p); });
+        passo = passo.catch(function (e) { if (e && e.campos) e.cor = c; throw e; }); /* para o erro do servidor abrir esta cor */
         return passo.then(function () {
           return gravarFotos(c, { enviar: function (a) { return API.admin.enviarFoto(id, a, c.id); },
             apagar: function (i) { return API.admin.apagarFoto(id, i, c.id); }, ordenar: function (o) { return API.admin.ordenarFotos(id, o, c.id); } });
@@ -745,6 +777,10 @@
       btn.disabled = false; btn.textContent = "Salvar produto";
       var mapa = { nome: "pf-nome", categoria: "pf-tipo", linha: "pf-linha", marca: "pf-marca", preco: "pf-preco", estoque: "pf-est",
         precoPromocional: "pf-promo", promocaoAte: "pf-ate", fotos: "pf-fotos" }, achou = false;
+      if (e && e.cor) { /* erro numa cor: marca o campo dela e abre a cor */
+        var k0 = "pc-" + e.cor.k; mapa = { nome: k0, hex: k0 + "-hex", estoque: k0 + "-est" };
+        if (Object.keys(e.campos).some(function (k) { return mapa[k]; })) abrirCor(e.cor, true);
+      }
       Object.keys((e && e.campos) || {}).forEach(function (k) { if (mapa[k]) { marca(mapa[k], true, e.campos[k]); achou = true; } });
       if (achou) { primeiroInvalido(); return; }
       al.textContent = (e && e.codigo === "sem_espaco" ? "Sem espaço no navegador para guardar as fotos da demonstração. Use fotos menores ou menos fotos." : P().msg(e)) +
@@ -826,10 +862,12 @@
       if (c && t.matches("[data-pc-hex]")) {
         c.hex = t.value; $("[data-pc-hex-t]", li).textContent = "Escolhida"; $("[data-pc-hex-rm]", li).hidden = false;
         $(".pcor__hex", li).classList.remove("pcor__hex--vazia");
+        var am = $("[data-pc-am]", li); am.style.background = c.hex; am.classList.remove("pcor__am--vazia");
       }
       if (c && t.matches("[data-pc-est]")) {
         var ne = A.digits(t.value).slice(0, 3); if (ne !== t.value) t.value = ne;
         c.estoque = ne === "" ? null : +ne; pintarTotal();
+        $("[data-pc-est-t]", li).textContent = corEstTxt(c);
       }
       if (t.name === "estoque") { var v = A.digits(t.value).slice(0, 3); if (v !== t.value) t.value = v; }
       if (t.name === "preco" || t.name === "precoPromocional") { var w = t.value.replace(/[^\d.,]/g, ""); if (w !== t.value) t.value = w; }

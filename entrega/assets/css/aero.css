@@ -2177,3 +2177,57 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 }
 .od__nota { margin: .4rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .od__prob { margin-bottom: 1rem; }
+
+/* ---------- FARLO-241: foto maior na lista de produtos e cores recolhidas no editor ---------- */
+/* Lista: miniatura na proporção das fotos (1100 × 512). Celular: foto à esquerda e nome, preço e estoque empilhados ao lado. */
+.prow__img, .prow__img .ph-img { width: 128px; }
+.prow__img img { width: 128px; height: auto; aspect-ratio: var(--foto, 1100 / 512); }
+.prow__img .ph-img { height: auto; aspect-ratio: var(--foto, 1100 / 512); }
+.prow__img .ph-img__txt { font-size: .62rem; line-height: 1.2; }
+.prow { grid-template-columns: 128px minmax(0, 1fr); }
+.prow__img { grid-column: 1; grid-row: 1 / span 3; }
+.prow__info, .prow__price, .prow__qty { grid-column: 2; }
+.prow__info { grid-row: 1; }
+.prow__price { grid-row: 2; }
+.prow__qty { grid-row: 3; text-align: left; }
+/* 900 a 1099: a coluna dos botões é larga; 104 px é o que cabe sem rolagem lateral */
+@media (min-width: 900px) {
+  .prow__img, .prow__img .ph-img, .prow__img img { width: 104px; }
+  .prow { grid-template-columns: 104px minmax(0, 1.6fr) 7.5rem 6rem auto; }
+  .prow__img, .prow__info, .prow__price, .prow__qty { grid-row: auto; grid-column: auto; }
+}
+@media (min-width: 1100px) {
+  .prow__img, .prow__img .ph-img, .prow__img img { width: 128px; }
+  .prow { grid-template-columns: 128px minmax(0, 1.6fr) 7.5rem 6rem auto; }
+}
+@media (min-width: 1200px) {
+  .prow__img, .prow__img .ph-img, .prow__img img { width: 176px; }
+  .prow { grid-template-columns: 176px minmax(0, 1.6fr) 7.5rem 6rem auto; }
+}
+
+/* Editor: cada cor fechada numa linha (amostra, nome, estoque) com o botão Editar/Fechar */
+.pcor { gap: .75rem; padding: .5rem .75rem .5rem 1rem; }
+.pcor--aberta { padding-bottom: 1rem; }
+.pcor__cab { flex-wrap: nowrap; }
+.pcor__abre {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .8rem; min-height: 48px; padding: .25rem 0;
+  background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.pcor__abre:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: var(--radius); }
+.pcor__am { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1px solid rgba(17, 17, 18, .25); }
+.pcor__am--vazia { border-style: dashed; background: transparent; }
+.pcor__res { flex: 1 1 auto; min-width: 0; display: grid; gap: .1rem; }
+.pcor__res .pcor__t { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.pcor__est-t { font-size: .82rem; color: var(--mute); font-variant-numeric: tabular-nums lining-nums; }
+.pcor__abre-t { flex: none; display: inline-flex; align-items: center; gap: .3rem; font-size: .7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.pcor__abre-t svg { width: 18px; height: 18px; transition: transform .2s; }
+.pcor__abre[aria-expanded="true"] .pcor__abre-t svg { transform: rotate(180deg); }
+.pcor__abre:hover [data-pc-abre-t] { text-decoration: underline; text-underline-offset: 3px; }
+.pcor__corpo { display: grid; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.pcor__corpo[hidden] { display: none; }
+@media (max-width: 559px) {
+  .pcor { padding-left: .75rem; }
+  .pcor__abre { gap: .6rem; }
+  .pcor__abre-t [data-pc-abre-t] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .pcor__abre-t svg { transition: none; } }
