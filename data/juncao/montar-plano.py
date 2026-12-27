@@ -32,7 +32,9 @@ NUM = {n: f for f, n in ARQ.items()}
 PARES = {'a033': ('a051', 2192, 2193), 'a036': ('a081', 2260, 2163), 'a099': ('a150', 2305, 2306), 'a104': ('a130', 2369, 2316),
          'a105': ('a108', 2324, 2325), 'a115': ('a169', 2339, 2340), 'a117': ('a158', 2343, 2433), 'a118': ('a180', 2345, 2346),
          'a120': ('a129', 2349, 2350), 'a127': ('a166', 2450, 2451), 'a132': ('a185', 2489, 2490)}
-TIRAR = {2133}  # segunda foto da a021: o vermelho sai quase preto
+TIRAR = {2133,  # segunda foto da a021: o vermelho sai quase preto
+         2258}  # frente da a080 azul degradê: adesivo na lente, não dá para tirar (FARLO-229)
+RETOQUES = os.path.join(AQUI, 'retoques')  # <nº da JPG>.webp usado no lugar da foto do zip; 2259 = a080 sem o adesivo (Frieren, FARLO-229)
 
 # FARLO-213: nomes sem cor da Nami, com as 5 correções do Chrollo
 NOMES = {'a004': 'Vizzano gatinho metal', 'a006': 'Vizzano borboleta metal', 'a007': 'Morena Rosa gatinho 007',
@@ -62,7 +64,9 @@ for r in csv.DictReader(open(os.path.join(ENT, 'resumo-por-produto.csv'), encodi
     fotos = []
     for k, n in enumerate(nums, 1):
         nome = f'{pid}-{slug(r["cor"])}-{k}.webp'
-        if n in NUM: shutil.copyfile(ZIP[NUM[n]], os.path.join(SAI, nome))
+        ret = os.path.join(RETOQUES, f'{n}.webp')
+        if os.path.exists(ret): shutil.copyfile(ret, os.path.join(SAI, nome))
+        elif n in NUM: shutil.copyfile(ZIP[NUM[n]], os.path.join(SAI, nome))
         else: Image.open(os.path.join(CROP, f'{n}.png')).save(os.path.join(SAI, nome), 'WEBP', quality=82, method=6)
         fotos.append({'arquivo': nome, 'jpg': f'_27A{n}'})
     m = modelos.setdefault(pid, {'id': pid, 'cores': []})
