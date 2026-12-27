@@ -24,6 +24,12 @@ html.lenis-smooth { scroll-behavior: auto !important; }
 .fx-giro__tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; pointer-events: none; }
 /* o quadro do giro é transparente e já escreve a legenda do espaço de imagem: a legenda do HTML some por baixo dele */
 .fx-giro > .ph-img .ph-img__txt { visibility: hidden; }
+/* ---------- modelo 3D da a001 no topo (FARLO-189, teste) ----------
+   O canvas do three.js entra por cima do giro de imagens, com fundo transparente sobre o papel do palco.
+   Enquanto carrega (ou se falhar) o giro continua; com o 3D pronto, o giro e a tabela da lente somem por baixo. */
+.fx-3d__tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+.fx-3d-on .fx-3d__tela { opacity: 1; }
+.fx-3d-on .fx-giro__tela, .fx-3d-on .fx-lente { opacity: 0; transition: opacity .5s ease; }
 
 /* ---------- efeito lente no topo ----------
    Mora dentro do palco do óculos (.hero__media): por cima do fundo do palco e por baixo do giro.
