@@ -193,7 +193,7 @@
       '<svg class="fx-add__ponta" viewBox="0 0 8 10" aria-hidden="true" focusable="false"><path d="M1.5 1.5 6.5 5 1.5 8.5" pathLength="1"/></svg>' +
       "</span></button>";
   };
-  /* Cartão da vitrine. o.estoque: peças disponíveis; o.wa(cor): link "Avise-me" (só na loja); o.previa: sem links nem botões vivos;
+  /* Cartão da vitrine. o.estoque: peças disponíveis; o.wa(cor): link "Avise-me" (só na loja); o.previa: sem links nem botões vivos (só as setas da foto);
      o.cor e o.foto: cor (id) e foto (índice) em que a pessoa deixou o cartão. Trocar sem redesenhar: A.cardVer. */
   A.card = function (p, o) {
     o = o || {};
@@ -207,12 +207,12 @@
     var zap = o.wa && o.wa(corFora ? cor : null);
     return '<li class="card' + (fora ? " card--out" : "") + (varias ? " card--cores" : "") + (fotos.length > 1 ? " card--fotos" : "") + '"' +
         (href ? ' data-card="' + A.esc(p.id) + '"' + (cor ? ' data-card-cor-atual="' + A.esc(cor.id) + '"' : "") : "") + ">" +
-      '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(pf, fi, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(pf, 0, "320px")) +
+      '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(pf, fi, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(pf, fi, "320px")) +
         (A.promo(p) ? '<span class="promo-tag">Promoção</span>' : "") +
         (fora ? '<span class="stock-tag">Esgotado</span>' : "") +
         /* PROVISÓRIO (a confirmar com a Nami): versão curta do aviso da página do produto */
         (varias ? '<span class="card__outra" data-card-outra' + (A.foto(cor, 0) || !fotos.length ? " hidden" : "") + ">Foto de outra cor</span>" : "") +
-        (href && (varias || fotos.length > 1) ? '<div class="card__nav" data-card-nav>' + cardNav(p, fi, fotos.length) + "</div>" : "") +
+        (fotos.length > 1 || (href && varias) ? '<div class="card__nav" data-card-nav>' + cardNav(p, fi, fotos.length) + "</div>" : "") +
       "</div>" +
       '<div class="card__body">' +
         '<p class="card__meta">' + meta(p) + "</p>" +
@@ -236,12 +236,12 @@
     var t = document.createElement("template"); /* inerte: nada daqui baixa imagem */
     t.innerHTML = A.card(p, o);
     var novo = t.content.firstElementChild, de = function (s) { return li.querySelector(s); }, para = function (s) { return novo.querySelector(s); };
-    var a = de(".card__media > a"), b = para(".card__media > a"), x = a.firstElementChild, y = b.firstElementChild;
+    var x = de(".card__media img, .card__media .ph-img"), y = para(".card__media img, .card__media .ph-img");
     if (x.tagName === "IMG" && y.tagName === "IMG") {
       x.loading = "eager";
       if (x.getAttribute("src") !== y.getAttribute("src")) x.setAttribute("src", y.getAttribute("src"));
       x.alt = y.alt;
-    } else a.innerHTML = b.innerHTML;
+    } else x.outerHTML = y.outerHTML;
     li.classList.toggle("card--fotos", novo.classList.contains("card--fotos"));
     var nav = de("[data-card-nav]"), nn = para("[data-card-nav]");
     if (nav && nav.children.length === nn.children.length) { if (nn.children.length) de("[data-card-conta]").textContent = para("[data-card-conta]").textContent; }
@@ -259,20 +259,46 @@
     if (de("[data-card-aviso]")) de("[data-card-aviso]").textContent = para("[data-card-aviso]").textContent;
     de(".card__actions").innerHTML = para(".card__actions").innerHTML;
   };
-  /* Galeria da página do produto: foto grande com setas (2 fotos ou mais) e miniaturas. cur = foto aberta */
+  /* deslizar a foto para os lados (toque) passa uma foto por gesto: passar(caixa, 1 ou -1). Para cima e para baixo a página
+     rola (touch-action: pan-y no aero.css), e o navegador cancela o gesto daqui. sel = a caixa da foto */
+  A.deslizar = function (sel, passar) {
+    var g = null, passou = 0;
+    document.addEventListener("pointerdown", function (e) {
+      g = null;
+      if (e.pointerType === "mouse" || !e.isPrimary || !e.target.closest || e.target.closest("button")) return;
+      var m = e.target.closest(sel);
+      if (m) g = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!g || e.pointerId !== g.id) return;
+      var dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (Math.abs(dx) < 30 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      var m = g.m; g = null; passou = Date.now();
+      if (m.isConnected) passar(m, dx < 0 ? 1 : -1);
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) {
+      document.addEventListener(t, function () { g = null; if (passou) passou = Date.now(); });
+    });
+    /* o clique que sobra do gesto não abre o produto */
+    document.addEventListener("click", function (e) {
+      var foi = passou && Date.now() - passou < 350; passou = 0;
+      if (foi && e.target.closest && e.target.closest(".card__media")) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  };
+  /* Galeria da página do produto: foto grande com setas (2 fotos ou mais) e miniaturas. cur = foto aberta.
+     Na loja, a própria foto é o botão de ampliar (AMPLIA). A prévia do painel manda "extra" e fica sem isso. */
+  var AMPLIA = ' data-pdp-zoom role="button" tabindex="0" aria-label="Ampliar foto"';
   A.galeria = function (p, cur, extra) {
-    var l = (p.fotos || []).filter(function (f) { return f && f.url; }), varias = l.length > 1, temFoto = l.length > 0;
+    var l = (p.fotos || []).filter(function (f) { return f && f.url; }), varias = l.length > 1;
     cur = Math.max(0, Math.min(cur || 0, l.length - 1));
     var thumbs = varias ? l.map(function (f, i) {
       return '<button type="button" class="pdp__thumb" data-photo="' + i + '" aria-label="Foto ' + (i + 1) + " de " + l.length + '" aria-pressed="' + (i === cur) + '">' + A.img(p, i, "96px") + "</button>";
     }).join("") : "";
     return '<div class="pdp__gallery' + (varias ? "" : " pdp__gallery--uma") + '">' +
-      '<div class="pdp__main">' + A.img(p, cur, "(min-width: 900px) 50vw, 100vw", extra || 'fetchpriority="high"') +
+      '<div class="pdp__main">' + A.img(p, cur, "(min-width: 900px) 50vw, 100vw", extra || 'fetchpriority="high"' + AMPLIA) +
         (varias ? '<button class="icon-btn pdp__arrow pdp__arrow--prev" type="button" data-photo-step="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>' +
           '<button class="icon-btn pdp__arrow pdp__arrow--next" type="button" data-photo-step="1" aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>' +
           '<p class="pdp__count" aria-hidden="true" data-photo-count>' + (cur + 1) + " / " + l.length + "</p>" : "") +
-        /* sem foto, nada para ampliar: o botão fica desligado (textos-entrega §5) */
-        '<button class="icon-btn pdp__zoom" type="button" data-pdp-zoom aria-label="Ampliar foto"' + (temFoto ? "" : " disabled") + ">" + A.icons.zoom + "</button>" +
       "</div>" +
       (varias ? '<div class="pdp__thumbs">' + thumbs + "</div>" : "") +
     "</div>";
@@ -283,7 +309,11 @@
     if (!n) return 0;
     i = (i + n) % n;
     var main = box.querySelector(".pdp__main img, .pdp__main .ph-img");
-    if (main) main.outerHTML = A.img(p, i, "(min-width: 900px) 50vw, 100vw", 'loading="eager"');
+    if (main) {
+      var foco = main === document.activeElement;
+      main.outerHTML = A.img(p, i, "(min-width: 900px) 50vw, 100vw", 'loading="eager"' + (main.hasAttribute("data-pdp-zoom") ? AMPLIA : ""));
+      if (foco) box.querySelector(".pdp__main img").focus({ preventScroll: true });
+    }
     box.querySelectorAll("[data-photo]").forEach(function (x) { x.setAttribute("aria-pressed", +x.getAttribute("data-photo") === i ? "true" : "false"); });
     var c = box.querySelector("[data-photo-count]"); if (c) c.textContent = (i + 1) + " / " + n;
     return i;
@@ -299,7 +329,6 @@
   A.icons = {
     wa: '<svg class="ico ico-wa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.42-.08-.12-.27-.2-.57-.34m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41Z"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8v6M8 11h6"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14"/></svg>',
     star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>'
@@ -327,10 +356,10 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !nav.hidden) { set(false); btn.focus(); } });
   }
 
-  /* Janela modal acessível */
+  /* Janela modal acessível. volta (opcional): função que diz quem recebe o foco ao fechar, quando quem abriu pode ser redesenhado */
   var lastFocus = null;
-  A.openModal = function (el) {
-    lastFocus = document.activeElement;
+  A.openModal = function (el, volta) {
+    lastFocus = volta || document.activeElement;
     el.hidden = false;
     document.body.classList.add("is-locked");
     var f = el.querySelector("[autofocus], input, button, a[href]");
@@ -339,7 +368,8 @@
   A.closeModal = function (el) {
     el.hidden = true;
     if (!document.querySelector(".modal:not([hidden]), .drawer:not([hidden])")) document.body.classList.remove("is-locked");
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    var f = typeof lastFocus === "function" ? lastFocus() : lastFocus;
+    if (f && f.focus) f.focus();
   };
   function trap(e) {
     var open = document.querySelector(".modal:not([hidden]), .drawer:not([hidden])");
@@ -358,14 +388,36 @@
     if (c) A.closeModal(c.closest(".modal, .drawer"));
   });
 
-  /* Foto ampliada (só quando o produto tem foto) */
-  A.zoom = function (p, idx) {
-    var m = document.getElementById("photo-modal"), f = A.foto(p, idx);
-    if (!m || !f) return;
-    m.querySelector(".modal__img").innerHTML = '<img src="' + A.esc(f.url) + '" width="' + A.FOTO_W + '" height="' + A.FOTO_H + '" alt="' + A.esc(f.alt || p.nome) + '">';
+  /* Foto ampliada (só quando o produto tem foto). Com 2 fotos ou mais: setas, contador e ← → do teclado.
+     o.aoVer(i): a foto em que a janela está (a galeria acompanha); o.volta(): quem recebe o foco ao fechar.
+     Contrato com o js/fx: a foto é sempre "#photo-modal .modal__img > img", trocada dentro do mesmo .modal__img;
+     as setas são [data-zoom-step]. */
+  var Z = null;
+  function zoomVer(i) {
+    var m = Z.m, n = Z.p.fotos.length, f, c = m.querySelector("[data-zoom-count]");
+    Z.i = i = (i + n) % n; f = Z.p.fotos[i];
+    m.querySelector(".modal__img").innerHTML = '<img src="' + A.esc(f.url) + '" width="' + A.FOTO_W + '" height="' + A.FOTO_H + '" alt="' + A.esc(f.alt || Z.p.nome) + '">';
+    c.innerHTML = '<span aria-hidden="true">' + (i + 1) + " / " + n + '</span><span class="sr-only">Foto ' + (i + 1) + " de " + n + "</span>";
+  }
+  function zoomPasso(d) { zoomVer(Z.i + d); if (Z.o.aoVer) Z.o.aoVer(Z.i); }
+  A.zoom = function (p, idx, o) {
+    var m = document.getElementById("photo-modal");
+    if (!m || !A.foto(p, idx)) return;
+    Z = { m: m, p: p, i: 0, o: o || {} };
+    m.querySelectorAll("[data-zoom-step], [data-zoom-count]").forEach(function (x) { x.hidden = p.fotos.length < 2; });
     m.querySelector(".modal__panel").setAttribute("aria-label", p.nome + ", foto ampliada");
-    A.openModal(m);
+    zoomVer(idx || 0);
+    A.openModal(m, Z.o.volta);
   };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("#photo-modal [data-zoom-step]");
+    if (b && Z) zoomPasso(+b.getAttribute("data-zoom-step"));
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!Z || Z.m.hidden || Z.p.fotos.length < 2 || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault(); zoomPasso(e.key === "ArrowRight" ? 1 : -1);
+  });
 
   /* Máscaras e validação */
   A.digits = function (s) { return String(s || "").replace(/\D/g, ""); };
