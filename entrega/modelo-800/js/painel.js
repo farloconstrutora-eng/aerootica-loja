@@ -448,7 +448,9 @@
     }).join("");
     $("[data-status-filter]").innerHTML = chips([{ id: "", nome: "Todos" }].concat(ST_HISTORICO.map(function (s) { return { id: s, nome: ST_CURTO[s] || STATUS_TXT[s] }; })).concat([{ id: "estornados", nome: "Estornados" }, { id: "problema", nome: "Com problema" }]), f.st, "data-st");
     $("[data-per-box]").hidden = ent;
-    $("[data-per-filter]").innerHTML = chips(PERIODOS, f.per, "data-per");
+    var sel = $("[data-per-sel]");
+    if (!sel.options.length) sel.innerHTML = PERIODOS.map(function (p) { return '<option value="' + p.id + '">' + (p.id ? p.nome : "Todo o período") + "</option>"; }).join("");
+    sel.value = f.per;
     $("[data-dates-box]").hidden = ent || f.per !== "custom";
     $("[data-date-de]").value = f.de;
     $("[data-date-ate]").value = f.ate;
@@ -655,32 +657,32 @@
     var on = f.ord === k, sobe = f.dir > 0;
     var dirTxt = k === "data" ? (sobe ? "mais antiga primeiro" : "mais recente primeiro") : k === "cliente" ? (sobe ? "de A a Z" : "de Z a A") : (sobe ? "do menor para o maior" : "do maior para o menor");
     return '<button class="hsort' + (on ? " is-on" : "") + '" type="button" data-ord="' + k + '" aria-pressed="' + on + '">' + ORDENS[k] +
-      '<span class="hsort__i" aria-hidden="true">' + (on ? (sobe ? "\u2191" : "\u2193") : "\u2195") + "</span>" +
+      '<span class="hsort__i" aria-hidden="true">' + (on ? (sobe ? "↑" : "↓") : "↕") + "</span>" +
       '<span class="sr-only">' + (on ? ", ordenado " + dirTxt + ". Clique para inverter" : ", clique para ordenar") + "</span></button>";
   }
   function entregaCurta(o) {
-    var t = local(o) ? "Entrega local" : "Correios";
-    return ENTREGA.indexOf(o.status) >= 0 && o.status !== "enviado" ? (local(o) ? "Local" : t) + " · até " + ddmm(o.entrega.prazo) : t;
+    var t = local(o) ? "Local" : "Correios";
+    return ENTREGA.indexOf(o.status) >= 0 && o.status !== "enviado" ? t + " · até " + ddmm(o.entrega.prazo) : t;
   }
   function historico(l, b, f) {
     var lo = ordenar(l, f), mostra = lo.slice(0, f.lim), resta = lo.length - mostra.length;
-    return '<div class="hlist">' +
-      '<div class="hhead"><span>' + cab("data", f) + '</span><span class="hhead__k">Nº</span><span>' + cab("cliente", f) + '</span><span class="hhead__k">Itens</span><span class="hhead__r">' + cab("total", f) +
-        '</span><span class="hhead__k">Pagamento</span><span>' + cab("status", f) + '</span><span class="hhead__k">Entrega</span></div>' +
-      '<ul class="hrows">' + mostra.map(function (o) {
-        var x = extraBusca(o, b), pg = o.pagamento && o.pagamento.metodo ? (o.pagamento.metodo === "pix" ? "Pix" : "Cartão") : "Não escolhido";
-        return '<li><button class="hrow' + marcaCard(o, "hrow") + '" type="button" data-open="' + esc(o.id) + '">' +
-          '<span class="hrow__data">' + ddmm(o.criadoEm) + '<span class="hrow__h">, ' + hora(o.criadoEm) + "</span></span>" +
-          '<span class="hrow__num">nº ' + hl(o.numero, b) + "</span>" +
-          '<span class="hrow__cli"><span class="hrow__nome">' + hl(o.cliente.nome, b) + "</span>" + (x ? '<span class="hrow__hit">' + x + "</span>" : "") + "</span>" +
-          '<span class="hrow__itens">' + minis(o, 1) + '<span class="hrow__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
-          '<span class="hrow__total">' + totalTxt(o) + "</span>" +
-          '<span class="hrow__pag">' + pg + "</span>" +
-          '<span class="hrow__st">' + chip(o.status) + estTag(o) + probTag(o) + "</span>" +
-          '<span class="hrow__ent">' + entregaCurta(o) + "</span>" +
+    return '<div class="hl">' +
+      '<div class="hl__cab"><span>' + cab("data", f) + '</span><span class="hl__k">Nº</span><span>' + cab("cliente", f) + '</span><span class="hl__k">Itens</span><span class="hl__r">' + cab("total", f) +
+        '</span><span class="hl__k">Pagamento</span><span>' + cab("status", f) + '</span><span class="hl__k">Entrega</span></div>' +
+      '<ul class="hl__l">' + mostra.map(function (o) {
+        var x = extraBusca(o, b), pg = o.pagamento && o.pagamento.metodo ? (o.pagamento.metodo === "pix" ? "Pix" : "Cartão") : '<span aria-label="Não escolhido">—</span>';
+        return '<li><button class="hl__row' + (o.sit === "atrasado" ? " hl__row--late" : venceHoje(o) ? " hl__row--hoje" : "") + '" type="button" data-open="' + esc(o.id) + '">' +
+          '<span class="hl__data">' + ddmm(o.criadoEm) + '<span class="hl__h">, ' + hora(o.criadoEm) + "</span></span>" +
+          '<span class="hl__num">nº ' + hl(o.numero, b) + "</span>" +
+          '<span class="hl__cli"><span class="hl__nome">' + hl(o.cliente.nome, b) + "</span>" + (x ? '<span class="hl__hit">' + x + "</span>" : "") + "</span>" +
+          '<span class="hl__itens">' + minis(o, 1) + '<span class="hl__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
+          '<span class="hl__total">' + totalTxt(o) + "</span>" +
+          '<span class="hl__pag">' + pg + "</span>" +
+          '<span class="hl__st">' + chip(o.status) + estTag(o) + probTag(o) + "</span>" +
+          '<span class="hl__ent">' + entregaCurta(o) + "</span>" +
         "</button></li>";
       }).join("") + "</ul>" +
-      (resta > 0 ? '<div class="hmore"><p class="hmore__t">Mostrando ' + mostra.length + " de " + lo.length + '</p><button class="btn btn--sm btn--light" type="button" data-mais>Carregar mais ' + Math.min(LIM, resta) + "</button></div>" : "") +
+      (resta > 0 ? '<div class="hmore"><p class="hmore__t">' + mostra.length + " de " + lo.length + '</p><button class="btn btn--sm btn--light" type="button" data-mais>Ver mais ' + Math.min(LIM, resta) + "</button></div>" : "") +
       "</div>";
   }
 
@@ -1161,19 +1163,15 @@
       if ((b = t.closest("[data-kb-go]"))) { kbIr(+b.getAttribute("data-kb-go")); return; }
       if ((b = t.closest("[data-kb-step]"))) { var kb = $("[data-kb]"); if (kb) { var r = kbIdx(kb); kbIr(Math.max(0, Math.min(r.n - 1, r.i + +b.getAttribute("data-kb-step")))); } return; }
       if ((b = t.closest("[data-st]"))) { F[aba].st = b.getAttribute("data-st"); F[aba].lim = LIM; renderPedidos(); focar("[data-st]", b); return; }
-      if ((b = t.closest("[data-per]"))) {
-        F[aba].per = b.getAttribute("data-per"); F[aba].lim = LIM; renderPedidos(); focar("[data-per]", b);
-        if (F[aba].per === "custom") $("[data-date-de]").focus();
-        return;
-      }
+      if ((b = t.closest("[data-per]"))) { F[aba].per = b.getAttribute("data-per"); F[aba].lim = LIM; renderPedidos(); $("[data-per-sel]").focus(); return; }
       if ((b = t.closest("[data-ord]"))) {
         var k = b.getAttribute("data-ord"), fh = F[aba];
         if (fh.ord === k) fh.dir = -fh.dir; else { fh.ord = k; fh.dir = k === "cliente" ? 1 : -1; }
         renderPedidos(); focar("[data-ord]", b); return;
       }
       if (t.closest("[data-mais]")) {
-        var antes = $$(".hrow").length; F[aba].lim += LIM; renderPedidos();
-        var nx = $$(".hrow")[antes]; if (nx) nx.focus(); return;
+        var antes = $$(".hl__row").length; F[aba].lim += LIM; renderPedidos();
+        var nx = $$(".hl__row")[antes]; if (nx) nx.focus(); return;
       }
       if (t.closest("[data-clear-filters]")) { F[aba] = filtroInicial(aba); renderPedidos(); return; }
       if ((b = t.closest("[data-rapido]"))) { rapido(b.getAttribute("data-id"), b.getAttribute("data-rapido"), b); return; }
@@ -1224,6 +1222,11 @@
     }, true);
     /* chips refeitos no render: devolve o foco ao chip escolhido */
     function focar(sel, b) { var v = b.getAttribute(sel.slice(1, -1)); var n = $(sel.slice(0, -1) + '="' + v + '"]'); if (n) n.focus(); }
+    /* Histórico: período à vista num seletor; "Escolher datas" abre De/Até logo abaixo */
+    $("[data-per-sel]").addEventListener("change", function (e) {
+      F[aba].per = e.target.value; F[aba].lim = LIM; renderPedidos();
+      if (F[aba].per === "custom") $("[data-date-de]").focus();
+    });
     $("[data-date-de]").addEventListener("change", function (e) { F[aba].de = e.target.value; renderPedidos(); });
     $("[data-date-ate]").addEventListener("change", function (e) { F[aba].ate = e.target.value; renderPedidos(); });
     /* busca enquanto digita, com um pequeno atraso; o foco fica no campo */

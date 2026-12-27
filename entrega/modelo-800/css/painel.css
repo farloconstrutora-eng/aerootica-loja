@@ -267,3 +267,52 @@
 .admin .pk__acts { position: relative; z-index: 1; display: flex; gap: 4px; margin-left: auto; }
 .admin .pk__acts .btn--sm { padding: 0 .7rem; }
 @media (prefers-reduced-motion: reduce) { .admin .pk { transition: none; } }
+
+/* ================= Histórico ================= */
+.admin .hl { background: var(--white); border: 1px solid var(--pn-borda); border-radius: var(--pn-r); overflow: hidden; }
+.admin .hl__cab { display: flex; flex-wrap: wrap; gap: .35rem; padding: .5rem; border-bottom: 1px solid var(--pn-borda); }
+.admin .hl__cab > span:empty, .admin .hl__k { display: none; }
+.admin .hl__l { list-style: none; margin: 0; padding: 0; }
+.admin .hl__l > li + li { border-top: 1px solid var(--pn-borda); }
+.admin .hl__row {
+  width: 100%; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "cli cli cli total" "data num st st";
+  gap: .1rem .6rem; align-items: center; padding: .45rem .75rem; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: .875rem; text-align: left; cursor: pointer;
+}
+.admin .hl__row:hover { background: var(--paper); }
+.admin .hl__row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.admin .hl__row--late { box-shadow: inset 3px 0 0 var(--c-red); }
+.admin .hl__row--hoje { box-shadow: inset 3px 0 0 var(--c-amber); }
+.admin .hl__cli { grid-area: cli; min-width: 0; display: grid; }
+.admin .hl__nome { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin .hl__hit { font-size: .75rem; color: var(--ink-2); }
+.admin .hl__total { grid-area: total; text-align: right; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.admin .hl__data { grid-area: data; font-size: .8125rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin .hl__num { grid-area: num; font-size: .8125rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin .hl__st { grid-area: st; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.admin .hl__h, .admin .hl__itens, .admin .hl__pag, .admin .hl__ent { display: none; }
+.admin .hl .st, .admin .hl .est { min-height: 20px; padding: 0 .45rem; font-size: .75rem; }
+.admin .hmore { padding: var(--sp-2) 0; border-top: 1px solid var(--pn-borda); }
+.admin .hmore__t { font-size: .8125rem; }
+@media (min-width: 900px) {
+  .admin .hl__cab, .admin .hl__row {
+    display: grid; grid-template-columns: 6.25rem 5.25rem minmax(0, 1.2fr) minmax(0, 1.5fr) 7.5rem 5.25rem 10.5rem minmax(0, .9fr);
+    grid-template-areas: none; gap: .75rem; align-items: center;
+  }
+  .admin .hl__cab { padding: 0 .75rem; min-height: 34px; background: var(--paper); }
+  .admin .hl__cab > span:empty { display: block; }
+  .admin .hl__k { display: block; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+  .admin .hl .hsort { min-height: 30px; padding: 0 .4rem; margin-left: -.4rem; border-color: transparent; background: transparent; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+  .admin .hl .hsort.is-on { color: var(--ink); font-weight: 600; background: transparent; border-color: transparent; }
+  .admin .hl .hl__r { text-align: right; }
+  .admin .hl .hl__r .hsort { margin: 0 -.4rem 0 0; }
+  .admin .hl__row { min-height: 40px; padding: .25rem .75rem; }
+  .admin .hl__row > span { grid-area: auto; }
+  .admin .hl__h, .admin .hl__pag, .admin .hl__ent { display: inline; }
+  .admin .hl__itens { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+  .admin .hl__itens .mini { width: 40px; height: 19px; }
+  .admin .hl__itxt, .admin .hl__ent, .admin .hl__pag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; color: var(--ink-2); }
+  .admin .hl__data { color: var(--ink); }
+  .admin .hl__h { color: var(--ink-2); }
+  .admin .hl__st { justify-self: start; justify-content: flex-start; }
+}
+@media (min-width: 900px) and (max-width: 1199px) { .admin .hl__itens .minis { display: none; } }
