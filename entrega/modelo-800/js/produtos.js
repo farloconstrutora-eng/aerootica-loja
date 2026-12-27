@@ -852,7 +852,8 @@
     });
     box.addEventListener("input", function (e) {
       var t = e.target;
-      if (t.matches("[data-prod-search]")) { S.q = t.value; render(); $("[data-prod-search]").focus(); }
+      /* espera a pausa na digitação: a lista inteira (185 peças) é refeita a cada busca */
+      if (t.matches("[data-prod-search]")) { S.q = t.value; clearTimeout(S.espera); S.espera = setTimeout(render, 200); }
       if (t.matches("[data-p-entrada-cor]")) A.mark($("[data-p-entrada-cor]", t.closest("[data-prow]")), false);
       if (t.matches("[data-p-entrada-q]")) { var v = A.digits(t.value).slice(0, 3); if (v !== t.value) t.value = v; A.mark(t, false); }
     });
