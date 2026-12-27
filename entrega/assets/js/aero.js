@@ -376,7 +376,7 @@
     if (!open) return;
     if (e.key === "Escape") { A.closeModal(open); return; }
     if (e.key !== "Tab") return;
-    var items = open.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, [tabindex="0"]');
+    var items = open.querySelectorAll('a[href], button:not([disabled]):not([hidden]), input:not([disabled]), select, [tabindex="0"]');
     if (!items.length) return;
     var first = items[0], last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
