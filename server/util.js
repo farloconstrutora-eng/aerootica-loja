@@ -20,6 +20,15 @@ export const validacao = (campos, msg = "Confira os campos marcados.") => falha(
 export const digitos = (s) => String(s ?? "").replace(/\D/g, "");
 export const semAcento = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
+/* Busca do painel: só vira número de telefone quando o texto tem cara de telefone ("joana1@..." não tem). O +55 sai:
+   o telefone é guardado sem ele. */
+export function digitosTelefone(s) {
+  const t = String(s ?? "").trim();
+  if (!/^\+?[\d\s().-]+$/.test(t)) return "";
+  const d = digitos(t);
+  return t.startsWith("+55") || /^55\d{10,11}$/.test(d) ? d.slice(2) : d;
+}
+
 export function idNovo(prefixo) {
   return prefixo + Date.now().toString(36) + crypto.randomBytes(4).toString("hex");
 }

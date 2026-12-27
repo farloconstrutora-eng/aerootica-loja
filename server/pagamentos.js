@@ -149,7 +149,10 @@ function pagadorSimulado(db, cfg) {
       await db.query("delete from simulacoes where pedido_id = $1", [pedido.id]);
       return { cobrancaId: `sim_cartao_${pedido.id}_${Date.now().toString(36)}`, parcelamentoId: null, url: `/api/simulador/cartao/${encodeURIComponent(pedido.id)}` };
     },
-    async cancelarCobranca() {},
+    // cobrança cancelada não confirma mais (o Pix simulado se confirmaria sozinho depois de o pedido ser cancelado)
+    async cancelarCobranca({ pedidoId }) {
+      await db.query("delete from simulacoes where pedido_id = $1", [pedidoId]);
+    },
     async estornar({ pedidoId }) {
       await agendar(pedidoId, "estornar", 5);
     },
