@@ -114,13 +114,41 @@
       '<p class="cores__nota small muted" data-cor-nota' + (A.foto(atual, 0) ? " hidden" : "") + ">Esta cor ainda está sem foto. A imagem mostra o mesmo modelo em outra cor.</p>" +
     "</div>";
   };
-  /* bolinhas do cartão da vitrine: até 5 amostras e "+N"; o leitor de tela ouve os nomes */
-  function corBolinhas(p) {
-    var l = A.cores(p), com = l.filter(function (c) { return A.hex(c.hex); });
+  /* ---------- cores e fotos no cartão da vitrine (FARLO-226) ----------
+     cor em que o cartão está: a escolhida ou, sem escolha, a primeira com estoque (a padrão, se todas esgotaram) */
+  A.corCard = function (p, id) {
+    return (id && A.corExata(p, id)) || A.cores(p).filter(function (c) { return A.estoqueCor(p, c) > 0; })[0] || A.cor(p);
+  };
+  A.fotosCard = function (p, cor) { return (A.naCor(p, cor).fotos || []).filter(function (f) { return f && f.url; }); };
+  var CARD_CORES = 5;
+  /* bolinhas: até 5 botões, um por cor, e "+N" para a página do produto. previa: amostras sem botão */
+  function corBolinhas(p, cor, href) {
+    var l = A.cores(p), vis = l.slice(0, CARD_CORES);
     if (l.length < 2) return "";
-    return '<p class="card__cores"><span class="sr-only">Cores: ' + A.esc(l.map(function (c) { return c.nome; }).join(", ")) + "</span>" +
-      '<span class="card__cores-v" aria-hidden="true">' + com.slice(0, 5).map(function (c) { return '<i style="background:' + A.hex(c.hex) + '"></i>'; }).join("") +
-      "<span>" + l.length + " cores</span></span></p>";
+    /* a cor em que o cartão abre e a escolhida estão sempre entre as visíveis */
+    [A.corCard(p), cor].forEach(function (c) { if (vis.indexOf(c) < 0) vis[vis.length - 1] = c; });
+    return '<div class="card__cores">' +
+      '<p class="card__cor-nome">Cor: <strong data-card-cor-nome>' + A.esc(cor.nome) + "</strong></p>" +
+      '<div class="card__cores-l"' + (href ? ' role="group" aria-label="Cor"' : ' aria-hidden="true"') + ">" + vis.map(function (c) {
+        var fora = A.estoqueCor(p, c) === 0, h = A.hex(c.hex), cls = "card__cor" + (fora ? " card__cor--fora" : "") + (c === cor ? " is-on" : "");
+        var amostra = '<span class="card__cor-v"' + (h ? ' style="background:' + h + '"' : "") + ' aria-hidden="true">' + (h ? "" : A.esc(String(c.nome || "").charAt(0))) + "</span>";
+        return href ? '<button type="button" class="' + cls + '" data-card-cor="' + A.esc(c.id) + '" aria-pressed="' + (c === cor) + '" aria-label="' + A.esc(c.nome) + (fora ? ", esgotada" : "") +
+          '" title="' + A.esc(c.nome) + '">' + amostra + "</button>" : '<span class="' + cls + '">' + amostra + "</span>";
+      }).join("") +
+      /* PROVISÓRIO (a confirmar com a Nami): "ver todas as cores", só para leitor de tela */
+      (l.length > vis.length ? (href ? '<a class="card__mais" href="' + href + '">+' + (l.length - vis.length) + '<span class="sr-only">, ver todas as cores</span></a>'
+        : '<span class="card__mais">+' + (l.length - vis.length) + "</span>") : "") +
+    "</div></div>";
+  }
+  /* setas e contador, só com 2 fotos ou mais */
+  function cardNav(p, i, n) {
+    if (n < 2) return "";
+    var seta = function (passo, lado, txt, d) {
+      return '<button type="button" class="card__seta card__seta--' + lado + '" data-card-foto-passo="' + passo + '" aria-label="' + txt + ": " + A.esc(p.nome) +
+        '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="' + d + '"/></svg></button>';
+    };
+    return seta(-1, "ant", "Foto anterior", "m15 5-7 7 7 7") + seta(1, "prox", "Próxima foto", "m9 5 7 7-7 7") +
+      '<span class="card__conta" aria-hidden="true" data-card-conta>' + (i + 1) + " / " + n + "</span>";
   }
 
   /* ---------- Peças da vitrine usadas pela loja (m800.js) e pela prévia do painel (produtos.js) ----------
@@ -165,34 +193,71 @@
       '<svg class="fx-add__ponta" viewBox="0 0 8 10" aria-hidden="true" focusable="false"><path d="M1.5 1.5 6.5 5 1.5 8.5" pathLength="1"/></svg>' +
       "</span></button>";
   };
-  /* Cartão da vitrine. o.estoque: peças disponíveis; o.wa: link "Avise-me" (só na loja); o.previa: sem links nem botões vivos */
+  /* Cartão da vitrine. o.estoque: peças disponíveis; o.wa(cor): link "Avise-me" (só na loja); o.previa: sem links nem botões vivos;
+     o.cor e o.foto: cor (id) e foto (índice) em que a pessoa deixou o cartão. Trocar sem redesenhar: A.cardVer. */
   A.card = function (p, o) {
     o = o || {};
-    /* com cores: o cartão mostra e põe no carrinho a cor padrão; se só ela esgotou, leva à página para escolher outra */
-    var cor = A.cor(p), total = Math.max(0, o.estoque | 0), n = cor ? A.estoqueCor(p, cor) : total, fora = total === 0, soOutras = !fora && n === 0;
-    var pf = A.naCor(p, cor), href = o.previa ? null : "produto.html?id=" + encodeURIComponent(p.id);
+    var cor = A.corCard(p, o.cor), total = Math.max(0, o.estoque | 0), n = cor ? A.estoqueCor(p, cor) : total, fora = total === 0, corFora = !fora && n === 0;
+    var varias = A.cores(p).length > 1, fotos = A.fotosCard(p, cor), fi = fotos[o.foto] ? o.foto | 0 : 0, pf = { nome: p.nome, fotos: fotos };
+    var href = o.previa ? null : "produto.html?id=" + encodeURIComponent(p.id) + (cor ? "&amp;cor=" + encodeURIComponent(cor.id) : "");
     var link = function (txt, attrs) { return href ? '<a href="' + href + '"' + (attrs || "") + ">" + txt + "</a>" : txt; };
-    return '<li class="card' + (fora ? " card--out" : "") + '">' +
-      '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(pf, 0, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(pf, 0, "320px")) +
+    var aviso = corFora ? "Esta cor esgotou." : !fora && n <= A.ACABANDO ? (n === 1 ? "Última unidade" : "Últimas " + n + " unidades") : "";
+    /* se alguma cor tem aviso, a linha dele fica reservada em todas: trocar de cor não muda a altura do cartão */
+    var reserva = varias && !fora && A.cores(p).some(function (c) { return A.estoqueCor(p, c) <= A.ACABANDO; });
+    var zap = o.wa && o.wa(corFora ? cor : null);
+    return '<li class="card' + (fora ? " card--out" : "") + (varias ? " card--cores" : "") + (fotos.length > 1 ? " card--fotos" : "") + '"' +
+        (href ? ' data-card="' + A.esc(p.id) + '"' + (cor ? ' data-card-cor-atual="' + A.esc(cor.id) + '"' : "") : "") + ">" +
+      '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(pf, fi, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(pf, 0, "320px")) +
         (A.promo(p) ? '<span class="promo-tag">Promoção</span>' : "") +
         (fora ? '<span class="stock-tag">Esgotado</span>' : "") +
+        /* PROVISÓRIO (a confirmar com a Nami): versão curta do aviso da página do produto */
+        (varias ? '<span class="card__outra" data-card-outra' + (A.foto(cor, 0) || !fotos.length ? " hidden" : "") + ">Foto de outra cor</span>" : "") +
+        (href && (varias || fotos.length > 1) ? '<div class="card__nav" data-card-nav>' + cardNav(p, fi, fotos.length) + "</div>" : "") +
       "</div>" +
       '<div class="card__body">' +
         '<p class="card__meta">' + meta(p) + "</p>" +
         '<h3 class="card__name">' + link(A.esc(p.nome)) + "</h3>" +
         A.preco(p, "card") +
-        corBolinhas(p) +
-        (!fora && !soOutras && n <= A.ACABANDO ? '<p class="stock-few">' + (n === 1 ? "Última unidade" : "Últimas " + n + " unidades") + "</p>" : "") +
+        corBolinhas(p, cor, href) +
+        (aviso || reserva ? '<p class="stock-few"' + (reserva ? ' data-card-aviso aria-live="polite"' : "") + ">" + aviso + "</p>" : "") +
       "</div>" +
       '<div class="card__actions">' +
-        (fora
+        (fora || corFora
           ? '<button class="btn" type="button" disabled aria-disabled="true">Esgotado</button>' +
-            (o.wa ? '<a class="link link--quiet" href="' + o.wa + '" target="_blank" rel="noopener">Avise-me pelo WhatsApp</a>' : '<span class="link link--quiet">Avise-me pelo WhatsApp</span>')
-          : (soOutras ? (href ? '<a class="btn" href="' + href + '">Ver outras cores</a>' : '<span class="btn">Ver outras cores</span>')
-              : A.botaoAdd("btn", href ? ' data-add="' + A.esc(p.id + (cor ? "~" + cor.id : "")) + '"' : ' tabindex="-1"')) +
+            (zap ? '<a class="link link--quiet" href="' + zap + '" target="_blank" rel="noopener">Avise-me pelo WhatsApp</a>' : '<span class="link link--quiet">Avise-me pelo WhatsApp</span>')
+          : A.botaoAdd("btn", href ? ' data-add="' + A.esc(p.id + (cor ? "~" + cor.id : "")) + '"' : ' tabindex="-1"') +
             (href ? '<a class="link link--quiet" href="' + href + '">Ver detalhes</a>' : '<span class="link link--quiet">Ver detalhes</span>')) +
       "</div>" +
     "</li>";
+  };
+  /* Leva um cartão já desenhado (li) para a cor e a foto de "o" (os mesmos dados do A.card). O li, a caixa da foto, a <img>
+     e as bolinhas continuam os mesmos elementos: o foco não se perde e animação em andamento não é cortada. */
+  A.cardVer = function (li, p, o) {
+    var t = document.createElement("template"); /* inerte: nada daqui baixa imagem */
+    t.innerHTML = A.card(p, o);
+    var novo = t.content.firstElementChild, de = function (s) { return li.querySelector(s); }, para = function (s) { return novo.querySelector(s); };
+    var a = de(".card__media > a"), b = para(".card__media > a"), x = a.firstElementChild, y = b.firstElementChild;
+    if (x.tagName === "IMG" && y.tagName === "IMG") {
+      x.loading = "eager";
+      if (x.getAttribute("src") !== y.getAttribute("src")) x.setAttribute("src", y.getAttribute("src"));
+      x.alt = y.alt;
+    } else a.innerHTML = b.innerHTML;
+    li.classList.toggle("card--fotos", novo.classList.contains("card--fotos"));
+    var nav = de("[data-card-nav]"), nn = para("[data-card-nav]");
+    if (nav && nav.children.length === nn.children.length) { if (nn.children.length) de("[data-card-conta]").textContent = para("[data-card-conta]").textContent; }
+    else if (nav) nav.innerHTML = nn.innerHTML;
+    var cor = novo.getAttribute("data-card-cor-atual");
+    if (cor === li.getAttribute("data-card-cor-atual")) return; /* só passou a foto */
+    li.setAttribute("data-card-cor-atual", cor);
+    [".card__media > a", ".card__name a", ".card__mais"].forEach(function (s) { if (de(s)) de(s).setAttribute("href", para(s).getAttribute("href")); });
+    li.querySelectorAll("[data-card-cor]").forEach(function (c) {
+      var on = c.getAttribute("data-card-cor") === cor;
+      c.setAttribute("aria-pressed", on ? "true" : "false"); c.classList.toggle("is-on", on);
+    });
+    de("[data-card-cor-nome]").textContent = para("[data-card-cor-nome]").textContent;
+    de("[data-card-outra]").hidden = para("[data-card-outra]").hidden;
+    if (de("[data-card-aviso]")) de("[data-card-aviso]").textContent = para("[data-card-aviso]").textContent;
+    de(".card__actions").innerHTML = para(".card__actions").innerHTML;
   };
   /* Galeria da página do produto: foto grande com setas (2 fotos ou mais) e miniaturas. cur = foto aberta */
   A.galeria = function (p, cur, extra) {

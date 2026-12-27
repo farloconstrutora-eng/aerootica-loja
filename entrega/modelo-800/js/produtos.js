@@ -31,6 +31,24 @@
   }
   function situacao(p) { return !p.ativo ? "inativo" : p.estoque === 0 ? "esgotado" : p.estoque <= ACABANDO ? "acabando" : "ativo"; }
   var SIT_TXT = { ativo: "Ativo", inativo: "Inativo", esgotado: "Esgotado", acabando: "Acabando" };
+  /* Aviso por cor (FARLO-223): cores à venda com estoque próprio em 0 ("esgotado") ou até ACABANDO ("acabando").
+     Fica de fora o produto escondido e o que já esgotou inteiro: nesses vale só o total, como sempre. */
+  function coresEm(p, sit) {
+    if (!p.ativo || p.estoque === 0) return [];
+    return A.cores(p).filter(function (c) {
+      if (c.estoque == null) return false;
+      var n = A.estoqueCor(p, c);
+      return sit === "esgotado" ? n === 0 : n > 0 && n <= ACABANDO;
+    });
+  }
+  /* a mesma regra vale para os números do topo e para os filtros */
+  function temEsgotado(p) { return p.estoque === 0 || coresEm(p, "esgotado").length > 0; }
+  function temAcabando(p) { return (p.estoque > 0 && p.estoque <= ACABANDO) || coresEm(p, "acabando").length > 0; }
+  function selosCor(p) {
+    return ["esgotado", "acabando"].map(function (sit) {
+      return coresEm(p, sit).map(function (c) { return ' <span class="psit psit--cor psit--' + sit + '">' + esc(c.nome) + " " + sit + "</span>"; }).join("");
+    }).join("");
+  }
   function seloSit(p) { var s = situacao(p); return '<span class="psit psit--' + s + '">' + SIT_TXT[s] + "</span>"; }
   /* lista: com promoção valendo, selo "Promoção" e o preço promocional embaixo do normal riscado */
   function seloPromo(p) { return A.promo(p) ? ' <span class="psit psit--promo">Promoção</span>' : ""; }
@@ -53,8 +71,8 @@
     return S.lista.filter(function (p) {
       if (S.f === "ativos" && !p.ativo) return false;
       if (S.f === "inativos" && p.ativo) return false;
-      if (S.f === "esgotados" && p.estoque !== 0) return false;
-      if (S.f === "acabando" && !(p.estoque > 0 && p.estoque <= ACABANDO)) return false;
+      if (S.f === "esgotados" && !temEsgotado(p)) return false;
+      if (S.f === "acabando" && !temAcabando(p)) return false;
       if (q && sem(p.nome + " " + (p.marca || "")).indexOf(q) < 0) return false;
       return true;
     });
@@ -80,15 +98,23 @@
       return '<label class="pcesc__op"><input type="radio" name="pe-c-' + id + '" value="' + esc(c.id) + '" data-p-entrada-cor' + (i ? "" : ' id="pe-c-' + id + '"') + ' aria-describedby="pe-ce-' + id + '">' + corTxt(p, c) + "</label>";
     }).join("") + '</div><span class="err" id="pe-ce-' + id + '">Escolha a cor que chegou.</span></fieldset>';
   }
+  /* embaixo do total: "Preto 4 · Vermelho 5" (FARLO-223) */
+  function estoqueCores(p, cores) {
+    return '<ul class="prow__cores" aria-label="Estoque por cor">' + cores.map(function (c) {
+      return "<li>" + esc(c.nome) + " " + (c.estoque == null ? "usa o estoque total" : "<strong>" + A.estoqueCor(p, c) + "</strong>") + "</li>";
+    }).join("") + "</ul>";
+  }
   function linha(p) {
     var s = situacao(p), aberta = S.entrada === p.id, cores = A.cores(p), venda = S.venda === p.id;
-    return '<li class="prow prow--' + s + '" data-prow="' + esc(p.id) + '">' +
+    var borda = s === "ativo" && (temEsgotado(p) || temAcabando(p)) ? "acabando" : s;
+    return '<li class="prow prow--' + borda + '" data-prow="' + esc(p.id) + '">' +
       '<span class="prow__img">' + miniatura(p) + "</span>" +
-      '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + seloPromo(p) + "</p>" +
+      '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + selosCor(p) + seloPromo(p) + "</p>" +
         '<p class="prow__meta">' + (TIPOS[p.categoria] ? esc(TIPOS[p.categoria]) + " · " : "") + esc(LINHAS[p.linha] || p.linha) + (p.marca ? " · " + esc(p.marca) : "") +
         ((p.cores || []).length ? " · " + plural(p.cores.length, "cor", "cores") : "") + "</p></div>" +
       '<p class="prow__price"><span class="prow__k">Preço </span>' + precoLinha(p) + "</p>" +
       '<p class="prow__qty"><span class="prow__k">Estoque </span><strong>' + p.estoque + "</strong></p>" +
+      (cores.length ? estoqueCores(p, cores) : "") +
       '<div class="prow__acts">' +
         '<button class="btn btn--sm" type="button" data-p-vendi="' + esc(p.id) + '" aria-describedby="pv-h-' + esc(p.id) + '"' + (p.estoque === 0 ? ' aria-disabled="true"' : "") + (cores.length ? ' aria-expanded="' + venda + '" aria-controls="pv-' + esc(p.id) + '"' : "") + ">Vendi na loja</button>" +
         '<button class="btn btn--sm btn--light" type="button" data-p-entrada="' + esc(p.id) + '" aria-expanded="' + aberta + '" aria-controls="pe-' + esc(p.id) + '">Entrada de estoque</button>' +
@@ -111,7 +137,7 @@
     var ok = S.estado === "ok", tem = ok && S.lista.length > 0;
     var n = function (v) { return ok ? v : "–"; };
     var c = { ativos: 0, acabando: 0, esgotados: 0 };
-    S.lista.forEach(function (p) { if (p.ativo) c.ativos++; if (p.estoque === 0) c.esgotados++; else if (p.estoque <= ACABANDO) c.acabando++; });
+    S.lista.forEach(function (p) { if (p.ativo) c.ativos++; if (temEsgotado(p)) c.esgotados++; if (temAcabando(p)) c.acabando++; });
     $("[data-prod-stats]").innerHTML =
       '<li class="stat"><span class="stat__n">' + n(S.lista.length) + '</span><span class="stat__l">Produtos</span></li>' +
       '<li class="stat"><span class="stat__n">' + n(c.ativos) + '</span><span class="stat__l">Ativos</span></li>' +

@@ -11,7 +11,8 @@
     "migrar": "node server/migrar.js",
     "dev": "node --watch server/index.js",
     "test": "node --test server/test/*.test.js",
-    "check": "node --check server/index.js && node --test server/test/*.test.js"
+    "check": "node --check server/index.js && node --test server/test/*.test.js",
+    "juncao": "node server/juncao.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",

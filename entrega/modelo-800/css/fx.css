@@ -78,6 +78,20 @@ html.lenis-smooth { scroll-behavior: auto !important; }
   .card:hover .card__media .ph-img { transform: scale(1.03); }
 }
 
+/* ---------- vitrine: cartão aumenta com o mouse (FARLO-225, fx.js efeito 12) ----------
+   O JS mede e põe --fx-zs (escala), --fx-zx e --fx-zy (empurrão para dentro da tela). Só transform: a grade não se mexe.
+   Sem will-change: no fim da transição o navegador redesenha no tamanho maior e foto e texto ficam nítidos. */
+@media (hover: hover) and (pointer: fine) {
+  [data-grid] > .card { transition: border-color .25s var(--ease), box-shadow .25s var(--ease), transform .28s cubic-bezier(.2,.7,.2,1); }
+  [data-grid] > .card.fx-zoom {
+    z-index: 3; border-color: var(--line-2);
+    transform: translate(var(--fx-zx, 0), var(--fx-zy, 0)) scale(var(--fx-zs, 1));
+    box-shadow: 0 28px 56px -24px rgba(17, 17, 18, .38), 0 2px 8px rgba(17, 17, 18, .06);
+  }
+  /* encolhendo: ainda por cima dos vizinhos, por baixo do que abre */
+  [data-grid] > .card.fx-zoom-sai { z-index: 2; }
+}
+
 /* ---------- aviso (toast) saindo ---------- */
 .fx-fantasma-fixo { pointer-events: none; }
 
@@ -168,6 +182,8 @@ html.lenis-smooth { scroll-behavior: auto !important; }
   .fx-flash::after { animation: none; }
   .card__media .ph-img { transition: none !important; transform: none !important; }
   .fx-ang { transition: none; }
+  /* cartão da vitrine: aumenta na hora, sem animar o crescimento */
+  [data-grid] > .card { transition: none !important; }
   /* botão: o texto troca e a seta aparece pronta */
   .fx-add__txt::after, .fx-add__ponta path, .fx-add.is-added .fx-add__ponta path { transition: none !important; }
   .fx-add.is-added .fx-add__txt { animation: none; }

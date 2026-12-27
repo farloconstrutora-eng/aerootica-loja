@@ -246,7 +246,9 @@
     document.addEventListener("pointerover", function (e) {
       if (e.pointerType !== "mouse") return;
       var card = e.target.closest && e.target.closest("[data-grid] > .card, [data-more] > .card");
-      if (card && !card.classList.contains("card--sk")) entrar(card);
+      /* cartão com cores ou várias fotos (FARLO-226): a 2ª foto do produto cobriria a cor escolhida e a pessoa
+         já passa as fotos pelas setas. Aqui o efeito nem liga, então a foto extra não é baixada. */
+      if (card && !card.matches(".card--sk, .card--cores, .card--fotos")) entrar(card);
     });
     document.addEventListener("pointerout", function (e) {
       var card = e.target.closest && e.target.closest(".card.fx-ang-on");

@@ -10,12 +10,12 @@
   function money(c) { return API.centavos(c); }
 
   /* ---------- catálogo (AeroAPI.loja.produtos) ---------- */
-  var catalogo = null, catErro = null, catReq = null;
+  var catalogo = null, catErro = null, catReq = null, antigos = {};
   function carregar(forcar) {
     if (catReq && !forcar) return catReq;
     catErro = null;
     var req = API.loja.produtos().then(function (r) {
-      if (req === catReq) catalogo = (r && r.itens) || [];
+      if (req === catReq) { catalogo = (r && r.itens) || []; antigos = (r && r.antigos) || {}; }
       return catalogo;
     }, function (e) {
       if (req === catReq) { catErro = e; catReq = null; }
@@ -61,6 +61,9 @@
   function acertarCores() {
     var mudou = false, novo = [];
     cart.forEach(function (i) {
+      /* peça juntada a outra (FARLO-227): o item passa a ser o produto que ficou, na cor dela */
+      var a = !prod(i.id) && antigos[i.id];
+      if (a) { mudou = true; i = { id: a.id, cor: i.cor || a.cor || undefined, q: i.q }; }
       var p = prod(i.id), c = p && !i.cor && A.cor(p, null);
       if (c) { mudou = true; i = { id: i.id, cor: c.id, corNome: c.nome, q: i.q }; }
       var ja = novo.filter(function (x) { return kDe(x) === kDe(i); })[0];
@@ -314,7 +317,58 @@
   }
 
   /* ---------- cartão de produto ---------- */
-  function card(p) { return A.card(p, { estoque: A.estoqueTotal(prod(p.id) || p), wa: waAviso(p) }); }
+  /* FARLO-226: cor e foto em que a pessoa deixou cada cartão. Fica fora do HTML porque a vitrine é redesenhada em filtro,
+     busca e página. Os cliques são ouvidos no document (uma vez só), nunca no cartão. */
+  var escolha = {}; /* id do produto → { cor, foto } */
+  function cardOpc(p) {
+    var e = escolha[p.id] || {};
+    return { estoque: A.estoqueTotal(prod(p.id) || p), wa: function (cor) { return waAviso(p, cor); }, cor: e.cor, foto: e.foto };
+  }
+  function card(p) { return A.card(p, cardOpc(p)); }
+  function cardProd(li) {
+    var id = li.getAttribute("data-card");
+    return V.itens.filter(function (p) { return p.id === id; })[0] || prod(id);
+  }
+  function cardCor(li, cor) {
+    var p = cardProd(li);
+    if (!p || cor === li.getAttribute("data-card-cor-atual")) return;
+    escolha[p.id] = { cor: cor, foto: 0 };
+    A.cardVer(li, p, cardOpc(p));
+  }
+  function cardFoto(li, passo) {
+    var p = cardProd(li), cor = li.getAttribute("data-card-cor-atual"), n = p ? A.fotosCard(p, A.corCard(p, cor)).length : 0;
+    if (n < 2) return;
+    var i = (((escolha[p.id] || {}).foto || 0) + passo + n) % n;
+    escolha[p.id] = { cor: cor, foto: i };
+    A.cardVer(li, p, cardOpc(p));
+    avisar("Foto " + (i + 1) + " de " + n);
+  }
+  /* toque: deslizar a foto para os lados passa uma foto por gesto. Para cima e para baixo a página rola
+     (touch-action: pan-y no aero.css), e o navegador cancela o gesto daqui. */
+  function cardDeslizar() {
+    var g = null, passou = 0;
+    document.addEventListener("pointerdown", function (e) {
+      g = null;
+      if (e.pointerType === "mouse" || !e.isPrimary || !e.target.closest || e.target.closest("button")) return;
+      var m = e.target.closest(".card--fotos[data-card] .card__media");
+      if (m) g = { li: m.closest(".card"), id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!g || e.pointerId !== g.id) return;
+      var dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (Math.abs(dx) < 30 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      var li = g.li; g = null; passou = Date.now();
+      if (li.isConnected) cardFoto(li, dx < 0 ? 1 : -1);
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) {
+      document.addEventListener(t, function () { g = null; if (passou) passou = Date.now(); });
+    });
+    /* o clique que sobra do gesto não abre o produto */
+    document.addEventListener("click", function (e) {
+      var foi = passou && Date.now() - passou < 350; passou = 0;
+      if (foi && e.target.closest && e.target.closest(".card__media")) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  }
 
   /* Cartões vazios do tamanho dos de verdade, enquanto a vitrine carrega (sem salto de layout) */
   function esqueleto(n) {
@@ -590,7 +644,17 @@
     var id = new URLSearchParams(location.search).get("id");
     pdpEstado = "carregando"; pdpErro = null; renderPdp();
     if (!id) { pdpEstado = "nao"; renderPdp(); return; }
-    API.loja.produto(id).then(function (p) { pdpP = p; pdpEstado = "ok"; renderPdp(); paint(); }, function (e) {
+    API.loja.produto(id).then(function (p) {
+      /* link antigo de uma peça juntada a outra (FARLO-227): o endereço passa a ser o do produto que ficou, na cor dela */
+      if (p.id !== id) {
+        try {
+          var u = new URL(location.href); u.searchParams.set("id", p.id);
+          if (p.corSelecionada) u.searchParams.set("cor", p.corSelecionada); else u.searchParams.delete("cor");
+          history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        } catch (e) { /* file:// antigo: segue sem mudar o endereço */ }
+      }
+      pdpP = p; pdpEstado = "ok"; renderPdp(); paint();
+    }, function (e) {
       pdpErro = e; pdpEstado = e && e.status === 404 ? "nao" : "erro"; renderPdp();
     });
   }
@@ -1492,12 +1556,17 @@
     buscaEventos();
     iniciarCatalogo();
     paginaEventos();
+    cardDeslizar();
     voltaVitrine();
     if (document.querySelector("[data-grid]")) buscarVitrine({ pagina: lerEndereco() });
     if (document.querySelector("[data-pdp]")) carregarPdp();
     document.addEventListener("click", function (e) {
       if (e.target.closest("[data-cat-retry]")) { iniciarCatalogo(); if (V.estado === "erro") buscarVitrine({ pagina: V.pagina }); return; }
       if (e.target.closest("[data-cart-open]")) { openCart(); return; }
+      var cc = e.target.closest("[data-card-cor]");
+      if (cc) { cardCor(cc.closest(".card"), cc.getAttribute("data-card-cor")); return; }
+      var cf = e.target.closest("[data-card-foto-passo]");
+      if (cf) { cardFoto(cf.closest(".card"), +cf.getAttribute("data-card-foto-passo")); return; }
       var a = e.target.closest("[data-add]");
       if (a) { cliqueAdd(a, a.getAttribute("data-add"), 1); return; }
       var q = e.target.closest("[data-q]");

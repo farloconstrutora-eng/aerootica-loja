@@ -1,0 +1,50 @@
+{
+ "a001": {
+  "tipo": {
+   "atual": "armacoes",
+   "novo": "sol"
+  }
+ },
+ "a003": {
+  "tipo": {
+   "atual": "armacoes",
+   "novo": "sol"
+  }
+ },
+ "a006": {
+  "nome": {
+   "atual": "Vizzano borboleta metal rosê",
+   "novo": "Vizzano borboleta metal"
+  },
+  "descricao": {
+   "atual": "Armação  metal cat eyes fino em dourado rosê,",
+   "novo": "Armação borboleta de metal fino, com ponte fina e detalhe em outra cor no alto das pontas e nas hastes."
+  }
+ },
+ "a086": {
+  "nome": {
+   "atual": "oculos solar Morena Rosa aste metal dourada",
+   "novo": "Óculos de sol Morena Rosa sem aro haste dourada"
+  },
+  "descricao": {
+   "atual": "Sem aro, com ponte e hastes douradas lentes cinza claro",
+   "novo": "Sem aro, da linha Morena Rosa, com ponte e hastes douradas."
+  },
+  "tipo": {
+   "atual": "armacoes",
+   "novo": "sol"
+  }
+ },
+ "a092": {
+  "tipo": {
+   "atual": "armacoes",
+   "novo": "sol"
+  }
+ },
+ "a093": {
+  "tipo": {
+   "atual": "armacoes",
+   "novo": "sol"
+  }
+ }
+}
