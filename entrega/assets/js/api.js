@@ -659,7 +659,11 @@
         return salvarLista("produtos", ler("produtos", []), p);
       }); },
       apagarProduto: function (id) { return resposta(function () {
-        exigeAdmin(); acha("produtos", id, "Produto não encontrado.");
+        exigeAdmin(); var alvo = acha("produtos", id, "Produto não encontrado.");
+        /* já vendeu: só esconde, como o servidor */
+        if (ler("pedidos", []).some(function (o) { return o.itens.some(function (i) { return i.produtoId === id; }); })) {
+          alvo.ativo = false; salvarLista("produtos", ler("produtos", []), alvo); return null;
+        }
         gravar("produtos", ler("produtos", []).filter(function (p) { return p.id !== id; })); return null;
       }); },
       criarCor: function (id, d) { return resposta(function () {
@@ -768,7 +772,9 @@
       }); },
       resumoNotificacoes: function () { return resposta(function () {
         exigeAdmin(); pixPendentes();
-        return { naoLidas: ler("notificacoes", []).filter(function (n) { return !n.lida; }).length };
+        var ns = ler("notificacoes", []);
+        return { naoLidas: ns.filter(function (n) { return !n.lida; }).length,
+          ultimaEm: ns.reduce(function (m, n) { return n.criadaEm > m ? n.criadaEm : m; }, "") || null };
       }); },
       marcarLida: function (id) { return resposta(function () {
         exigeAdmin(); var ns = ler("notificacoes", []);

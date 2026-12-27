@@ -46,6 +46,9 @@
   var P = { estado: "inicio", lista: [] };            /* pedidos */
   var N = { estado: "inicio", lista: [], soNaoLidas: false, naoLidas: 0 };   /* notificações */
   var aberto = null;                                  /* pedido aberto no modal */
+  var vezPedido = 0;                                  /* só a resposta do último pedido clicado desenha o modal */
+  var tituloTela = "";                                /* título da aba do navegador enquanto a tela do produto está aberta */
+  var NAO_ATUALIZOU = "Não deu para atualizar a lista. ";
   var usuario = null, timer = null, fechado = true;
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -59,14 +62,16 @@
 
   /* ---------- busca (FARLO-88): nome do cliente, nº, telefone, produto e rastreio, sem acento e sem maiúscula ---------- */
   function buscaDe(txt) {
-    var t = String(txt || "").trim();
-    return { txt: t, q: sem(t), d: A.digits(t) };
+    var t = String(txt || "").trim(), d = /^\+?[\d\s().-]+$/.test(t) ? A.digits(t) : "";
+    /* d = telefone, só quando o texto tem cara de telefone; o +55 sai (o telefone é guardado sem ele) */
+    if (t.indexOf("+55") === 0 || /^55\d{10,11}$/.test(d)) d = d.slice(2);
+    return { txt: t, q: sem(t), d: d };
   }
   function bate(o, b) {
     if (!b.q) return true;
     var alvo = sem([o.cliente.nome, o.numero, itensTxt(o), o.entrega && o.entrega.rastreio].join(" \u0001 "));
     if (alvo.indexOf(b.q) >= 0) return true;
-    return b.d.length >= 3 && b.d.length === b.txt.replace(/[\s().+-]/g, "").length && A.digits(o.cliente.telefone).indexOf(b.d) >= 0;
+    return b.d.length >= 3 && A.digits(o.cliente.telefone).indexOf(b.d) >= 0;
   }
   /* destaca o trecho achado: compara sem acento, mas devolve o texto original */
   function hl(txt, b) {
@@ -106,7 +111,7 @@
     $("[data-dash]").hidden = true;
     $("[data-logout]").hidden = true;
     $("[data-gate]").hidden = false;
-    document.title = TITULO;
+    tituloTela = ""; document.title = TITULO;
     var t = $("[data-gate-title]"), x = $("[data-gate-txt]"), b = $("[data-gate-acts]");
     var entrar = '<a class="btn btn--block" href="entrar.html?volta=painel.html">';
     var C = {
@@ -274,15 +279,19 @@
   function carregarPedidos() {
     if (P.estado !== "ok") { P.estado = "carregando"; if (aba === "inicio" || aba === "historico") render(); }
     return todas(API.admin.pedidos, {}).then(function (l) {
-      P.lista = l.map(function (o) { o.sit = sit(o); return o; });
-      P.estado = "ok";
+      P.lista = l;
+      P.estado = "ok"; P.velho = false; atualizou();
       if (aba === "inicio" || aba === "historico") render();
     }, function (e) {
       if (fechado) return;
+      /* já havia lista na tela: ela fica, com o aviso; a próxima consulta tenta de novo */
+      if (P.estado === "ok") { P.velho = true; if (aba === "inicio" || aba === "historico") naoAtualizou(e); return; }
       P.estado = "erro"; P.erro = msg(e);
       if (aba === "inicio" || aba === "historico") render();
     });
   }
+  function naoAtualizou(e) { $("[data-tab-msg]").textContent = NAO_ATUALIZOU + msg(e); }
+  function atualizou() { var m = $("[data-tab-msg]"); if (m.textContent.indexOf(NAO_ATUALIZOU) === 0) m.textContent = ""; }
 
   /* ---------- filtros ---------- */
   function filtroInicial(a) { return { sit: a === "inicio" ? "aberto" : "", st: "", per: "", de: "", ate: "", q: "", ord: "data", dir: -1, lim: LIM }; }
@@ -297,7 +306,8 @@
     return ["", ""];
   }
   function passaSit(o, sitF) {
-    if (sitF === "aberto") return o.status === "pago" || o.status === "separado";
+    /* em "A enviar", o problema aberto aparece sempre, mesmo de pedido já enviado */
+    if (sitF === "aberto") return o.status === "pago" || o.status === "separado" || probAberto(o);
     if (sitF === "problema") return probAberto(o);
     return !sitF || o.status === sitF;
   }
@@ -308,8 +318,7 @@
     var f = F[aba], ent = aba === "inicio", b = buscaDe(f.q);
     return all.filter(function (o) {
       if (ent && !naEntrega(o)) return false;
-      /* em "A enviar", o problema aberto aparece sempre, mesmo de pedido já enviado */
-      if (ent && !semSit && !passaSit(o, f.sit) && !(f.sit === "aberto" && probAberto(o))) return false;
+      if (ent && !semSit && !passaSit(o, f.sit)) return false;
       if (!ent && f.st && (f.st === "estornados" ? !estorno(o) : f.st === "problema" ? !o.problema : o.status !== f.st)) return false;
       if (!ent) {
         var d = ymd(o.criadoEm), fx = faixa(f);
@@ -333,7 +342,7 @@
     historico: ["Histórico", "Todos os pedidos, um por linha. Clique no título da coluna para ordenar e na linha para abrir o pedido."],
     produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
     clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
-    notificacoes: ["Notificações", "Avisos de pedido pago, de estorno e de estoque baixo. Esta lista se atualiza sozinha."]
+    notificacoes: ["Notificações", "Avisos de pedido pago e de estorno. Esta lista se atualiza sozinha."]
   };
   function render() {
     var ped = aba === "inicio" || aba === "historico";
@@ -355,6 +364,7 @@
   }
   function irPara(a, foco) {
     if (a === aba) { if (foco) $('[data-tab="' + a + '"]').focus(); return; }
+    clearTimeout(buscaTimer);
     if (a === "historico") F.historico = filtroInicial("historico");
     aba = a;
     $("[data-tab-msg]").textContent = "";
@@ -377,6 +387,8 @@
     }
     /* carregando: números, filtros e linhas de resumo já ocupam o lugar final (sem salto de layout) */
     var ok = P.estado === "ok";
+    /* a situação depende do dia: refeita a cada desenho, para o painel aberto de um dia para o outro não mentir */
+    if (ok) { P.dia = ymd(new Date().toISOString()); P.lista.forEach(function (o) { o.sit = sit(o); }); }
     filtros.hidden = false;
     var all = ok ? P.lista : [], ativos = all.filter(function (o) { return ENTREGA.indexOf(o.status) >= 0; });
     var atrasados = ativos.filter(function (o) { return o.sit === "atrasado"; }).length;
@@ -439,7 +451,11 @@
     }
     /* lista refeita (ex.: consulta de avisos): o foco volta ao mesmo pedido */
     var fo = document.activeElement && box.contains(document.activeElement) ? document.activeElement.getAttribute("data-open") : null;
+    /* com os mesmos filtros, o quadro volta à coluna em que estava */
+    var kbAntes = $("[data-kb]", box), visao = [aba, vista, f.sit, f.q].join("|"), x = kbAntes && box.__visao === visao ? kbAntes.scrollLeft : 0;
     box.innerHTML = ent ? quadro(l, b) : historico(l, b, f);
+    box.__visao = visao;
+    if (x) $("[data-kb]", box).scrollLeft = x;
     if (fo) { var nf = box.querySelector('[data-open="' + fo + '"]'); if (nf) nf.focus({ preventScroll: true }); }
     if (ent) kbNav();
   }
@@ -579,25 +595,32 @@
   /* ---------- modal do pedido ---------- */
   function abrirPedido(id, aviso) {
     var m = $("#order-modal"), body = $("[data-order-body]");
-    var ja = !m.hidden;
+    var ja = !m.hidden, vez = ++vezPedido;
+    aberto = null;
     $("#order-title").textContent = "Pedido";
     body.innerHTML = '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando…</p></div>';
     if (!ja) A.openModal(m);
     return chamar(API.admin.pedido(id)).then(function (o) {
-      o.sit = sit(o); aberto = o;
-      trocarPedido(o);
+      o.sit = sit(o);
+      if (trocarPedido(o) && (aba === "inicio" || aba === "historico")) renderPedidos();
+      if (vez !== vezPedido) return;
+      aberto = o;
       desenharPedido(o, aviso);
     }, function (e) {
-      if (fechado) return;
+      if (fechado || vez !== vezPedido) return;
       body.innerHTML = '<div class="cstate cstate--erro" role="alert"><p class="cstate__t">' + esc(e && e.status === 404 ? "Não encontramos este pedido." : msg(e)) +
         '</p><button class="btn btn--sm" type="button" data-order-retry="' + esc(id) + '">Tentar de novo</button></div>';
     });
   }
+  /* devolve true se a lista estava desatualizada (status, estorno ou problema mudaram) */
   function trocarPedido(o) {
-    var achou = false;
-    P.lista = P.lista.map(function (x) { if (x.id === o.id) { achou = true; return o; } return x; });
-    if (!achou && P.estado === "ok") P.lista.unshift(o);
+    var achou = false, mudou = false;
+    function marca(p) { return JSON.stringify([p.status, p.pagamento, p.problema, p.entrega]); }
+    P.lista = P.lista.map(function (x) { if (x.id === o.id) { achou = true; mudou = marca(x) !== marca(o); return o; } return x; });
+    if (!achou && P.estado === "ok") { P.lista.unshift(o); mudou = true; }
+    return mudou;
   }
+  function naTela(id) { return !!aberto && aberto.id === id && !$("#order-modal").hidden; }
   function row(k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; }
   function desenharPedido(o, aviso) {
     var m = $("#order-modal");
@@ -708,8 +731,10 @@
     var txt = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "Salvando…"; }
     chamar(API.admin.atualizarPedido(o.id, dados)).then(function (n) {
-      n.sit = sit(n); aberto = n; trocarPedido(n);
+      n.sit = sit(n); trocarPedido(n);
       if (aba === "inicio" || aba === "historico") renderPedidos();
+      if (!naTela(n.id)) return;   /* fechou, ou já está em outro pedido */
+      aberto = n;
       desenharPedido(n, ok || "Pedido atualizado.");
       var f = $("[data-order-body] button:not([disabled]), [data-order-body] a[href]");
       $("#order-title").setAttribute("tabindex", "-1");
@@ -717,6 +742,7 @@
       $("[data-od-msg]").scrollIntoView({ block: "nearest" });
     }, function (e) {
       if (fechado) return;
+      if (!naTela(o.id)) { $("[data-tab-msg]").textContent = "O pedido nº " + o.numero + " não foi atualizado. " + msg(e); return; }
       if (btn) { btn.disabled = false; btn.textContent = txt; }
       if (e && e.status === 409) {
         abrirPedido(o.id, "Este pedido já mudou" + (dados.problema ? "" : " de status") + ". A tela foi atualizada. Confira e tente de novo.");
@@ -739,7 +765,7 @@
   }
 
   /* ---------- confirmação (usada também por produtos.js) ---------- */
-  var confirmAcao = null;
+  var confirmAcao = null, confirmando = false;
   function confirmar(o) {
     var m = $("#confirm-modal");
     $("[data-confirm-title]").textContent = o.titulo;
@@ -747,25 +773,30 @@
     $("[data-confirm-err]").textContent = "";
     var y = $("[data-confirm-yes]");
     y.textContent = o.sim; y.disabled = false;
-    confirmAcao = o;
+    $("[data-confirm-no].btn").disabled = false;
+    confirmAcao = o; confirmando = false;
     A.openModal(m);
     setTimeout(function () { $("[data-confirm-no].btn").focus(); }, 40);
   }
   function fecharConfirm() {
+    if (confirmando) return;   /* a ação já foi enviada: "Voltar" agora daria a impressão de que não aconteceu */
     confirmAcao = null;
     A.closeModal($("#confirm-modal"));
   }
   function simConfirm() {
-    if (!confirmAcao) return;
-    var y = $("[data-confirm-yes]"), o = confirmAcao, txt = y.textContent;
-    y.disabled = true; y.textContent = "Enviando…";
+    if (!confirmAcao || confirmando) return;
+    var y = $("[data-confirm-yes]"), v = $("[data-confirm-no].btn"), o = confirmAcao, txt = y.textContent;
+    confirmando = true;
+    y.disabled = v.disabled = true; y.textContent = "Enviando…";
     o.acao().then(function (r) {
+      confirmando = false;
       y.textContent = txt;
       if (fechado) return;
       fecharConfirm();
       if (o.depois) o.depois(r);
     }, function (e) {
-      y.disabled = false; y.textContent = txt;
+      confirmando = false;
+      y.disabled = v.disabled = false; y.textContent = txt;
       if (fechado) return;
       $("[data-confirm-err]").textContent = (o.erro && o.erro(e)) || msg(e);
     });
@@ -816,28 +847,30 @@
   /* ---------- notificações ---------- */
   function resumo() {
     return chamar(API.admin.resumoNotificacoes()).then(function (r) {
-      var n = +r.naoLidas || 0, mudou = n > N.naoLidas;
-      N.naoLidas = n;
+      /* aviso novo = mudou a data do último. Só contar as não lidas perdia o que chega junto com outro sendo lido */
+      var n = +r.naoLidas || 0, mudou = N.ultimaEm !== undefined && r.ultimaEm !== N.ultimaEm;
+      N.naoLidas = n; N.ultimaEm = r.ultimaEm;
       $("[data-not-tab]").innerHTML = n ? 'Notificações <span class="ncount">' + n + "</span>" : "Notificações";
       $("[data-not-tab-sr]").textContent = n ? "Notificações, " + plural(n, "notificação não lida", "notificações não lidas") : "Notificações";
-      document.title = n ? "(" + n + ") " + TITULO : TITULO;
+      titulo();
       $("[data-not-all]").hidden = aba !== "notificacoes" || !n;
       /* chegou aviso novo (ex.: Pix pago na loja): atualiza a lista aberta e os pedidos */
-      if (mudou) {
-        if (aba === "notificacoes") carregarNotificacoes();
-        if (P.estado === "ok") carregarPedidos();
-      }
+      if (mudou && aba === "notificacoes") carregarNotificacoes();
+      if (P.estado === "ok" && (mudou || P.velho)) carregarPedidos();
+      else if (P.estado === "ok" && P.dia !== ymd(new Date().toISOString()) && (aba === "inicio" || aba === "historico")) renderPedidos();   /* virou o dia */
     }, function () { /* sem conexão: tenta de novo na próxima consulta */ });
   }
+  function titulo() { document.title = (N.naoLidas ? "(" + N.naoLidas + ") " : "") + (tituloTela || TITULO); }
   function iniciarPoll() { pararPoll(); timer = setInterval(function () { if (!fechado) resumo(); }, POLL); }
   function pararPoll() { if (timer) clearInterval(timer); timer = null; }
 
   function carregarNotificacoes() {
     if (N.estado !== "ok") { N.estado = "carregando"; renderNotificacoes(); }
     return todas(API.admin.notificacoes, N.soNaoLidas ? { naoLidas: true } : {}).then(function (l) {
-      N.lista = l; N.estado = "ok"; renderNotificacoes();
+      N.lista = l; N.estado = "ok"; atualizou(); renderNotificacoes();
     }, function (e) {
       if (fechado) return;
+      if (N.estado === "ok") { if (aba === "notificacoes") naoAtualizou(e); return; }
       N.estado = "erro"; N.erro = msg(e); renderNotificacoes();
     });
   }
@@ -865,14 +898,15 @@
         "</div></li>";
     }).join("") + "</ul>";
   }
-  function marcarLida(id, depois) {
+  function marcarLida(id, depois, btn) {
     return chamar(API.admin.marcarLida(id)).then(function () {
+      $("[data-tab-msg]").textContent = "";
       N.lista.forEach(function (n) { if (n.id === id) n.lida = true; });
       if (N.soNaoLidas) N.lista = N.lista.filter(function (n) { return !n.lida; });
       renderNotificacoes();
       resumo();
       if (depois) depois();
-    }, function (e) { if (!fechado) $("[data-tab-msg]").textContent = msg(e); });
+    }, function (e) { if (btn) btn.disabled = false; if (!fechado) $("[data-tab-msg]").textContent = msg(e); });
   }
   function marcarTodas(btn) {
     btn.disabled = true;
@@ -906,7 +940,7 @@
         try { localStorage.setItem("aero-painel-vista", vista); } catch (er) { /* sem armazenamento: vale só nesta visita */ }
         renderPedidos(); focar("[data-vista]", b); return;
       }
-      if (t.closest("[data-search-clear]")) { F[aba].q = ""; renderPedidos(); $("[data-search]").focus(); return; }
+      if (t.closest("[data-search-clear]")) { clearTimeout(buscaTimer); F[aba].q = ""; renderPedidos(); $("[data-search]").focus(); return; }
       if ((b = t.closest("[data-kb-go]"))) { kbIr(+b.getAttribute("data-kb-go")); return; }
       if ((b = t.closest("[data-kb-step]"))) { var kb = $("[data-kb]"); if (kb) { var r = kbIdx(kb); kbIr(Math.max(0, Math.min(r.n - 1, r.i + +b.getAttribute("data-kb-step")))); } return; }
       if ((b = t.closest("[data-st]"))) { F[aba].st = b.getAttribute("data-st"); F[aba].lim = LIM; renderPedidos(); focar("[data-st]", b); return; }
@@ -929,7 +963,9 @@
       if ((b = t.closest("[data-order-retry]"))) { abrirPedido(b.getAttribute("data-order-retry")); return; }
       if ((b = t.closest("[data-avancar]"))) { var st = b.getAttribute("data-avancar"); atualizar({ status: st }, b, st === "enviado" ? "Pedido atualizado." : null); return; }
       if (t.closest("[data-rastreio-edit]")) {
-        var bx = $("[data-envio-form]"); bx.hidden = false; bx.outerHTML = formRastreio(aberto, "trocar");
+        var bx = $("[data-envio-form]");
+        if (!bx) { $("#rastreio-cod").focus(); return; }   /* o campo já está aberto */
+        bx.hidden = false; bx.outerHTML = formRastreio(aberto, "trocar");
         var r = $("#rastreio-cod"); ligarRastreio(r); r.focus(); return;
       }
       if ((b = t.closest("[data-envio-ok]"))) { confirmarEnvio(b); return; }
@@ -944,7 +980,7 @@
       if (t.closest("[data-cancelar]")) { cancelarPedido(); return; }
       if ((b = t.closest("[data-not-f]"))) { N.soNaoLidas = b.getAttribute("data-not-f") === "nao"; N.estado = "inicio"; carregarNotificacoes(); focar("[data-not-f]", b); return; }
       if (t.closest("[data-not-retry]")) { carregarNotificacoes(); return; }
-      if ((b = t.closest("[data-not-read]"))) { b.disabled = true; marcarLida(b.getAttribute("data-not-read"), function () { var f = $("[data-not-read], [data-not-open]"); if (f) f.focus(); }); return; }
+      if ((b = t.closest("[data-not-read]"))) { b.disabled = true; marcarLida(b.getAttribute("data-not-read"), function () { var f = $("[data-not-read], [data-not-open]"); if (f) f.focus(); }, b); return; }
       if ((b = t.closest("[data-not-open]"))) {
         var nid = b.getAttribute("data-not-open");
         var n = N.lista.filter(function (x) { return x.id === nid; })[0];
@@ -973,10 +1009,11 @@
     $("[data-date-ate]").addEventListener("change", function (e) { F[aba].ate = e.target.value; renderPedidos(); });
     /* busca enquanto digita, com um pequeno atraso; o foco fica no campo */
     $("[data-search]").addEventListener("input", function (e) {
-      var v = e.target.value;
-      $("[data-search-clear]").hidden = !v;
+      var f = F[aba];
+      f.q = e.target.value; f.lim = LIM;
+      $("[data-search-clear]").hidden = !f.q;
       clearTimeout(buscaTimer);
-      buscaTimer = setTimeout(function () { F[aba].q = v; F[aba].lim = LIM; renderPedidos(); }, 220);
+      buscaTimer = setTimeout(renderPedidos, 220);   /* trocar de aba cancela */
     });
     $("[data-search]").addEventListener("keydown", function (e) { if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.stopPropagation(); F[aba].q = ""; clearTimeout(buscaTimer); renderPedidos(); } });
     /* abas: setas e Home/End (padrão de tablist) */
@@ -1019,6 +1056,9 @@
     telTxt: telTxt,
     waNumero: waNumero,
     dataBR: function (s) { var d = D(s); return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear(); },
-    msg: msg
+    msg: msg,
+    naoAtualizou: naoAtualizou,
+    atualizou: atualizou,
+    titulo: function (t) { tituloTela = t; titulo(); }
   };
 })();
