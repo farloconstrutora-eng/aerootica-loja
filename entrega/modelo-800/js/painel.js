@@ -686,13 +686,14 @@
       "</div>";
   }
 
-  /* ---------- modal do pedido ---------- */
+  /* ---------- janela do pedido (FARLO-244: título no topo e ação principal no pé, fixos; o meio em blocos curtos) ---------- */
   function abrirPedido(id, aviso) {
-    var m = $("#order-modal"), body = $("[data-order-body]");
+    var m = $("#order-modal"), body = $("[data-order-body]"), pe = $("[data-order-foot]");
     var ja = !m.hidden, vez = ++vezPedido;
     aberto = null;
     $("#order-title").textContent = "Pedido";
     body.innerHTML = '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando…</p></div>';
+    pe.hidden = true; pe.innerHTML = "";
     if (!ja) A.openModal(m);
     return chamar(API.admin.pedido(id)).then(function (o) {
       o.sit = sit(o);
@@ -716,46 +717,47 @@
   }
   function naTela(id) { return !!aberto && aberto.id === id && !$("#order-modal").hidden; }
   function row(k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; }
+  function bloco(t, html) { return '<section class="ob"><h3 class="ob__h">' + t + "</h3>" + html + "</section>"; }
   function desenharPedido(o, aviso) {
     var m = $("#order-modal");
     $("#order-title").textContent = "Pedido nº " + o.numero;
-    var ent = ENTREGA.indexOf(o.status) >= 0;
-    var sitTxt = o.sit === "atrasado" ? '<span class="late">Atrasado</span>' : venceHoje(o) ? '<span class="soon">Vence hoje</span>' : o.sit === "enviado" ? "Enviado" : o.sit === "noprazo" ? "No prazo" : chip(o.status);
-    var acoes = "";
-    if (o.status === "pago") acoes = '<button class="btn btn--block" type="button" data-avancar="separado">Marcar como separado</button>';
-    if (o.status === "separado") acoes = local(o)
-      ? '<p class="help od__local">Entrega em Goiânia e região: não precisa de código.</p><button class="btn btn--block" type="button" data-avancar="enviado">Marcar como enviado</button>'
+    var ent = ENTREGA.indexOf(o.status) >= 0 && o.status !== "enviado";
+    var sitTxt = o.sit === "atrasado" ? ' <span class="late">Atrasado</span>' : venceHoje(o) ? ' <span class="soon">Vence hoje</span>' : "";
+    /* pé: o próximo passo, o problema aberto, WhatsApp e "⋯" */
+    var acao = "";
+    if (o.status === "pago") acao = '<button class="btn btn--sm" type="button" data-avancar="separado">Marcar separado</button>';
+    if (o.status === "separado") acao = local(o)
+      ? '<button class="btn btn--sm" type="button" data-avancar="enviado">Marcar enviado</button><span class="pjan__nota">Entrega local: sem código de rastreio.</span>'
       : formRastreio(o, "enviar");
-    var podeCancelar = ["aguardando_pagamento", "pago", "separado"].indexOf(o.status) >= 0;
     $("[data-order-body]").innerHTML =
       '<p class="od__msg" role="status" data-od-msg>' + esc(aviso || "") + "</p>" +
-      '<dl class="od">' +
+      '<div data-od-form></div>' +
+      '<dl class="od od--topo">' +
         row("Status", chip(o.status) + estTag(o) +
           (o.pagamento && o.pagamento.status === "estorno_falhou" ? '<p class="od__est">Faça o estorno pelo app do Asaas.</p>' : "")) +
         probRows(o) +
+        (ent ? row("Prazo", "<strong>até " + ddmm(o.entrega.prazo) + "</strong> (" + quando(o.entrega.prazo) + ")" + sitTxt) : "") +
         row("Compra", compraTxt(o.criadoEm) + ", " + hora(o.criadoEm)) +
-        (ent ? row("Prazo de entrega", "<strong>até " + ddmm(o.entrega.prazo) + "</strong> (" + quando(o.entrega.prazo) + ")") + row("Situação", sitTxt) : "") +
-        row("Comprador", esc(o.cliente.nome)) +
-        row("Telefone", esc(telTxt(o.cliente.telefone))) +
-        (o.cliente.email ? row("E-mail", esc(o.cliente.email)) : "") +
-        row("Entrega", esc(endereco(o)) + "<br><span class=\"muted\">" + (local(o) ? "Entrega local, feita pela loja" : "Correio") + "</span>") +
-        row("Itens", '<ul class="od-itens">' + o.itens.map(function (i) {
+      "</dl>" +
+      bloco("Itens", '<ul class="od-itens">' + o.itens.map(function (i) {
           return '<li class="od-item">' + mini(i, true) + '<span class="od-item__t">' + i.quantidade + "x " + esc(i.nome) +
             (i.corNome ? '<span class="item-cor">Cor: ' + esc(i.corNome) + "</span>" : "") +
-            '<span class="od-item__p">' + money(i.quantidade * i.precoUnit) + "</span></span></li>";
-        }).join("") + "</ul>") +
-        row("Frete", esc(freteTxt(o))) +
-        row("Total", totalTxt(o)) +
-        row("Pagamento", esc(pagTxt(o))) +
-        (o.status === "enviado" && !local(o) ? row("Rastreio", envioTxt(o)) : "") +
-      "</dl>" +
-      (acoes ? '<div class="od__acts">' + acoes + "</div>" : "") +
-      '<div class="od__envio" data-envio-form hidden></div>' +
-      '<button class="btn btn--block btn--light od__prob" type="button" data-prob>' + (probAberto(o) ? "Resolver problema" : "Marcar problema") + "</button>" +
-      '<a class="btn btn--block btn--light od__wa" href="https://wa.me/' + waNumero(o.cliente.telefone) + "?text=" + encodeURIComponent("Olá, " + primeiroNome(o.cliente.nome) + "! Aqui é da Aero Ótica, sobre o seu pedido nº " + o.numero + ".") +
-        '" target="_blank" rel="noopener">' + A.icons.wa + "Falar com " + esc(primeiroNome(o.cliente.nome)) + ' no WhatsApp<span class="sr-only"> (abre em nova aba)</span></a>' +
-      (podeCancelar ? '<button class="link link--quiet od__cancel" type="button" data-cancelar>Cancelar pedido</button>'
-        : o.status === "enviado" ? '<p class="help od__nocancel">Pedido enviado não pode ser cancelado por aqui.</p>' : "");
+            '</span><span class="od-item__p">' + money(i.quantidade * i.precoUnit) + "</span></li>";
+        }).join("") + "</ul>" +
+        '<dl class="od od--soma">' + row("Frete", esc(freteTxt(o))) + row("Total", "<strong>" + totalTxt(o) + "</strong>") + row("Pagamento", esc(pagTxt(o))) + "</dl>") +
+      bloco("Cliente", '<dl class="od">' + row("Nome", esc(o.cliente.nome)) + row("Telefone", esc(telTxt(o.cliente.telefone))) +
+        (o.cliente.email ? row("E-mail", esc(o.cliente.email)) : "") + "</dl>") +
+      bloco("Entrega", '<p class="od__end">' + esc(endereco(o)) + ' <span class="muted">· ' + (local(o) ? "Entrega local" : "Correios") + "</span></p>" +
+        (o.status === "enviado" && !local(o) ? '<dl class="od">' + row("Rastreio", envioTxt(o)) + "</dl>" : "") +
+        '<div class="od__envio" data-envio-form hidden></div>');
+    var pe = $("[data-order-foot]");
+    pe.innerHTML = '<div class="pjan__acao">' + acao + "</div>" +
+      '<div class="pjan__mais">' +
+        (probAberto(o) ? '<button class="btn btn--sm btn--light" type="button" data-prob>Resolver problema</button>' : "") +
+        '<a class="btn btn--sm btn--light od__wa" href="' + waLink(o) + '" target="_blank" rel="noopener">' + A.icons.wa + 'WhatsApp<span class="sr-only">: falar com ' + esc(primeiroNome(o.cliente.nome)) + " (abre em nova aba)</span></a>" +
+        menuPedido(o, true) +
+      "</div>";
+    pe.hidden = false;
     var r = $("#rastreio-cod", m);
     if (r) ligarRastreio(r);
   }
@@ -765,7 +767,7 @@
     return (probAberto(o) ? row("Problema", probTag(o) + (p.nota ? '<p class="od__nota">' + esc(p.nota) + "</p>" : "") +
         '<p class="help">' + quandoNot(p.abertoEm) + "</p>") : "") +
       (o.historico || []).filter(function (h) { return h.evento === "problema_resolvido"; }).map(function (h) {
-        return row("Problema resolvido", esc(motivoTxt(h.motivo)) + '<p class="od__nota">' + esc(h.resolucao) + "</p>" +
+        return row("Resolvido", esc(motivoTxt(h.motivo)) + '<p class="od__nota">' + esc(h.resolucao) + "</p>" +
           '<p class="help">' + quandoNot(h.em) + "</p>");
       }).join("");
   }
@@ -776,8 +778,8 @@
         Object.keys(MOTIVOS).map(function (k) { return '<option value="' + k + '">' + MOTIVOS[k] + "</option>"; }).join("") +
         '</select><span class="err" id="prob-motivo-e">Escolha o motivo.</span></div>') +
       '<div class="field"><label for="prob-txt">' + (res ? "O que foi feito" : 'Observação <span class="req">(opcional)</span>') + "</label>" +
-        '<textarea id="prob-txt" maxlength="500" rows="3" aria-describedby="prob-txt-h prob-txt-e"></textarea>' +
-        '<span class="help" id="prob-txt-h">Só a loja vê. Até 500 caracteres.</span>' +
+        '<textarea id="prob-txt" maxlength="500" rows="2" aria-describedby="prob-txt-h prob-txt-e"></textarea>' +
+        '<span class="help" id="prob-txt-h">Só a loja vê.</span>' +
         '<span class="err" id="prob-txt-e">Conte o que foi feito.</span></div>' +
       '<div class="od__envio-b"><button class="btn btn--sm" type="button" data-prob-ok>' + (res ? "Resolver problema" : "Marcar problema") + "</button>" +
       '<button class="btn btn--sm btn--light" type="button" data-envio-cancel>Voltar</button></div></div>';
@@ -799,21 +801,19 @@
     atualizar({ problema: res ? { resolucao: txt } : { motivo: campo.value, nota: txt } }, btn, res ? "Problema resolvido." : "Problema marcado.");
   }
   function envioTxt(o) {
-    if (!o.entrega.rastreio) return 'Sem código <button class="link link--quiet" type="button" data-rastreio-edit>Informar código</button>';
-    return '<span class="mono">' + esc(o.entrega.rastreio) + "</span><br>" +
-      '<a class="btn btn--sm btn--ghost od__track" href="' + URL_RASTREIO + encodeURIComponent(o.entrega.rastreio) + '" target="_blank" rel="noopener">Rastrear nos Correios<span class="sr-only"> (abre em nova aba)</span></a>' +
-      ' <button class="link link--quiet" type="button" data-rastreio-edit>Trocar código</button>';
+    if (!o.entrega.rastreio) return 'Sem código <button class="link link--quiet" type="button" data-rastreio-edit>Informar<span class="sr-only"> o código de rastreio</span></button>';
+    return '<span class="mono">' + esc(o.entrega.rastreio) + "</span> " +
+      '<a class="link link--quiet od__track" href="' + URL_RASTREIO + encodeURIComponent(o.entrega.rastreio) + '" target="_blank" rel="noopener">Rastrear<span class="sr-only"> nos Correios (abre em nova aba)</span></a>' +
+      ' <button class="link link--quiet" type="button" data-rastreio-edit>Trocar<span class="sr-only"> o código de rastreio</span></button>';
   }
   function formRastreio(o, modo) {
     var enviar = modo === "enviar";
-    return '<div class="od__envio">' +
-      '<p class="form-req">Campos com <span class="ast">*</span> são obrigatórios.</p>' +
+    return '<div class="od__envio' + (enviar ? " od__envio--pe" : "") + '">' +
       '<div class="field"><label for="rastreio-cod">Código de rastreio <span class="ast" aria-hidden="true">*</span></label>' +
-        '<input id="rastreio-cod" type="text" required aria-required="true" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="13" placeholder="AA123456789BR" value="' + esc(o.entrega.rastreio || "") + '" aria-describedby="rastreio-h rastreio-e">' +
-        '<span class="help" id="rastreio-h">Obrigatório para marcar como enviado. Formato: AA123456789BR.</span>' +
-        '<span class="err" id="rastreio-e">Informe o código de rastreio, como AA123456789BR.</span></div>' +
-      '<div class="od__envio-b"><button class="btn btn--sm" type="button" data-envio-ok="' + modo + '">' + (enviar ? "Marcar como enviado" : "Salvar código") + "</button>" +
-      (enviar ? "" : '<button class="btn btn--sm btn--light" type="button" data-envio-cancel>Voltar</button>') + "</div></div>";
+        '<div class="od__envio-l"><input id="rastreio-cod" type="text" required aria-required="true" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="13" placeholder="AA123456789BR" value="' + esc(o.entrega.rastreio || "") + '" aria-describedby="rastreio-e">' +
+        '<button class="btn btn--sm" type="button" data-envio-ok="' + modo + '">' + (enviar ? "Marcar enviado" : "Salvar código") + "</button>" +
+        (enviar ? "" : '<button class="btn btn--sm btn--light" type="button" data-envio-cancel>Voltar</button>') + "</div>" +
+        '<span class="err" id="rastreio-e">Informe o código de rastreio, como AA123456789BR.</span></div></div>';
   }
   /* Código dos Correios: 2 letras + 9 números + 2 letras */
   function mascaraRastreio(v) {
@@ -839,7 +839,8 @@
       if (!naTela(n.id)) return;   /* fechou, ou já está em outro pedido */
       aberto = n;
       desenharPedido(n, ok || "Pedido atualizado.");
-      var f = $("[data-order-body] button:not([disabled]), [data-order-body] a[href]");
+      /* o foco vai para o próximo passo no pé (ou para o título, quando não há passo) */
+      var f = $("[data-order-foot] .pjan__acao .btn:not([disabled]), [data-order-foot] .pjan__acao input");
       $("#order-title").setAttribute("tabindex", "-1");
       (f || $("#order-title")).focus();
       $("[data-order-body]").scrollTop = 0;
@@ -848,7 +849,7 @@
       if (!naTela(o.id)) { $("[data-tab-msg]").textContent = "O pedido nº " + o.numero + " não foi atualizado. " + msg(e); return; }
       if (btn) { btn.disabled = false; btn.textContent = txt; }
       if (e && e.status === 409) {
-        abrirPedido(o.id, "Este pedido já mudou" + (dados.problema ? "" : " de status") + ". A tela foi atualizada. Confira e tente de novo.");
+        abrirPedido(o.id, "O pedido mudou enquanto você via. Confira e tente de novo.");
         carregarPedidos();
         return;
       }
@@ -890,7 +891,7 @@
     if (!confirmAcao || confirmando) return;
     var y = $("[data-confirm-yes]"), v = $("[data-confirm-no].btn"), o = confirmAcao, txt = y.textContent;
     confirmando = true;
-    y.disabled = v.disabled = true; y.textContent = "Enviando…";
+    y.disabled = v.disabled = true; y.textContent = "Aguarde…";
     o.acao().then(function (r) {
       confirmando = false;
       y.textContent = txt;
@@ -910,7 +911,7 @@
     confirmar({
       titulo: "Cancelar o pedido nº " + o.numero + "?",
       /* contrato v1.5 §7: pedido pago → o servidor pede o estorno ao Asaas no mesmo PATCH */
-      texto: pago ? "O valor de " + money(o.total) + " volta automaticamente para o cliente pelo Asaas, e as peças voltam ao estoque."
+      texto: pago ? "O cliente recebe " + money(o.total) + " de volta pelo Asaas e as peças voltam ao estoque."
         : "As peças voltam ao estoque.",
       sim: "Cancelar pedido",
       acao: function () { return chamar(API.admin.atualizarPedido(o.id, { status: "cancelado" })); },
@@ -918,13 +919,13 @@
         n.sit = sit(n); aberto = n; trocarPedido(n);
         if (aba === "inicio" || aba === "historico") renderPedidos();
         var est = n.pagamento && n.pagamento.status;
-        desenharPedido(n, est === "estorno_pendente" ? "Pedido cancelado. O estorno foi pedido ao Asaas." : "Pedido cancelado.");
+        desenharPedido(n, est === "estorno_pendente" ? "Pedido cancelado. Estorno pedido ao Asaas." : "Pedido cancelado.");
         $("#order-title").setAttribute("tabindex", "-1"); $("#order-title").focus();
         /* o Asaas confirma o estorno em segundos (webhook): confere de novo para trocar a etiqueta e trazer a notificação */
         if (est === "estorno_pendente") conferirEstorno(n.id, 0);
       },
       erro: function (e) {
-        if (e && e.status === 409) { abrirPedido(o.id, "Este pedido já mudou de status. A tela foi atualizada. Confira e tente de novo."); carregarPedidos(); return "Este pedido já mudou de status. A tela foi atualizada."; }
+        if (e && e.status === 409) { abrirPedido(o.id, "O pedido mudou enquanto você via. Confira e tente de novo."); carregarPedidos(); return "O pedido mudou enquanto você via. Confira e tente de novo."; }
         return null;
       }
     });
@@ -1193,12 +1194,7 @@
       }
       if ((b = t.closest("[data-envio-ok]"))) { confirmarEnvio(b); return; }
       if (t.closest("[data-envio-cancel]")) { desenharPedido(aberto); return; }
-      if ((b = t.closest("[data-prob]"))) {
-        b.outerHTML = formProblema(aberto);
-        var cp = $("#prob-motivo, #prob-txt");
-        cp.addEventListener("input", function () { A.mark(cp, false); });
-        cp.focus(); return;
-      }
+      if (t.closest("[data-prob]")) { abrirProblema(); return; }
       if ((b = t.closest("[data-prob-ok]"))) { salvarProblema(b); return; }
       if (t.closest("[data-cancelar]")) { cancelarPedido(); return; }
       if ((b = t.closest("[data-not-f]"))) { N.soNaoLidas = b.getAttribute("data-not-f") === "nao"; N.estado = "inicio"; carregarNotificacoes(); focar("[data-not-f]", b); return; }

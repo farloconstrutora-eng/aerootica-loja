@@ -121,14 +121,16 @@
   function buscarDepois() { clearTimeout(espera); espera = setTimeout(function () { carregar(false); }, 300); }
 
   /* ---------- ficha do cliente ---------- */
+  /* FARLO-244: cada pedido da ficha é uma linha que abre o pedido (o botão "Ver pedido" virou a própria linha) */
   function linhaPedido(o) {
     var st = P().status[o.status] || o.status;
-    return '<li class="cped">' +
-      '<div class="cped__a"><span class="cped__n">Pedido nº ' + esc(o.numero) + '</span><span class="cped__d">' + data(o.criadoEm) + "</span></div>" +
-      '<p class="cped__i">' + (P().minis ? P().minis(o) : "") + "<span>" + esc(o.itens.map(function (i) { return i.quantidade + "x " + A.nomeItem(i); }).join(", ")) + "</span></p>" +
-      '<div class="cped__b"><span class="cped__t">' + money(o.total) + (o.frete === null ? " + frete" : "") + '</span><span class="st st--' + esc(o.status) + '">' + esc(st) + "</span>" + (P().estTag ? P().estTag(o) : "") +
-        '<button class="btn btn--sm btn--light cped__go" type="button" data-cli-pedido="' + esc(o.id) + '">Ver pedido<span class="sr-only"> nº ' + esc(o.numero) + "</span></button>" +
-      "</div></li>";
+    return '<li class="cped"><button class="cped__btn" type="button" data-cli-pedido="' + esc(o.id) + '">' +
+      '<span class="cped__a"><span class="cped__n">nº ' + esc(o.numero) + '</span><span class="cped__d">' + data(o.criadoEm) + "</span></span>" +
+      '<span class="cped__t">' + money(o.total) + (o.frete === null ? " + frete" : "") + "</span>" +
+      '<span class="cped__i">' + (P().minis ? P().minis(o, 1) : "") + "<span>" + esc(o.itens.map(function (i) { return i.quantidade + "x " + A.nomeItem(i); }).join(", ")) + "</span></span>" +
+      '<span class="cped__b"><span class="st st--' + esc(o.status) + '">' + esc(st) + "</span>" + (P().estTag ? P().estTag(o) : "") + "</span>" +
+      '<span class="sr-only">: ver o pedido</span>' +
+    "</button></li>";
   }
   function endTxt(e) {
     return esc(e.rua + ", " + e.numero + (e.complemento ? " " + e.complemento : "")) + "<br>" +
@@ -138,8 +140,9 @@
     return '<ul class="cf__tags" aria-label="Etiquetas de ' + esc(c.nome) + '">' +
       (c.etiquetas.length ? c.etiquetas.map(function (t, i) {
         return '<li class="ctag ctag--edit">' + esc(t) + '<button type="button" class="ctag__x" data-cli-tag-rm="' + i + '" aria-label="Remover etiqueta ' + esc(t) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>';
-      }).join("") : '<li class="cf__none">Sem etiquetas.</li>') + "</ul>";
+      }).join("") : "") + "</ul>";
   }
+  /* FARLO-244: ficha em blocos curtos; o nome é o título e o WhatsApp fica fixo no pé */
   function desenharFicha(r) {
     var c = r.cliente, peds = r.pedidos || [];
     S.ficha = r;
@@ -149,47 +152,45 @@
     var tot = pagos.reduce(function (s, o) { return s + o.total; }, 0);
     $("[data-client-body]").innerHTML =
       '<div class="cf__top">' + seloMsg(c) + (c.criadoEm ? '<span class="cf__since">Cliente desde ' + data(c.criadoEm) + "</span>" : "") + "</div>" +
-      (c.aceitaNovidades ? "" : '<p class="cf__hint">Pode falar sobre os pedidos. Não mande novidades nem promoções.</p>') +
+      (c.aceitaNovidades ? "" : '<p class="cf__hint">Só fale sobre pedidos. Sem novidades nem promoções.</p>') +
 
       '<section class="cf__sec" aria-labelledby="cf-contato"><h3 class="cf__h" id="cf-contato">Contato</h3><dl class="od cf__dl">' +
-        row("Telefone", '<span class="cf__tel">' + esc(P().telTxt(c.telefone)) + '</span> <a class="btn btn--sm btn--light cf__wa" href="https://wa.me/' + P().waNumero(c.telefone) + '" target="_blank" rel="noopener">' + A.icons.wa + 'Abrir WhatsApp<span class="sr-only"> de ' + esc(c.nome) + " (abre em nova aba)</span></a>") +
+        row("Telefone", '<span class="cf__tel">' + esc(P().telTxt(c.telefone)) + "</span>") +
         (c.email ? row("E-mail", esc(c.email)) : "") +
         (c.nascimento ? row("Nascimento", data(c.nascimento)) : "") +
+        row("Endereço", c.endereco ? '<span class="cf__end">' + endTxt(c.endereco) + "</span>" : '<span class="cf__none">Sem endereço salvo.</span>') +
       "</dl></section>" +
 
-      '<section class="cf__sec" aria-labelledby="cf-end"><h3 class="cf__h" id="cf-end">Endereço</h3>' +
-        (c.endereco ? '<p class="cf__end">' + endTxt(c.endereco) + "</p>" : '<p class="cf__none">Ainda não salvou um endereço.</p>') +
+      '<section class="cf__sec" aria-labelledby="cf-ped"><h3 class="cf__h" id="cf-ped">Pedidos' + (peds.length ? ' <span class="cf__sum">' + plural(peds.length, "pedido", "pedidos") + (pagos.length ? " · " + money(tot) + " pagos" : "") + "</span>" : "") + "</h3>" +
+        (peds.length ? '<ul class="cf__peds">' + peds.map(linhaPedido).join("") + "</ul>" : '<p class="cf__none">Nenhum pedido ainda.</p>') +
       "</section>" +
 
-      '<section class="cf__sec" aria-labelledby="cf-ped"><h3 class="cf__h" id="cf-ped">Pedidos</h3>' +
-        (peds.length ? '<p class="cf__sum">' + plural(peds.length, "pedido", "pedidos") + (pagos.length ? " · " + money(tot) + " pagos" : "") + "</p>" +
-          '<ul class="cf__peds">' + peds.map(linhaPedido).join("") + "</ul>" : '<p class="cf__none">Este cliente ainda não fez pedidos.</p>') +
-      "</section>" +
-
-      '<section class="cf__sec" aria-labelledby="cf-obs"><h3 class="cf__h" id="cf-obs">Observações internas <span class="opc">(opcional)</span></h3>' +
-        '<p class="cf__note" id="cf-obs-h">Só a loja vê. O cliente não tem acesso a este campo.</p>' +
+      '<section class="cf__sec" aria-labelledby="cf-obs"><h3 class="cf__h" id="cf-obs">Observações <span class="opc">(opcional)</span>' + P().info("Sobre as observações", "Só a loja vê.") + "</h3>" +
         '<p class="cf__warn" id="cf-obs-warn">Não anote dados de saúde, como receita de grau.</p>' +
-        '<label class="sr-only" for="cf-obs-in">Observações internas (opcional)</label>' +
-        '<textarea id="cf-obs-in" class="cf__ta" rows="4" maxlength="' + MAX_OBS + '" data-cli-obs aria-describedby="cf-obs-warn cf-obs-h cf-obs-cnt">' + esc(c.observacoes || "") + "</textarea>" +
-        '<div class="cf__obsb"><span class="cf__cnt" id="cf-obs-cnt" data-cli-obs-cnt>' + (c.observacoes || "").length + " de " + MAX_OBS + " caracteres</span>" +
-          '<button class="btn btn--sm" type="button" data-cli-obs-save>Salvar observações</button></div>' +
+        '<label class="sr-only" for="cf-obs-in">Observações internas (opcional). Só a loja vê.</label>' +
+        '<textarea id="cf-obs-in" class="cf__ta" rows="3" maxlength="' + MAX_OBS + '" data-cli-obs aria-describedby="cf-obs-warn cf-obs-cnt">' + esc(c.observacoes || "") + "</textarea>" +
+        '<div class="cf__obsb"><span class="cf__cnt" id="cf-obs-cnt" data-cli-obs-cnt>' + (c.observacoes || "").length + "/" + MAX_OBS + "</span>" +
+          '<button class="btn btn--sm" type="button" data-cli-obs-save>Salvar<span class="sr-only"> observações</span></button></div>' +
         '<p class="cf__msg" role="status" data-cli-obs-msg></p>' +
       "</section>" +
 
-      '<section class="cf__sec" aria-labelledby="cf-tags"><h3 class="cf__h" id="cf-tags">Etiquetas <span class="opc">(opcional)</span></h3>' +
-        '<p class="cf__note" id="cf-tag-h">Marque o cliente como VIP, atacado, influenciadora ou o que fizer sentido.</p>' +
+      '<section class="cf__sec" aria-labelledby="cf-tags"><h3 class="cf__h" id="cf-tags">Etiquetas <span class="opc">(opcional)</span>' + P().info("Sobre as etiquetas", "Ex.: VIP, atacado, influenciadora.") + "</h3>" +
         "<div data-cli-tags>" + blocoTags(c) + "</div>" +
         '<div class="cf__add"><label class="sr-only" for="cf-tag-in">Nova etiqueta (opcional)</label>' +
-          '<input id="cf-tag-in" type="text" maxlength="' + MAX_TAG + '" autocomplete="off" list="cf-tag-sug" placeholder="Nova etiqueta" data-cli-tag-in aria-describedby="cf-tag-h cf-tag-msg">' +
+          '<input id="cf-tag-in" type="text" maxlength="' + MAX_TAG + '" autocomplete="off" list="cf-tag-sug" placeholder="Nova etiqueta" data-cli-tag-in aria-describedby="cf-tag-msg">' +
           '<datalist id="cf-tag-sug">' + S.tags.map(function (t) { return '<option value="' + esc(t) + '">'; }).join("") + "</datalist>" +
-          '<button class="btn btn--sm" type="button" data-cli-tag-add>Adicionar</button></div>' +
+          '<button class="btn btn--sm btn--light" type="button" data-cli-tag-add>Adicionar</button></div>' +
         '<p class="cf__msg" id="cf-tag-msg" role="status"></p>' +
       "</section>";
+    var pe = $("[data-client-foot]");
+    pe.innerHTML = '<div class="pjan__mais"><a class="btn btn--sm cf__wa" href="https://wa.me/' + P().waNumero(c.telefone) + '" target="_blank" rel="noopener">' + A.icons.wa + 'WhatsApp<span class="sr-only"> de ' + esc(c.nome) + " (abre em nova aba)</span></a></div>";
+    pe.hidden = false;
   }
   function ficha(id) {
     S.aberto = id; S.ficha = null;
     var m = $("#client-modal");
     $("#client-title").textContent = "Cliente";
+    $("[data-client-foot]").hidden = true;
     $("[data-client-body]").innerHTML = '<div class="cstate" role="status"><span class="cspin" aria-hidden="true"></span><p class="cstate__t">Carregando…</p></div>';
     if (m.hidden) A.openModal(m);
     P().chamar(API.admin.cliente(id)).then(function (r) {
@@ -231,9 +232,9 @@
     var c = S.ficha && S.ficha.cliente; if (!c) return;
     var inp = $("[data-cli-tag-in]");
     var t = inp.value.replace(/\s+/g, " ").trim();
-    if (!t) { msgTag("Informe o nome da etiqueta."); inp.focus(); return; }
-    if (c.etiquetas.some(function (x) { return sem(x) === sem(t); })) { msgTag("“" + t + "” já está nesta ficha."); inp.focus(); return; }
-    if (c.etiquetas.length >= MAX_TAGS) { msgTag("Até " + MAX_TAGS + " etiquetas por cliente. Remova uma para pôr outra."); inp.focus(); return; }
+    if (!t) { msgTag("Escreva a etiqueta."); inp.focus(); return; }
+    if (c.etiquetas.some(function (x) { return sem(x) === sem(t); })) { msgTag("“" + t + "” já está aqui."); inp.focus(); return; }
+    if (c.etiquetas.length >= MAX_TAGS) { msgTag("Limite de " + MAX_TAGS + ". Remova uma para pôr outra."); inp.focus(); return; }
     /* usa a grafia de uma etiqueta que já existe (VIP e vip viram uma só) */
     var igual = S.tags.filter(function (x) { return sem(x) === sem(t); })[0];
     t = igual || t.charAt(0).toUpperCase() + t.slice(1);
@@ -250,11 +251,11 @@
     btn.disabled = true; btn.textContent = "Salvando…"; m.textContent = "";
     P().chamar(API.admin.salvarCliente(c.id, { observacoes: ta.value })).then(function (r) {
       if (S.aberto === c.id) S.ficha = r;
-      btn.disabled = false; btn.textContent = "Salvar observações";
+      btn.disabled = false; btn.innerHTML = 'Salvar<span class="sr-only"> observações</span>';
       m.textContent = "Observações salvas.";
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
-      btn.disabled = false; btn.textContent = "Salvar observações";
+      btn.disabled = false; btn.innerHTML = 'Salvar<span class="sr-only"> observações</span>';
       m.textContent = P().msg(e);
     });
   }
@@ -264,7 +265,7 @@
     var ta = $("[data-cli-obs]"), c = S.ficha && S.ficha.cliente;
     if (!ta || !c || ta.value.trim() === (c.observacoes || "").trim()) { fn(); return; }
     P().confirmar({
-      titulo: "Sair sem salvar?", texto: "A observação deste cliente não foi salva e vai se perder.", sim: "Sair sem salvar",
+      titulo: "Sair sem salvar?", texto: "A observação não foi salva e vai se perder.", sim: "Sair sem salvar",
       acao: function () { return Promise.resolve(); }, depois: fn
     });
   }
@@ -300,7 +301,8 @@
     /* X, fundo e Esc: antes do aero.js, que fecharia direto */
     m.addEventListener("click", function (e) { if (e.target.closest("[data-close]")) { e.stopPropagation(); saindo(fecharFicha); } }, true);
     document.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape" || e.defaultPrevented || m.hidden || !$("#confirm-modal").hidden) return;
+      /* ⓘ aberto dentro da ficha: o Esc fecha só ele (painel.js) */
+      if (e.key !== "Escape" || e.defaultPrevented || m.hidden || !$("#confirm-modal").hidden || m.querySelector("[data-popup]:not([hidden])")) return;
       e.preventDefault(); e.stopImmediatePropagation(); saindo(fecharFicha);   /* Immediate: o Esc do painel.js fecharia a pergunta recém-aberta */
     }, true);
     m.addEventListener("click", function (e) {
@@ -323,7 +325,7 @@
     });
     m.addEventListener("input", function (e) {
       if (e.target.matches("[data-cli-obs]")) {
-        $("[data-cli-obs-cnt]").textContent = e.target.value.length + " de " + MAX_OBS + " caracteres";
+        $("[data-cli-obs-cnt]").textContent = e.target.value.length + "/" + MAX_OBS;
         $("[data-cli-obs-msg]").textContent = "";
       }
       if (e.target.matches("[data-cli-tag-in]")) msgTag("");

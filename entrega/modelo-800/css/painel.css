@@ -464,3 +464,89 @@
   .admin .nrow { grid-template-columns: minmax(0, 1fr) 8.5rem auto; grid-template-areas: "t d b"; min-height: 44px; }
   .admin .nrow__t { display: block; white-space: nowrap; text-overflow: ellipsis; }
 }
+
+/* ================= Janelas: pedido, cliente, confirmação ================= */
+.admin .pjan { grid-template-rows: auto minmax(0, 1fr) auto; }
+.admin .pjan .drawer__head { padding: .5rem .5rem .5rem 1.25rem; gap: .5rem; }
+.admin .pjan .drawer__head h2 { font-size: 1.4rem; line-height: 1.2; }
+.admin .pjan .drawer__head .icon-btn { width: 44px; height: 44px; }
+.admin .pjan .drawer__body { padding: .25rem 1.25rem 1rem; }
+.admin .pjan__pe { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem 1.25rem; border-top: 1px solid var(--line); background: var(--white); }
+.admin .pjan__pe[hidden] { display: none; }
+.admin .pjan__acao { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; flex: 1 1 auto; min-width: 0; }
+.admin .pjan__acao:empty { display: none; }
+.admin .pjan__mais { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.admin .pjan__nota { font-size: .75rem; color: var(--ink-2); }
+.admin .pjan .od__wa { margin: 0; }
+.admin .pjan .od__wa svg { width: 16px; height: 16px; }
+
+.admin .od__msg { margin: .5rem 0; padding: .5rem .75rem; font-size: .875rem; }
+.admin .od { grid-template-columns: 5.75rem minmax(0, 1fr); gap: .3rem .75rem; margin: 0; font-size: .875rem; align-items: baseline; }
+.admin .od dt { font-size: .8125rem; }
+.admin .od dd { min-width: 0; }
+.admin .od dd .help, .admin .od__nota { margin: .15rem 0 0; font-size: .8125rem; }
+.admin .od--topo { padding: .5rem 0 .65rem; }
+.admin .od--soma { margin-top: .5rem; padding-top: .5rem; border-top: 1px dashed var(--line); }
+@media (max-width: 420px) { .admin .od { grid-template-columns: 5rem minmax(0, 1fr); gap: .3rem .6rem; } .admin .od dd { margin: 0; } }
+.admin .od .late, .admin .od .soon, .admin .od .st, .admin .od .est { min-height: 22px; font-size: .75rem; }
+.admin .ob { padding: .6rem 0; border-top: 1px solid var(--line); }
+.admin .ob__h { margin: 0 0 .4rem; font: 500 .75rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.admin .od-itens { gap: .4rem; }
+.admin .od-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem; align-items: center; font-size: .875rem; }
+.admin .od-item .mini--g { width: 72px; height: 34px; }
+.admin .od-item__p { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: .8125rem; }
+.admin .od__end { margin: 0; font-size: .875rem; color: var(--ink); }
+.admin .od__end .muted { color: var(--ink-2); }
+.admin .od__envio { margin: .5rem 0; padding: .65rem .75rem; gap: .5rem; }
+.admin .od__envio[hidden] { display: none; }
+.admin .od__envio .field { gap: .3rem; }
+.admin .od__envio textarea { min-height: 3.5rem; }
+.admin .od__envio-l { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.admin .od__envio-l input { flex: 1 1 10rem; min-width: 0; max-width: 14rem; min-height: var(--pn-h); height: var(--pn-h); }
+.admin .od__envio--pe { margin: 0; padding: 0; border: 0; background: none; flex: 1 1 100%; }
+.admin .od__envio--pe .field label { font-size: .8125rem; }
+.admin .od__track { margin: 0 0 0 .5rem; min-height: 0; padding: 0; }
+.admin .od dd .link--quiet { min-height: 32px; }
+
+/* ficha do cliente */
+.admin .pjan .cf__top { margin: .4rem 0 .25rem; gap: .35rem .75rem; }
+.admin .pjan .cf__hint { margin: 0 0 .25rem; font-size: .8125rem; }
+.admin .pjan .cf__sec { padding: .6rem 0; }
+.admin .pjan .cf__sec:last-child { padding-bottom: .75rem; }
+.admin .pjan .cf__h { display: flex; align-items: center; gap: .25rem; margin: 0 0 .4rem; font-size: .75rem; letter-spacing: .12em; color: var(--ink-2); }
+.admin .pjan .cf__h .pinfo { width: 28px; height: 28px; margin: -4px 0; }
+@media (pointer: coarse), (max-width: 899px) { .admin .pjan .cf__h .pinfo { width: 44px; height: 44px; margin: -10px 0; } }
+.admin .pjan .cf__dl { font-size: .875rem; }
+.admin .pjan .cf__wa { --h: var(--pn-h); }
+.admin .pjan .cf__h .cf__sum { margin: 0 0 0 .35rem; font-size: .75rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.admin .pjan .cf__peds { gap: 0; border: 1px solid var(--line); border-radius: var(--pn-r); overflow: hidden; }
+.admin .pjan .cped { display: block; padding: 0; border: 0; border-radius: 0; }
+.admin .pjan .cped + .cped { border-top: 1px solid var(--line); }
+.admin .pjan .cped__btn {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .75rem; align-items: center; min-height: 44px;
+  padding: .35rem .6rem; border: 0; background: var(--white); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.admin .pjan .cped__btn:hover { background: var(--paper); }
+.admin .pjan .cped__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.admin .pjan .cped__a { display: flex; gap: .5rem; align-items: baseline; font-size: .875rem; }
+.admin .pjan .cped__n { font-weight: 500; }
+.admin .pjan .cped__d { font-size: .75rem; color: var(--ink-2); }
+.admin .pjan .cped__t { justify-self: end; font-size: .8125rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.admin .pjan .cped__i { display: flex; flex-wrap: nowrap; align-items: center; gap: .4rem; min-width: 0; font-size: .8125rem; color: var(--ink-2); }
+.admin .pjan .cped__i > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.admin .pjan .cped__i .mini { width: 40px; height: 19px; }
+.admin .pjan .cped__b { justify-self: end; display: flex; gap: 4px; }
+.admin .pjan .cped .st, .admin .pjan .cped .est { min-height: 20px; padding: 0 .45rem; font-size: .75rem; }
+.admin .pjan .cf__warn { margin: 0 0 .4rem; padding: .4rem .6rem; font-size: .8125rem; }
+.admin .pjan .cf__ta { min-height: 4.25rem; font-size: .875rem; }
+.admin .pjan .cf__obsb { margin-top: .35rem; }
+.admin .pjan .cf__tags { margin-bottom: .4rem; }
+.admin .pjan .cf__tags:empty { display: none; }
+.admin .pjan .cf__add input { min-height: var(--pn-h); }
+.admin .pjan .cf__msg { margin-top: .3rem; }
+@media (min-width: 900px) { .admin .drawer__panel--client { width: min(100%, 560px); } }
+/* confirmação */
+.admin .confirm { gap: .25rem; padding: 1.25rem; }
+.admin .confirm h2 { font-size: 1.4rem; }
+.admin .confirm__acts { margin-top: 1rem; gap: .5rem; }
+.admin .confirm__acts .btn { --h: 44px; }
