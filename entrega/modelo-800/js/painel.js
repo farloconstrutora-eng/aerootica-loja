@@ -497,7 +497,9 @@
 
   /* ---------- Entregas: quadro por dia da compra (FARLO-88; Alexandre, 18/12/2026: o dia é o da compra, não o prazo) ----------
      Colunas: Problemas (abertos, de qualquer dia) · Hoje · Ontem · um dia por coluna, do mais recente ao mais antigo · Enviados (quando o filtro mostra).
-     Dia sem pedido não vira coluna. Pedido com prazo vencido fica no dia da compra, com o selo vermelho "Venceu". */
+     Dia sem pedido não vira coluna. Pedido com prazo vencido fica no dia da compra, com o selo vermelho "Venceu".
+     FARLO-244: dentro de cada coluna, o que precisa sair primeiro vem em cima (venceu, vence hoje, menor prazo). */
+  function urgencia(o) { return o.sit === "atrasado" ? 0 : venceHoje(o) ? 1 : o.status === "enviado" ? 3 : 2; }
   function colunas(l) {
     var hj = hoje0(), cols = {}, ordem = [];
     function col(k, t, cls, sort) { if (!cols[k]) { cols[k] = { k: k, t: t, cls: cls, sort: sort, l: [] }; ordem.push(k); } return cols[k]; }
@@ -509,7 +511,13 @@
       col(p, t, dif === 0 ? "hoje" : "", String(99999999 - Number(p.replace(/-/g, "")))).l.push(o);
     });
     return ordem.map(function (k) { return cols[k]; }).sort(function (a, b) { return a.sort < b.sort ? -1 : 1; }).map(function (c) {
-      c.l.sort(function (a, b) { return a.criadoEm < b.criadoEm ? 1 : -1; });   /* o mais recente em cima */
+      c.l.sort(function (a, b) {
+        var u = urgencia(a) - urgencia(b);
+        if (u) return u;
+        var pa = a.entrega && a.entrega.prazo || "", pb = b.entrega && b.entrega.prazo || "";
+        if (urgencia(a) < 3 && pa !== pb) return pa < pb ? -1 : 1;
+        return a.criadoEm < b.criadoEm ? 1 : -1;   /* o mais recente em cima */
+      });
       return c;
     });
   }
@@ -530,23 +538,45 @@
         return '<section class="kb-col' + (c.cls ? " kb-col--" + c.cls : "") + '" data-kb-col="' + i + '" aria-labelledby="kc-' + i + '">' +
           '<header class="kb-col__head"><h3 class="kb-col__t" id="kc-' + i + '">' + esc(c.t) +
             (c.t === "Hoje" || c.t === "Ontem" ? ' <span class="kb-col__d">' + ddmm(c.l[0].criadoEm) + "</span>" : "") + "</h3>" +
-            '<span class="kb-col__n">' + plural(c.l.length, "pedido", "pedidos") + "</span></header>" +
+            '<span class="kb-col__n" aria-label="' + plural(c.l.length, "pedido", "pedidos") + '">' + c.l.length + "</span></header>" +
           '<ul class="kb-col__list">' + c.l.map(function (o) { return "<li>" + kcard(o, c, b) + "</li>"; }).join("") + "</ul></section>";
       }).join("") + "</div></div>";
   }
+  /* o próximo passo do pedido, num botão do cartão (FARLO-244). Correio pede o código: abre a janela no campo. */
+  function passo(o) {
+    if (probAberto(o)) return { t: "Resolver", a: 'data-acao="resolver"' };
+    if (o.status === "pago") return { t: "Separar", a: 'data-rapido="separado"' };
+    if (o.status === "separado") return local(o) ? { t: "Enviar", a: 'data-rapido="enviado"' } : { t: "Enviar", a: 'data-acao="enviar"' };
+    return null;
+  }
+  function podeCancelar(o) { return ["aguardando_pagamento", "pago", "separado"].indexOf(o.status) >= 0; }
+  function waLink(o) {
+    return "https://wa.me/" + waNumero(o.cliente.telefone) + "?text=" + encodeURIComponent("Olá, " + primeiroNome(o.cliente.nome) + "! Aqui é da Aero Ótica, sobre o seu pedido nº " + o.numero + ".");
+  }
+  function menuPedido(o, naJanela) {
+    var nome = primeiroNome(o.cliente.nome);
+    return menu("Mais ações do pedido nº " + o.numero, [
+      naJanela ? null : { html: "Abrir pedido", attrs: 'data-open="' + esc(o.id) + '"' },
+      naJanela ? null : { link: true, html: A.icons.wa + 'WhatsApp<span class="sr-only">: falar com ' + esc(nome) + " (abre em nova aba)</span>", attrs: 'href="' + waLink(o) + '" target="_blank" rel="noopener"' },
+      probAberto(o) ? null : { html: "Marcar problema", attrs: (naJanela ? "data-prob" : 'data-acao="problema" data-id="' + esc(o.id) + '"') },
+      podeCancelar(o) ? { html: "Cancelar pedido", attrs: (naJanela ? "data-cancelar" : 'data-acao="cancelar" data-id="' + esc(o.id) + '"'), perigo: true }
+        : o.status === "enviado" ? { nota: "Pedido enviado não se cancela por aqui." } : null
+    ], naJanela ? "pp--cima" : "");
+  }
   function kcard(o, c, b) {
-    var x = extraBusca(o, b);
+    var x = extraBusca(o, b), p = passo(o);
     var venc = o.sit === "atrasado" ? '<span class="kcard__venc">Venceu ' + ddmm(o.entrega.prazo) + "</span>"
-      : '<span class="kcard__d">Prazo ' + ddmm(o.entrega.prazo) + "</span>";
-    return '<button class="kcard' + (o.sit === "atrasado" ? " kcard--late" : venceHoje(o) ? " kcard--hoje" : "") + '" type="button" data-open="' + esc(o.id) + '">' +
-      '<span class="kcard__top"><span class="kcard__num">nº ' + hl(o.numero, b) + "</span>" + venc + "</span>" +
-      (probAberto(o) ? "<span>" + probTag(o) + "</span>" : "") +
-      '<span class="kcard__name">' + hl(o.cliente.nome, b) + "</span>" +
-      '<span class="kcard__row">' + minis(o) + '<span class="kcard__items" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></span>" +
-      (x ? '<span class="kcard__hit">' + x + "</span>" : "") +
-      '<span class="kcard__foot"><span class="kcard__total">' + totalTxt(o) + "</span>" + chip(o.status) + "</span>" +
-      '<span class="kcard__ent">' + (local(o) ? ICO_LOCAL + "Entrega local" : ICO_CORREIO + "Correios") + "</span>" +
-    "</button>";
+      : ENTREGA.indexOf(o.status) >= 0 && o.status !== "enviado" ? '<span class="kcard__d' + (venceHoje(o) ? " kcard__d--hoje" : "") + '">' + (venceHoje(o) ? "Vence hoje" : "Até " + ddmm(o.entrega.prazo)) + "</span>" : "";
+    return '<article class="pk' + (o.sit === "atrasado" ? " pk--late" : venceHoje(o) ? " pk--hoje" : "") + '">' +
+      '<p class="pk__top"><span class="pk__num">nº ' + hl(o.numero, b) + "</span>" + venc + "</p>" +
+      '<h4 class="pk__nome"><button class="pk__open" type="button" data-open="' + esc(o.id) + '">' + hl(o.cliente.nome, b) + '<span class="sr-only">, pedido nº ' + esc(o.numero) + "</span></button></h4>" +
+      (probAberto(o) ? '<p class="pk__prob">' + probTag(o) + "</p>" : "") +
+      '<p class="pk__itens">' + minis(o, 2) + '<span class="pk__itxt" title="' + esc(itensTxt(o)) + '">' + hl(itensTxt(o), b) + "</span></p>" +
+      (x ? '<p class="pk__hit">' + x + "</p>" : "") +
+      '<div class="pk__pe">' + chip(o.status) + '<span class="pk__ent">' + (local(o) ? "Local" : "Correios") + "</span>" +
+        '<span class="pk__acts">' + (p ? '<button class="btn btn--sm pk__passo" type="button" data-id="' + esc(o.id) + '" ' + p.a + ">" + p.t + '<span class="sr-only"> o pedido nº ' + esc(o.numero) + "</span></button>" : "") +
+        menuPedido(o) + "</span></div>" +
+    "</article>";
   }
   var ICO_LOCAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
   var ICO_CORREIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>';
@@ -580,9 +610,35 @@
     if (vista === "lista") { c.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" }); return; }
     kb.scrollTo({ left: kb.scrollLeft + c.getBoundingClientRect().left - kb.getBoundingClientRect().left, behavior: suave ? "smooth" : "auto" });
   }
-  /* ---------- Histórico: lista, uma linha por pedido (FARLO-88) ----------
-     Ordena pelo cabeçalho (data, cliente, total, status), mais recente primeiro. Mostra 50 e "Carregar mais".
-     No celular cada linha vira um card de 2 linhas. */
+  /* Separar / Enviar (entrega local) direto do cartão: a mesma chamada da janela do pedido */
+  function rapido(id, st, btn) {
+    var o = P.lista.filter(function (x) { return x.id === id; })[0]; if (!o) return;
+    var txt = btn.innerHTML;
+    btn.disabled = true; btn.textContent = "Salvando…";
+    chamar(API.admin.atualizarPedido(id, { status: st })).then(function (n) {
+      n.sit = sit(n); trocarPedido(n);
+      $("[data-tab-msg]").textContent = "Pedido nº " + n.numero + (st === "separado" ? " separado." : " enviado.");
+      renderPedidos();
+      var f = $('[data-orders] [data-open="' + id + '"]'); if (f) f.focus();
+    }, function (e) {
+      if (fechado) return;
+      btn.disabled = false; btn.innerHTML = txt;
+      if (e && e.status === 409) { carregarPedidos(); $("[data-tab-msg]").textContent = "O pedido nº " + o.numero + " mudou enquanto você via. Confira e tente de novo."; return; }
+      $("[data-tab-msg]").textContent = "O pedido nº " + o.numero + " não foi atualizado. " + msg(e);
+    });
+  }
+  /* ação do cartão que precisa da janela: abre o pedido e já vai para o lugar certo */
+  function abrirCom(id, acao) {
+    abrirPedido(id).then(function () {
+      if (!aberto || aberto.id !== id) return;
+      if (acao === "enviar") { var r = $("#rastreio-cod"); if (r) r.focus(); }
+      if (acao === "resolver" || acao === "problema") abrirProblema();
+      if (acao === "cancelar" && podeCancelar(aberto)) cancelarPedido();
+    });
+  }
+  /* ---------- Histórico: lista densa, uma linha por pedido (FARLO-88, compacta na FARLO-244) ----------
+     Ordena pelo cabeçalho (data, cliente, total, status), mais recente primeiro. Mostra 50 e "Ver mais".
+     No celular cada linha vira duas. */
   function ordenar(l, f) {
     var k = f.ord, d = f.dir;
     return l.slice().sort(function (a, b) {
@@ -723,6 +779,15 @@
         '<span class="err" id="prob-txt-e">Conte o que foi feito.</span></div>' +
       '<div class="od__envio-b"><button class="btn btn--sm" type="button" data-prob-ok>' + (res ? "Resolver problema" : "Marcar problema") + "</button>" +
       '<button class="btn btn--sm btn--light" type="button" data-envio-cancel>Voltar</button></div></div>';
+  }
+  /* "Marcar problema" (⋯) e "Resolver problema": o formulário abre no topo da janela */
+  function abrirProblema() {
+    var box = $("[data-od-form]"); if (!box || !aberto) return;
+    box.innerHTML = formProblema(aberto);
+    var cp = $("#prob-motivo, #prob-txt");
+    cp.addEventListener("input", function () { A.mark(cp, false); });
+    $("[data-order-body]").scrollTop = 0;
+    cp.focus();
   }
   function salvarProblema(btn) {
     var res = probAberto(aberto), campo = $(res ? "#prob-txt" : "#prob-motivo"), txt = $("#prob-txt").value.trim();
@@ -1111,6 +1176,8 @@
         var nx = $$(".hrow")[antes]; if (nx) nx.focus(); return;
       }
       if (t.closest("[data-clear-filters]")) { F[aba] = filtroInicial(aba); renderPedidos(); return; }
+      if ((b = t.closest("[data-rapido]"))) { rapido(b.getAttribute("data-id"), b.getAttribute("data-rapido"), b); return; }
+      if ((b = t.closest("[data-acao]"))) { abrirCom(b.getAttribute("data-id"), b.getAttribute("data-acao")); return; }
       if ((b = t.closest("[data-open]"))) { abrirPedido(b.getAttribute("data-open")); return; }
       if ((b = t.closest("[data-order-retry]"))) { abrirPedido(b.getAttribute("data-order-retry")); return; }
       if ((b = t.closest("[data-avancar]"))) { var st = b.getAttribute("data-avancar"); atualizar({ status: st }, b, st === "enviado" ? "Pedido atualizado." : null); return; }
