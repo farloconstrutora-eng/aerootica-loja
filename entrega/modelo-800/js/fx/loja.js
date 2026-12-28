@@ -13,7 +13,8 @@
    F. cartão troca de ângulo no hover ....... angulo()        gancho: [data-grid] e [data-more]
    G. lupa de zoom na foto do produto ....... lupa()          gancho: [data-pdp] .pdp__main img
    H. galeria arrastável (toque e mouse) .... arrastar()      gancho: [data-pdp] .pdp__main
-   I. 360° como opção da galeria ............ giroPeca()      dados: produto.giro (lista de quadros) ou DESTAQUE_PROVISORIO */
+   I. 360° como opção da galeria ............ giroPeca()      dados: produto.giro (lista de quadros) ou DESTAQUE_PROVISORIO
+   J. lente e arrastar na foto ampliada ..... lenteAmpliada() gancho: #photo-modal .modal__img > img e [data-zoom-step] */
 (function () {
   "use strict";
 
@@ -264,42 +265,107 @@
     fn(box);
   }
 
+  /* Lente circular (usada na foto do produto e na foto ampliada).
+     cont: onde o círculo fica (elemento posicionado); fotoAtual(): a <img> sob a lente, ou null para desligar.
+     A lente só aparece quando a cópia ampliada já carregou a foto de agora: nunca mostra a foto anterior. */
+  function criarLente(cont, fotoAtual, D, ZOOM) {
+    var l = document.createElement("div");
+    l.className = "fx-lupa"; l.setAttribute("aria-hidden", "true");
+    l.style.width = l.style.height = D + "px";
+    l.innerHTML = "<img alt=\"\">";
+    var li = l.firstChild, src = "", pronta = false, raf = 0, ex = 0, ey = 0, ativa = false;
+    li.addEventListener("load", function () { if (li.src === src) { pronta = true; if (ativa) pedir(); } });
+    function apagar() { l.classList.remove("is-on"); }
+    function pintar() {
+      raf = 0;
+      var img = ativa && fotoAtual();
+      if (!img) return apagar();
+      var r = img.getBoundingClientRect(), mx = ex - r.left, my = ey - r.top;
+      if (!r.width || mx < 0 || my < 0 || mx > r.width || my > r.height) return apagar();
+      var s = img.currentSrc || img.src;
+      if (s !== src) { src = s; pronta = false; apagar(); li.src = s; pronta = li.complete && li.naturalWidth > 0 && li.src === s; }
+      if (!pronta) return;
+      li.style.width = r.width * ZOOM + "px"; li.style.height = r.height * ZOOM + "px";
+      var cr = cont.getBoundingClientRect();
+      l.style.transform = "translate3d(" + (ex - cr.left + cont.scrollLeft - D / 2) + "px," + (ey - cr.top + cont.scrollTop - D / 2) + "px,0)";
+      li.style.transform = "translate3d(" + (D / 2 - mx * ZOOM) + "px," + (D / 2 - my * ZOOM) + "px,0)";
+      l.classList.add("is-on");
+    }
+    function pedir() { if (!raf) raf = requestAnimationFrame(pintar); }
+    cont.appendChild(l);
+    return {
+      el: l,
+      mover: function (e) { ex = e.clientX; ey = e.clientY; ativa = true; pedir(); },
+      /* some na hora (troca de foto, saída do mouse, botão, janela fechada) e só volta com o próximo movimento */
+      some: function () { ativa = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } apagar(); }
+    };
+  }
+
   /* G. lupa: círculo que amplia a foto sob o mouse. Só com mouse e com foto de verdade.
-     Não cobre os botões (fica por baixo deles); o botão "Ampliar foto" continua para teclado e toque. */
+     Não cobre os botões (fica por baixo deles). O clique na foto abre a foto ampliada (a página cuida disso). */
   function lupa() {
     if (!temMouse()) return;
-    var ZOOM = 1.7, D = 170;
     aoDesenharPdp(function (box) {
       var main = $(".pdp__main", box);
       if (!main || main.__fxLupa) return;
       main.__fxLupa = true;
-      var l = document.createElement("div");
-      l.className = "fx-lupa"; l.setAttribute("aria-hidden", "true");
-      l.innerHTML = "<img alt=\"\">";
-      var li = l.firstChild, src = "", raf = 0, ex = 0, ey = 0;
-      function pintar() {
-        raf = 0;
-        var img = main.querySelector(":scope > img");
-        /* no modo 360° a lupa não liga: ela é só das fotos */
-        if (!img || main.classList.contains("fx-modo-360")) { l.classList.remove("is-on"); return; }
-        var r = img.getBoundingClientRect(), mx = ex - r.left, my = ey - r.top;
-        if (mx < 0 || my < 0 || mx > r.width || my > r.height) { l.classList.remove("is-on"); return; }
-        if (img.currentSrc !== src) { src = img.currentSrc || img.src; li.src = src; }
-        li.style.width = r.width * ZOOM + "px"; li.style.height = r.height * ZOOM + "px";
-        var mr = main.getBoundingClientRect();
-        l.style.transform = "translate3d(" + (ex - mr.left - D / 2) + "px," + (ey - mr.top - D / 2) + "px,0)";
-        li.style.transform = "translate3d(" + (D / 2 - mx * ZOOM) + "px," + (D / 2 - my * ZOOM) + "px,0)";
-        l.classList.add("is-on");
-      }
-      main.appendChild(l);
+      /* no modo 360° a lupa não liga: ela é só das fotos */
+      var lt = criarLente(main, function () { return main.classList.contains("fx-modo-360") ? null : main.querySelector(":scope > img"); }, 170, 1.7);
       main.addEventListener("pointermove", function (e) {
-        if (e.pointerType !== "mouse" || main.classList.contains("fx-arrastando")) return;
-        if (e.target.closest("button")) { l.classList.remove("is-on"); return; }
-        ex = e.clientX; ey = e.clientY;
-        if (!raf) raf = requestAnimationFrame(pintar);
+        if (e.pointerType !== "mouse") return;
+        if (main.classList.contains("fx-arrastando") || e.target.closest("button")) { lt.some(); return; }
+        lt.mover(e);
       });
-      main.addEventListener("pointerleave", function () { l.classList.remove("is-on"); });
+      main.addEventListener("pointerleave", lt.some);
+      /* foto trocada (setas, miniaturas, cor): a lente some até o mouse mexer de novo */
+      new MutationObserver(lt.some).observe(main, { childList: true });
     });
+  }
+
+  /* J. foto ampliada (#photo-modal): a mesma lente com o mouse e, no toque, arrastar para o lado troca a foto.
+     Contrato com a estrutura: a foto é sempre #photo-modal .modal__img > img, trocada dentro do mesmo .modal__img;
+     as setas são [data-zoom-step="-1"] e [data-zoom-step="1"] dentro de #photo-modal. */
+  function lenteAmpliada() {
+    var m = document.getElementById("photo-modal");
+    var box = m && $(".modal__img", m), painel = box && box.closest(".modal__panel");
+    if (!box || !painel) return;
+    function fotoModal() { return m.hidden ? null : box.querySelector(":scope > img"); }
+    if (temMouse()) {
+      var lt = criarLente(painel, fotoModal, 220, 1.8);
+      lt.el.classList.add("fx-lupa--ampliada");
+      painel.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse") return;
+        if (!box.contains(e.target) || e.target.closest("button, a")) { lt.some(); return; }
+        lt.mover(e);
+      });
+      painel.addEventListener("pointerleave", lt.some);
+      painel.addEventListener("scroll", lt.some, { passive: true });
+      new MutationObserver(lt.some).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcset"] });
+      new MutationObserver(function () { if (m.hidden) lt.some(); }).observe(m, { attributes: true, attributeFilter: ["hidden"] });
+    }
+    /* toque: um dedo, gesto rápido e mais de lado que de cima a baixo. Dois dedos (pinça) nunca trocam a foto,
+       e com a tela ampliada pela pinça o arrasto continua passeando pela foto. Eventos passivos: a pinça segue do navegador. */
+    var x0 = 0, y0 = 0, t0 = 0, um = false;
+    box.addEventListener("touchstart", function (e) {
+      um = e.touches.length === 1;
+      if (um) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }
+    }, { passive: true });
+    box.addEventListener("touchmove", function (e) { if (e.touches.length > 1) um = false; }, { passive: true });
+    box.addEventListener("touchcancel", function () { um = false; }, { passive: true });
+    box.addEventListener("touchend", function (e) {
+      if (!um || e.touches.length) return;
+      um = false;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Date.now() - t0 > 900 || Math.abs(dx) < Math.max(40, box.clientWidth * 0.15) || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+      var dir = dx < 0 ? 1 : -1, bt = m.querySelector('[data-zoom-step="' + dir + '"]');
+      if (!bt || bt.disabled || bt.hidden) return;
+      bt.click();
+      var nova = box.querySelector(":scope > img");
+      if (nova && nova.animate && !calmo()) nova.animate([
+        { transform: "translate3d(" + (dir * 30) + "%,0,0)", opacity: 0.3 }, { transform: "none", opacity: 1 }
+      ], { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" });
+    }, { passive: true });
   }
 
   /* H. galeria arrastável: arrastar a foto para o lado troca para a próxima/anterior (usa as setas da própria página) */
@@ -312,8 +378,10 @@
       var x0 = 0, y0 = 0, dx = 0, ativo = false, decidido = false, id = null;
       function foto() { return main.querySelector(":scope > img, :scope > .ph-img"); }
       main.addEventListener("pointerdown", function (e) {
+        /* cada toque ou clique começa do zero: o que sobrou de um arrasto ou de uma rolagem não engole o próximo clique */
+        decidido = false; ativo = false;
         if (e.button || e.target.closest("button") || main.classList.contains("fx-modo-360")) return;
-        x0 = e.clientX; y0 = e.clientY; dx = 0; ativo = true; decidido = false; id = e.pointerId;
+        x0 = e.clientX; y0 = e.clientY; dx = 0; ativo = true; id = e.pointerId;
       });
       main.addEventListener("pointermove", function (e) {
         if (!ativo || e.pointerId !== id) return;
@@ -349,7 +417,8 @@
       }
       main.addEventListener("pointerup", soltar);
       main.addEventListener("pointercancel", soltar);
-      /* um arrasto não pode virar clique na foto */
+      /* um arrasto (mesmo curto, que volta) não pode virar clique na foto, senão abriria a foto ampliada.
+         Clique parado passa direto para [data-pdp]. */
       main.addEventListener("click", function (e) { if (decidido && !e.target.closest("button")) { e.preventDefault(); e.stopPropagation(); decidido = false; } }, true);
     });
   }
@@ -416,6 +485,8 @@
       camada.innerHTML = '<div class="fx-360__palco" tabindex="0" role="slider" aria-label="Girar a peça" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="0 graus"></div>' +
         '<p class="fx-360__dica" aria-hidden="true">Arraste para girar</p>';
       main.appendChild(camada);
+      /* girar a peça não é clique na foto: não chega a [data-pdp] (que abriria a foto ampliada) */
+      camada.addEventListener("click", function (e) { e.stopPropagation(); });
       var palco = camada.firstChild;
       g = window.FXGiro.criar(palco, { frames: quadros, rotulo: "Giro 360° da peça" });
       var f = 0, x0 = 0, fi = 0, puxando = false;
@@ -486,6 +557,7 @@
     angulo();
     lupa();
     arrastar();
+    lenteAmpliada();
     giroPeca();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
