@@ -105,10 +105,17 @@ html.lenis-smooth { scroll-behavior: auto !important; }
 .fx-lupa img { position: absolute; top: 0; left: 0; max-width: none; object-fit: cover; will-change: transform; }
 .fx-lupa.is-on { opacity: 1; }
 .pdp__main > button, .pdp__main > .pdp__count { z-index: 2; }
-.fx-arrastavel { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+/* o clique na foto abre a foto ampliada; arrastando, a mãozinha fechada */
+.pdp__main > img { cursor: zoom-in; }
+.fx-arrastavel { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .fx-arrastavel > img { -webkit-user-drag: none; }
-.fx-arrastando { cursor: grabbing; }
+.fx-arrastando, .fx-arrastando > img { cursor: grabbing; }
 .fx-arrastando .fx-lupa { opacity: 0; }
+/* foto ampliada: a lente fica sob o fechar e as setas */
+#photo-modal .fx-lupa--ampliada { z-index: 1; }
+#photo-modal [data-zoom-step] { z-index: 2; }
+#photo-modal .modal__img > img { -webkit-user-drag: none; }
+@media (prefers-reduced-motion: reduce) { .fx-lupa { transition: none; } }
 
 /* 360° como opção da galeria (FARLO-104): miniatura "360°" e o giro no lugar da foto principal, do mesmo tamanho */
 .fx-thumb-360 {
@@ -127,7 +134,7 @@ html.lenis-smooth { scroll-behavior: auto !important; }
   position: absolute; left: 50%; bottom: .75rem; transform: translateX(-50%); margin: 0; z-index: 2; pointer-events: none;
   padding: .2rem .6rem; border-radius: 99px; background: rgba(17,17,18,.72); color: #fff; font-size: .75rem; white-space: nowrap;
 }
-.fx-modo-360 > .pdp__arrow, .fx-modo-360 > .pdp__count, .fx-modo-360 > .pdp__zoom, .fx-modo-360 > .fx-lupa { visibility: hidden; }
+.fx-modo-360 > .pdp__arrow, .fx-modo-360 > .pdp__count, .fx-modo-360 > .fx-lupa { visibility: hidden; }
 /* celular: miniaturas menores, para o preço chegar logo depois da foto */
 @media (max-width: 899px) {
   .fx-gal-360 .pdp__thumbs { gap: .5rem; }
