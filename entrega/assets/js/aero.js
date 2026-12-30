@@ -189,11 +189,19 @@
   function meta(p) { return (p.marca ? A.esc(p.marca) : A.linha(p)) || "&nbsp;"; }
   A.precoAtual = function (p) { var o = A.promo(p); return o ? o.por : p.preco; };
   /* Bloco de preço. onde: "card" (vitrine), "pdp" (página do produto) ou "cart" (carrinho e resumo).
-     A loja não mostra desconto (pedido da cliente, 30/12): sai só o preço que vale hoje, discreto. A promoção do painel
-     continua valendo no valor cobrado, sem preço riscado nem selo de "% OFF". */
+     Com promoção: preço normal riscado em cima, preço promocional grande com centavos sobrescritos e o selo "36% OFF". */
   A.preco = function (p, onde, extra) {
-    var cls = onde === "pdp" ? "pdp__price" : onde === "cart" ? "small muted" : "card__price";
-    return '<p class="' + cls + '">' + brl(A.precoAtual(p)) + (extra || "") + "</p>";
+    var o = A.promo(p), cls = onde === "pdp" ? "pdp__price" : onde === "cart" ? "small muted" : "card__price";
+    if (!o) return '<p class="' + cls + '">' + brl(p.preco) + (extra || "") + "</p>";
+    var r = brl(o.por).split(","), sr = "De " + brl(o.de) + " por " + brl(o.por) + ", " + o.off + "% de desconto";
+    if (onde === "cart") {
+      return '<p class="price price--cart"><span class="sr-only">' + sr + '</span><span aria-hidden="true"><s class="price__old">' + brl(o.de) +
+        '</s> <span class="price__now">' + brl(o.por) + '</span> <span class="price__off">' + o.off + "% OFF</span></span></p>";
+    }
+    return '<div class="price price--' + onde + '"><p class="sr-only">' + sr + "</p>" +
+      '<s class="price__old" aria-hidden="true">' + brl(o.de) + "</s>" +
+      '<p class="price__row" aria-hidden="true"><span class="price__now">' + r[0] + '<sup class="price__c">' + r[1] + "</sup></span>" +
+      '<span class="price__off">' + o.off + "% OFF</span></p>" + (extra ? '<p class="price__extra">' + extra + "</p>" : "") + "</div>";
   };
   /* Botão "Adicionar ao carrinho" (vitrine e página do produto). Texto num span e a ponta da seta em SVG (aria-hidden):
      a linha embaixo do texto, a seta e a troca para "Item adicionado" ficam no css/fx.css e no m800.js (FARLO-89). */
@@ -223,6 +231,7 @@
     return '<li class="card' + (pose ? " card--pose card--pose-" + pose : "") + (fora ? " card--out" : "") + (varias ? " card--cores" : "") + (fotos.length > 1 ? " card--fotos" : "") + '"' +
         (href ? ' data-card="' + A.esc(p.id) + '"' + (cor ? ' data-card-cor-atual="' + A.esc(cor.id) + '"' : "") : "") + ">" +
       '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(pf, fi, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(pf, fi, "320px")) +
+        (A.promo(p) ? '<span class="promo-tag">Promoção</span>' : "") +
         (fora ? '<span class="stock-tag">Esgotado</span>' : "") +
         /* PROVISÓRIO (a confirmar com a Nami): versão curta do aviso da página do produto */
         (varias ? '<span class="card__outra" data-card-outra' + (A.foto(cor, 0) || !fotos.length ? " hidden" : "") + ">Foto de outra cor</span>" : "") +
