@@ -191,6 +191,7 @@ export function criarServicoPedidos(db, pagador, cfg) {
           cep: digitos(e.cep), rua: String(e.rua).trim(), numero: String(e.numero).trim(), complemento: String(e.complemento || "").trim(),
           bairro: String(e.bairro).trim(), cidade: String(e.cidade).trim(), uf: String(e.uf).trim().toUpperCase(),
           tipo: fr.tipo, prazo: diasUteisAPartirDeHoje(fr.prazoDias), rastreio: null,
+          servico: fr.servico || null, // PAC ou SEDEX: o serviço que foi cotado (e cobrado); a loja posta por ele
         },
         itens, subtotal, frete: fr.valor, total: subtotal + (fr.valor || 0),
         pagamento: { metodo: null, parcelas: 1, status: "pendente", pagoEm: null },

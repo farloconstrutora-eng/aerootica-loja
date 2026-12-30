@@ -1118,7 +1118,7 @@
       box.innerHTML = "<strong>Frete a combinar.</strong> Você paga as peças agora e a gente combina o envio com você pelo WhatsApp.<br>Previsão: " + r.prazoDias + " dias úteis depois do envio.";
     } else {
       box.className = "ship-box";
-      box.innerHTML = "<strong>Frete: " + money(r.valor) + ".</strong> Envio pelo correio.<br>Previsão: " + r.prazoDias + " dias úteis depois do envio.";
+      box.innerHTML = "<strong>Frete: " + money(r.valor) + ".</strong> Envio pelos Correios" + (r.servico ? " (" + A.esc(r.servico) + ")" : "") + ".<br>Previsão: " + r.prazoDias + " dias úteis depois do envio.";
     }
   }
   /* ViaCEP por JSONP: funciona também por file:// (só preenche a tela; o frete vem do AeroAPI) */

@@ -2364,3 +2364,4 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 @media (hover: hover) { .map--img:hover > img { transform: scale(1.03); } }
 @media (min-width: 900px) { .map--img { height: auto; min-height: 420px; } }
 .ship-box__aviso { display: inline-block; margin-top: .35rem; font-weight: 500; } /* aviso de prazo (ex.: Senador Canedo) */
+.od-servico { display: inline-block; margin-top: .35rem; padding: .2rem .55rem; border-radius: 99px; background: var(--paper); font-size: .85rem; } /* painel: serviço dos Correios do pedido */

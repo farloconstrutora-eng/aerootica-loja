@@ -648,7 +648,9 @@
         row("Comprador", esc(o.cliente.nome)) +
         row("Telefone", esc(telTxt(o.cliente.telefone))) +
         (o.cliente.email ? row("E-mail", esc(o.cliente.email)) : "") +
-        row("Entrega", esc(endereco(o)) + "<br><span class=\"muted\">" + (local(o) ? "Entrega local, feita pela loja" : "Correio") + "</span>") +
+        row("Entrega", esc(endereco(o)) + "<br><span class=\"muted\">" + (local(o) ? "Entrega local, feita pela loja" : "Correio") + "</span>" +
+          /* serviço cotado na compra: a loja posta por ele (o frete cobrado é o desse serviço) */
+          (!local(o) && o.entrega.servico ? '<br><span class="od-servico">Enviar por <strong>' + esc(o.entrega.servico) + "</strong></span>" : "")) +
         row("Itens", '<ul class="od-itens">' + o.itens.map(function (i) {
           return '<li class="od-item">' + mini(i, true) + '<span class="od-item__t">' + i.quantidade + "x " + esc(i.nome) +
             (i.corNome ? '<span class="item-cor">Cor: ' + esc(i.corNome) + "</span>" : "") +

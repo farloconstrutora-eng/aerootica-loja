@@ -357,3 +357,24 @@ test("problema no pedido (FARLO-233): abre, resolve, fica no histórico e o clie
   minhas.json.itens.forEach(semRastro);
   semRastro((await req("GET", `/api/conta/pedidos/${o.id}`, { cookie: c })).json);
 });
+
+test("pedido pelo correio guarda o serviço cotado (PAC ou SEDEX) para a loja postar por ele", async () => {
+  // outro IP: o cadastro tem limite de 10 por IP e os testes acima já usaram
+  const cad = await app.inject({ method: "POST", url: "/api/auth/cadastro", remoteAddress: "10.0.0.77", payload: { nome: "Cliente Correio", email: "correio@teste.local", senha: "senha-cliente-1", telefone: "62999990000", nascimento: "1990-01-01", aceiteLgpd: true } });
+  assert.equal(cad.statusCode, 201, cad.body);
+  const c = cookieDe(cad);
+  const orig = globalThis.fetch, env = { t: process.env.MELHOR_ENVIO_TOKEN, o: process.env.CEP_ORIGEM };
+  process.env.MELHOR_ENVIO_TOKEN = "tk"; process.env.CEP_ORIGEM = "74843640";
+  globalThis.fetch = async () => ({ ok: true, json: async () => [{ id: 1, name: "PAC", custom_price: "30.00", custom_delivery_time: 8 }, { id: 2, name: "SEDEX", custom_price: "25.50", custom_delivery_time: 3 }] });
+  try {
+    const r = await req("POST", "/api/pedidos", { cookie: c, corpo: { itens: [{ produtoId: "a011", quantidade: 1 }], entrega: { ...ENT, cep: "01310100", cidade: "São Paulo", uf: "SP" } } });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+    assert.equal(r.json.frete, 2550);
+    assert.equal(r.json.entrega.tipo, "correio");
+    assert.equal(r.json.entrega.servico, "SEDEX");
+  } finally {
+    globalThis.fetch = orig;
+    if (env.t === undefined) delete process.env.MELHOR_ENVIO_TOKEN; else process.env.MELHOR_ENVIO_TOKEN = env.t;
+    if (env.o === undefined) delete process.env.CEP_ORIGEM; else process.env.CEP_ORIGEM = env.o;
+  }
+});
