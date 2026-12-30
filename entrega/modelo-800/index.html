@@ -43,7 +43,7 @@
   <link rel="preload" href="../assets/fonts/cormorant-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/cormorant-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../assets/css/aero.css?v=6">
+  <link rel="stylesheet" href="../assets/css/aero.css?v=7">
   <link rel="stylesheet" href="css/fx.css">
   <link rel="stylesheet" href="css/topo.css?v=5">
   <!-- Dados estruturados: endereço, telefone, e-mail e horário do site atual (27/11), A CONFIRMAR com a cliente. url/image: domínio final a confirmar. -->
@@ -305,10 +305,15 @@
               </ul>
             </div>
           </div>
-          <!-- Mapa do Google já carregado (lazy: entra quando a seção chega perto da tela) -->
-          <div class="map map--aberto">
-            <iframe width="600" height="420" title="Mapa da Aero Ótica na Galeria One, Vila Rosa, Goiânia" src="https://www.google.com/maps?q=Aero%20%C3%93tica%20Galeria%20One%20Vila%20Rosa%20Goi%C3%A2nia&z=17&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-          </div>
+          <!-- Mapa em imagem (OpenStreetMap, centrado na loja): igual em qualquer navegador. O do Google embutido saía
+               pela metade no Brave com tela de escala 2. Tocar abre a loja no Google Maps. -->
+          <a class="map map--img" href="https://www.google.com/maps/search/?api=1&query=Aero%20%C3%93tica%20Galeria%20One%20Vila%20Rosa%20Goi%C3%A2nia" target="_blank" rel="noopener" aria-label="Abrir a Aero Ótica no Google Maps">
+            <img src="../assets/img/site/mapa-loja-1400.webp" srcset="../assets/img/site/mapa-loja-700.webp 700w, ../assets/img/site/mapa-loja-1400.webp 1400w" sizes="(min-width: 900px) 45vw, 100vw" width="1400" height="1100" loading="lazy" decoding="async" alt="">
+            <span class="map__pino" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s-7-6.6-7-12.2a7 7 0 0 1 14 0C19 15.4 12 22 12 22Z" fill="currentColor"/><circle cx="12" cy="9.8" r="2.6" fill="#fff"/></svg></span>
+            <span class="map__selo" aria-hidden="true"><strong>Aero Ótica</strong>Galeria One, Vila Rosa</span>
+            <span class="btn btn--sm map__abrir" aria-hidden="true">Abrir no Google Maps ↗</span>
+            <small class="map__credito">© OpenStreetMap</small>
+          </a>
         </div>
       </div>
     </section>
