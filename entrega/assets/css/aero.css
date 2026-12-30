@@ -2347,3 +2347,7 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .cta-final__in { display: grid; justify-items: center; text-align: center; gap: 1.1rem; }
 .cta-final .lead { max-width: 34rem; }
 .cta-final__tel { margin: 0; font-size: var(--step--1); color: var(--ink-2); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+/* mapa já carregado: o iframe ocupa o quadro inteiro, no fluxo normal (sem depender do absolute) */
+.map--aberto { display: block; padding: 0; background-image: none; height: 360px; }
+.map--aberto iframe { position: static; display: block; width: 100%; height: 100%; max-width: none; border: 0; }
+@media (min-width: 900px) { .map--aberto { height: auto; min-height: 420px; } .map--aberto iframe { position: absolute; inset: 0; } }
