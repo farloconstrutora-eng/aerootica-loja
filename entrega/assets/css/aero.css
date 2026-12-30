@@ -2307,9 +2307,15 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .pvit__t { display: flex; align-items: center; gap: .35rem; }
 
 /* Filtros ligados, no fim da vitrine (m800.js, pintarAtivos): só uma frase discreta */
-.ativos { margin: clamp(2rem, 4vw, 3rem) 0 0; text-align: center; font-size: var(--step--1); color: var(--ink-2); }
-.pag:not([hidden]) + .ativos { margin-top: var(--sp-4); }
+.ativos { display: grid; justify-items: center; gap: .75rem; margin-top: clamp(2rem, 4vw, 3rem); text-align: center; }
+.pag:not([hidden]) + .ativos { margin-top: var(--sp-5); }
 .ativos[hidden] { display: none; }
+.ativos__t { margin: 0; font-size: var(--step--1); color: var(--ink-2); }
+.ativos__l { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.ativos__chip { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; background: var(--ink); border-color: var(--ink); color: var(--white); }
+.ativos__chip svg { width: 14px; height: 14px; flex: none; }
+.ativos__chip:hover { background: var(--white); color: var(--ink); }
+.ativos__chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* prévia do painel, produto com pose: a vitrine do computador em miniatura (produtos.js, encaixarMini).
    A faixa e três vizinhos cinza são desenhados na largura real da grade e reduzidos para caber. */

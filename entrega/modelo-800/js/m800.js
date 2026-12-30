@@ -517,7 +517,7 @@
     cont.textContent = (V.tipo ? tipoTxt(V.tipo) + ": " : "") + V.total + (V.total === 1 ? " peça" : " peças") + (V.linha ? " " + LINHA_TXT[V.linha] : "");
     pintarPaginas();
   }
-  /* Fim da vitrine: uma frase com os filtros ligados.
+  /* Fim da vitrine: "Filtros ligados" e, embaixo, um botão por filtro com X para tirar.
      Quem rola até o fim sem ver a lateral (ou a faixa de filtros lá em cima, no celular) entende por que há poucas peças.
      Some sem filtro, e quando a vitrine fica vazia (aí o aviso de vazio já explica). */
   function pintarAtivos(esconder) {
@@ -527,12 +527,21 @@
     if (box.hidden) return;
     var txt = function (k) { var b = document.querySelector('[data-f="' + k + '"][data-v="' + String(V[k]).replace(/"/g, "") + '"]'); return b ? b.textContent.trim() : V[k]; };
     var l = [];
-    if (V.busca) l.push("busca \u201c" + V.busca + "\u201d");
-    if (V.tipo) l.push(txt("tipo"));
-    if (V.linha) l.push(txt("linha"));
-    if (V.marca) l.push(txt("marca"));
-    var n = V.total, lista = l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l[0];
-    box.textContent = (l.length > 1 ? "Filtros ligados: " : "Filtro ligado: ") + lista + ". Por isso aparece" + (n === 1 ? " só 1 peça." : "m só " + n + " peças.");
+    if (V.busca) l.push(["busca", "Busca: \u201c" + V.busca + "\u201d"]);
+    if (V.tipo) l.push(["tipo", txt("tipo")]);
+    if (V.linha) l.push(["linha", txt("linha")]);
+    if (V.marca) l.push(["marca", txt("marca")]);
+    box.querySelector("[data-ativos-t]").textContent = l.length > 1 ? "Filtros ligados" : "Filtro ligado";
+    box.querySelector("[data-ativos-l]").innerHTML = l.map(function (f) {
+      return '<li><button class="chip ativos__chip" type="button" data-ativo-tira="' + f[0] + '" aria-label="Tirar o filtro ' + A.esc(f[1]) + '">' + A.esc(f[1]) +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>';
+    }).join("");
+  }
+  /* tirar um filtro lá do fim: volta ao topo da grade para a pessoa ver as peças que entraram */
+  function tirarFiltro(k) {
+    V[k] = "";
+    if (k === "busca") { var q = document.querySelector("[data-busca]"); if (q) q.value = ""; }
+    buscarVitrine({ rolar: true });
   }
   /* Vitrine sem peças com o filtro. Só o Tipo escolhido e nada dele na loja (ex.: ainda não há óculos de sol):
      frase própria, com WhatsApp e "Ver todas as peças". Com outros filtros juntos, a frase de sempre. */
@@ -1583,6 +1592,8 @@
       var fb = e.target.closest("[data-f]");
       if (fb) { filtrar(fb.getAttribute("data-f"), fb.getAttribute("data-v")); return; }
       if (e.target.closest("[data-clear]")) { limparFiltros(); return; }
+      var at = e.target.closest("[data-ativo-tira]");
+      if (at) { tirarFiltro(at.getAttribute("data-ativo-tira")); return; }
       var c2 = e.target.closest("[data-filter-linha]");
       if (c2) filtrar("linha", c2.getAttribute("data-filter-linha"));
     });
