@@ -740,7 +740,7 @@
           /* A CONFIRMAR com a cliente: como a loja trabalha com receita e lentes */
         "</div>" +
         '<ul class="pdp__perks">' +
-          "<li>Entrega grátis em Goiânia, Aparecida de Goiânia e Senador Canedo. Em Senador Canedo, leva pelo menos 1 dia.</li>" +
+          "<li>Entrega grátis em Goiânia e Aparecida de Goiânia. Para a região do Senador Canedo, a entrega leva 1 dia ou mais.</li>" +
           '<li>Dúvidas sobre trocas? Veja a página de <a href="trocas.html">entregas e trocas</a>.</li>' +
         "</ul>" +
       "</div>";

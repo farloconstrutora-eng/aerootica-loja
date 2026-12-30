@@ -9,8 +9,8 @@ function comFetch(resposta, fn) {
   return fn().finally(() => { globalThis.fetch = orig; });
 }
 
-test("Goiânia e região: grátis, sem chamar a API", async () => {
-  assert.deepEqual(await fretePara("74230010", ENV), { tipo: "local", valor: 0, prazoDias: 2, cidade: "Goiânia", uf: "GO" });
+test("Goiânia: grátis, sem chamar a API", async () => {
+  assert.deepEqual(await fretePara("74230010", ENV), { tipo: "local", valor: 0, prazoDias: 2, cidade: "Goiânia", uf: "GO", aviso: "Para a região do Senador Canedo, a entrega leva 1 dia ou mais." });
 });
 
 test("fora da região sem token: a combinar", async () => {
@@ -32,18 +32,17 @@ test("fora da região: o serviço mais barato, em centavos, com 1 dia de manusei
 test("API fora do ar: a combinar", () =>
   comFetch({ ok: false, status: 500 }, async () => assert.equal((await fretePara("01001000", ENV)).valor, null)));
 
-test("grátis só em Goiânia, Aparecida de Goiânia e Senador Canedo; Canedo avisa do prazo", async () => {
-  assert.equal((await fretePara("74230010", ENV)).aviso, undefined);
+test("grátis só em Goiânia e Aparecida de Goiânia, com o aviso da região do Senador Canedo", async () => {
+  const go = await fretePara("74230010", ENV);
+  assert.deepEqual([go.tipo, go.valor, go.cidade], ["local", 0, "Goiânia"]);
+  assert.match(go.aviso, /Senador Canedo.*1 dia ou mais/);
   const ap = await fretePara("74905010", ENV);
   assert.deepEqual([ap.tipo, ap.valor, ap.cidade], ["local", 0, "Aparecida de Goiânia"]);
-  const sc = await fretePara("75250000", ENV);
-  assert.deepEqual([sc.tipo, sc.valor, sc.cidade], ["local", 0, "Senador Canedo"]);
-  assert.match(sc.aviso, /pelo menos 1 dia/);
 });
 
-test("resto de Goiás (Anápolis, Trindade) não é mais grátis: vai para a cotação", () =>
+test("resto de Goiás (Anápolis, Trindade, cidade de Senador Canedo) não é grátis: vai para a cotação", () =>
   comFetch({ ok: true, json: async () => [{ id: 1, name: "PAC", custom_price: "19.50", custom_delivery_time: 3 }] }, async () => {
-    for (const cep of ["75020000", "75380000", "76800000"]) {
+    for (const cep of ["75020000", "75380000", "75250000", "76800000"]) {
       const f = await fretePara(cep, ENV);
       assert.equal(f.tipo, "correio");
       assert.equal(f.valor, 1950);

@@ -306,15 +306,15 @@
     if (!o) throw falha(404, "nao_encontrado", msg || "Não encontrado.");
     return o;
   }
-  /* entrega grátis: Goiânia, Aparecida de Goiânia e Senador Canedo (igual ao server/util.js) */
-  var ZONAS = [[74000, 74899, "Goiânia"], [74900, 74999, "Aparecida de Goiânia"], [75250, 75264, "Senador Canedo", "Em Senador Canedo, a entrega leva pelo menos 1 dia."]];
+  /* entrega grátis: Goiânia e Aparecida de Goiânia (igual ao server/util.js) */
+  var ZONAS = [[74000, 74899, "Goiânia"], [74900, 74999, "Aparecida de Goiânia"]];
   function zonaLocal(cep) { var n = +digitos(cep).slice(0, 5); return ZONAS.filter(function (z) { return n >= z[0] && n <= z[1]; })[0] || null; }
   function regiaoLocal(cep) { return !!zonaLocal(cep); }
   function fretePara(cep) {
     var d = digitos(cep);
     if (d.length !== 8) throw falha(422, "validacao", "CEP inválido.", { cep: "Informe os 8 números do CEP." });
     var z = zonaLocal(d), r = { tipo: z ? "local" : "correio", valor: z ? 0 : null, prazoDias: z ? 2 : 7, cidade: z ? z[2] : null, uf: z ? "GO" : null };
-    if (z && z[3]) r.aviso = z[3];
+    if (z) r.aviso = "Para a região do Senador Canedo, a entrega leva 1 dia ou mais.";
     return r;
   }
   function validarCadastro(d) {

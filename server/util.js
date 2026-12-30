@@ -73,19 +73,19 @@ export function promocaoValendo(p) {
 }
 export const precoVigente = (p) => (promocaoValendo(p) ? Number(p.preco_promocional ?? p.precoPromocional) : p.preco);
 
-/* Entrega grátis da loja (cliente, 30/12): Goiânia, Aparecida de Goiânia e Senador Canedo (este leva pelo menos 1 dia).
-   Faixas de CEP: Goiânia 74000-001 a 74899-999, Aparecida 74900-001 a 74999-999, Senador Canedo 75250-001 a 75264-999. */
+/* Entrega grátis da loja (cliente, 30/12): só Goiânia e Aparecida de Goiânia.
+   Faixas de CEP: Goiânia 74000-001 a 74899-999, Aparecida 74900-001 a 74999-999.
+   A região do Senador Canedo (dentro de Goiânia) leva 1 dia ou mais: o aviso vai junto de toda entrega local. */
 const ZONAS = [
   { de: 74000, ate: 74899, cidade: "Goiânia" },
   { de: 74900, ate: 74999, cidade: "Aparecida de Goiânia" },
-  { de: 75250, ate: 75264, cidade: "Senador Canedo", aviso: "Em Senador Canedo, a entrega leva pelo menos 1 dia." },
 ];
 export function zonaLocal(cep) {
   const n = Number(digitos(cep).slice(0, 5));
   return ZONAS.find((z) => n >= z.de && n <= z.ate) || null;
 }
 export function regiaoLocal(cep) { return !!zonaLocal(cep); }
-/* Frete. Goiânia, Aparecida de Goiânia e Senador Canedo: grátis. Fora: Correios (PAC ou SEDEX, o mais barato) cotado no Melhor Envio.
+/* Frete. Goiânia e Aparecida de Goiânia: grátis. Fora: Correios (PAC ou SEDEX, o mais barato) cotado no Melhor Envio.
    Sem MELHOR_ENVIO_TOKEN/CEP_ORIGEM, ou se a cotação falhar, volta ao "a combinar" (valor null). */
 const PACOTE = { height: 8, width: 12, length: 18, weight: 0.3 }; // caixa de 1 armação (cm, kg)
 const MANUSEIO_DIAS = 1; // dia útil para separar e postar
@@ -94,7 +94,7 @@ export async function fretePara(cep, env = process.env) {
   const d = digitos(cep);
   if (d.length !== 8) throw validacao({ cep: "Informe os 8 números do CEP." }, "CEP inválido.");
   const z = zonaLocal(d);
-  if (z) return { tipo: "local", valor: 0, prazoDias: 2, cidade: z.cidade, uf: "GO", ...(z.aviso ? { aviso: z.aviso } : {}) };
+  if (z) return { tipo: "local", valor: 0, prazoDias: 2, cidade: z.cidade, uf: "GO", aviso: "Para a região do Senador Canedo, a entrega leva 1 dia ou mais." };
   const combinar = { tipo: "correio", valor: null, prazoDias: 7, cidade: null, uf: null };
   if (!env.MELHOR_ENVIO_TOKEN || !env.CEP_ORIGEM) return combinar;
   try {
