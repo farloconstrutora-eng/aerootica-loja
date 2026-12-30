@@ -2363,3 +2363,4 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .map--img:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (hover: hover) { .map--img:hover > img { transform: scale(1.03); } }
 @media (min-width: 900px) { .map--img { height: auto; min-height: 420px; } }
+.ship-box__aviso { display: inline-block; margin-top: .35rem; font-weight: 500; } /* aviso de prazo (ex.: Senador Canedo) */

@@ -740,7 +740,7 @@
           /* A CONFIRMAR com a cliente: como a loja trabalha com receita e lentes */
         "</div>" +
         '<ul class="pdp__perks">' +
-          "<li>Entrega grátis em Goiânia e região.</li>" +
+          "<li>Entrega grátis em Goiânia, Aparecida de Goiânia e Senador Canedo. Em Senador Canedo, leva pelo menos 1 dia.</li>" +
           '<li>Dúvidas sobre trocas? Veja a página de <a href="trocas.html">entregas e trocas</a>.</li>' +
         "</ul>" +
       "</div>";
@@ -872,7 +872,7 @@
     $("[data-sum-subtotal]").textContent = money(t.sub);
     $("[data-sum-frete]").textContent = t.freteSabido ? freteTxt(t.frete) : co.freteEstado === "calculando" ? "Calculando…" : "Informe o CEP";
     var prRow = $("[data-sum-prazo-row]");
-    /* PROVISÓRIO: prazo da loja (2 dias úteis em Goiânia e região, 7 fora) */
+    /* PROVISÓRIO: prazo da loja (2 dias úteis na entrega local, 7 fora) */
     var pr = t.prazo ? dataBR(t.prazo) : t.prazoDias ? t.prazoDias + " dias úteis" : "";
     prRow.hidden = !pr;
     $("[data-sum-prazo]").textContent = pr;
@@ -1111,7 +1111,8 @@
     /* PROVISÓRIO: prazos da loja; "a combinar" depende da decisão do frete fora da região (contrato §2) */
     if (r.tipo === "local") {
       box.className = "ship-box ship-box--ok";
-      box.innerHTML = "<strong>Frete grátis.</strong> Entregamos em Goiânia e região.<br>Previsão: " + r.prazoDias + " dias úteis.";
+      box.innerHTML = "<strong>Frete grátis.</strong> Entregamos em " + A.esc(r.cidade || "Goiânia") + ".<br>Previsão: " + r.prazoDias + " dias úteis." +
+        (r.aviso ? '<br><span class="ship-box__aviso">' + A.esc(r.aviso) + "</span>" : "");
     } else if (r.valor === null || r.valor === undefined) {
       box.className = "ship-box";
       box.innerHTML = "<strong>Frete a combinar.</strong> Você paga as peças agora e a gente combina o envio com você pelo WhatsApp.<br>Previsão: " + r.prazoDias + " dias úteis depois do envio.";

@@ -73,12 +73,19 @@ export function promocaoValendo(p) {
 }
 export const precoVigente = (p) => (promocaoValendo(p) ? Number(p.preco_promocional ?? p.precoPromocional) : p.preco);
 
-/* "Goiânia e região" = CEP 74000-000 a 76799-999 (GO). PROVISÓRIO: a região real vem da cliente. */
-export function regiaoLocal(cep) {
+/* Entrega grátis da loja (cliente, 30/12): Goiânia, Aparecida de Goiânia e Senador Canedo (este leva pelo menos 1 dia).
+   Faixas de CEP: Goiânia 74000-001 a 74899-999, Aparecida 74900-001 a 74999-999, Senador Canedo 75250-001 a 75264-999. */
+const ZONAS = [
+  { de: 74000, ate: 74899, cidade: "Goiânia" },
+  { de: 74900, ate: 74999, cidade: "Aparecida de Goiânia" },
+  { de: 75250, ate: 75264, cidade: "Senador Canedo", aviso: "Em Senador Canedo, a entrega leva pelo menos 1 dia." },
+];
+export function zonaLocal(cep) {
   const n = Number(digitos(cep).slice(0, 5));
-  return n >= 74000 && n <= 76799;
+  return ZONAS.find((z) => n >= z.de && n <= z.ate) || null;
 }
-/* Frete. Goiânia e região: grátis. Fora: Correios (PAC ou SEDEX, o mais barato) cotado no Melhor Envio.
+export function regiaoLocal(cep) { return !!zonaLocal(cep); }
+/* Frete. Goiânia, Aparecida de Goiânia e Senador Canedo: grátis. Fora: Correios (PAC ou SEDEX, o mais barato) cotado no Melhor Envio.
    Sem MELHOR_ENVIO_TOKEN/CEP_ORIGEM, ou se a cotação falhar, volta ao "a combinar" (valor null). */
 const PACOTE = { height: 8, width: 12, length: 18, weight: 0.3 }; // caixa de 1 armação (cm, kg)
 const MANUSEIO_DIAS = 1; // dia útil para separar e postar
@@ -86,7 +93,8 @@ const MANUSEIO_DIAS = 1; // dia útil para separar e postar
 export async function fretePara(cep, env = process.env) {
   const d = digitos(cep);
   if (d.length !== 8) throw validacao({ cep: "Informe os 8 números do CEP." }, "CEP inválido.");
-  if (regiaoLocal(d)) return { tipo: "local", valor: 0, prazoDias: 2, cidade: "Goiânia", uf: "GO" };
+  const z = zonaLocal(d);
+  if (z) return { tipo: "local", valor: 0, prazoDias: 2, cidade: z.cidade, uf: "GO", ...(z.aviso ? { aviso: z.aviso } : {}) };
   const combinar = { tipo: "correio", valor: null, prazoDias: 7, cidade: null, uf: null };
   if (!env.MELHOR_ENVIO_TOKEN || !env.CEP_ORIGEM) return combinar;
   try {
