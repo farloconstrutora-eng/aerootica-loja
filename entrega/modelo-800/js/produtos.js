@@ -563,6 +563,9 @@
     var box = $("[data-pf-vit-box]"); if (!box) return;
     var l = todasFotos(), pose = E.vit.modo === "pose";
     if (E.vit.k && !fotoVit()) E.vit.k = null; /* a foto escolhida foi removida */
+    /* com pose e nenhuma foto marcada (acabou de escolher, ou a marcada foi removida): marca a 1ª em pé, ou a 1ª,
+       para a prévia já mostrar o cartão de pose. A Dani troca clicando em outra. */
+    if (pose && !E.vit.k && l.length) E.vit.k = (l.filter(function (x) { return A.retrato(x.f); })[0] || l[0]).f.k;
     $$("[data-pf-vit]", box).forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-pf-vit") === E.vit.modo ? "true" : "false"); });
     var g = $("[data-pf-vit-fotos]", box);
     g.hidden = !pose;
@@ -628,7 +631,13 @@
     var vit = E.aba === "vitrine", cor = vit ? A.corCard(p) : A.cor(p, E.corPrevia); /* na página: a cor em edição, ou a padrão */
     E.pv = { p: p, cor: cor, o: { estoque: A.estoqueTotal(p), previa: true, foto: fotoPrevia(cor, A.fotosCard(p, cor)) } };
     if (vit) {
-      st.innerHTML = '<ul class="grid pprev__grid">' + A.card(p, E.pv.o) + "</ul>";
+      /* com pose: a vitrine do computador em miniatura (a faixa larga e uma fileira de vizinhos), para ver o formato de verdade.
+         No celular a vitrine também empilha, então ali fica o cartão sozinho, como o cliente vai ver. */
+      var mini = A.fotoPose(p) && !(mqCel && mqCel.matches);
+      st.innerHTML = mini
+        ? '<div class="pmini" data-pmini><div class="pmini__in"><ul class="grid pmini__grid">' + A.card(p, E.pv.o) + VIZINHOS + "</ul></div></div>"
+        : '<ul class="grid pprev__grid">' + A.card(p, E.pv.o) + "</ul>";
+      if (mini) encaixarMini();
     } else {
       n = A.estoqueCor(p, cor); fora = n === 0;
       st.innerHTML = '<div class="pdp pprev__pdp">' + A.galeria(A.naCor(p, cor), E.pv.o.foto, 'loading="eager"') +
@@ -641,6 +650,20 @@
     /* só a foto responde (setas e miniaturas); o resto da prévia não tem clique nem foco */
     st.inert = false;
     $$(".card__body, .card__actions, .pdp__info", st).forEach(function (x) { x.inert = true; });
+  }
+  /* miniatura da vitrine: desenhada na largura real da grade do computador (MINI_W) e reduzida para caber na prévia */
+  var MINI_W = 880, mqCel = window.matchMedia ? window.matchMedia("(max-width: 559px)") : null, miniObs = null;
+  var VIZINHOS = new Array(4).join('<li class="pmini__viz" aria-hidden="true"><span class="pmini__foto"></span><span class="pmini__l"></span><span class="pmini__l pmini__l--c"></span></li>');
+  function encaixarMini() {
+    var st = $("[data-pprev-stage]"), m = st && $("[data-pmini]", st);
+    if (!m) return;
+    var dentro = m.firstElementChild, s = Math.min(1, m.clientWidth / MINI_W);
+    dentro.style.width = MINI_W + "px";
+    dentro.style.transform = "scale(" + s + ")";
+    m.style.height = Math.ceil(dentro.offsetHeight * s) + "px";
+    /* a foto carrega depois e muda a altura; a prévia muda de largura com a janela */
+    $$("img", dentro).forEach(function (i) { if (!i.complete) i.addEventListener("load", encaixarMini, { once: true }); });
+    if (!miniObs && window.ResizeObserver) { miniObs = new ResizeObserver(function () { encaixarMini(); }); miniObs.observe(st); }
   }
   function abrirPrevia() {
     E.previaAberta = true;

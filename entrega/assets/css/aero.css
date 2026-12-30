@@ -2310,3 +2310,14 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .ativos { margin: clamp(2rem, 4vw, 3rem) 0 0; text-align: center; font-size: var(--step--1); color: var(--ink-2); }
 .pag:not([hidden]) + .ativos { margin-top: var(--sp-4); }
 .ativos[hidden] { display: none; }
+
+/* prévia do painel, produto com pose: a vitrine do computador em miniatura (produtos.js, encaixarMini).
+   A faixa e três vizinhos cinza são desenhados na largura real da grade e reduzidos para caber. */
+.pmini { position: relative; overflow: hidden; }
+.pmini__in { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.pmini__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.pprev__stage .card--pose { background: #faf8f5; }
+.pmini__viz { display: grid; gap: .6rem; padding-bottom: 1rem; background: var(--white); border: 1px solid var(--line); opacity: .55; }
+.pmini__foto { aspect-ratio: 1100 / 512; background: var(--line); }
+.pmini__l { height: .9rem; width: 70%; margin: 0 1rem; border-radius: 99px; background: var(--line); }
+.pmini__l--c { width: 40%; }
