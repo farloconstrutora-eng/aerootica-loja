@@ -590,6 +590,26 @@
     cancelAnimationFrame(E.raf);
     E.raf = requestAnimationFrame(pintarPrevia);
   }
+  /* Foto aberta em cada aba da prévia: E.ver[aba] = { cor, url, i }, ou nada enquanto está na 1ª (que segue a capa).
+     Guardada fora do HTML porque a prévia é redesenhada a cada tecla. Sem "i", devolve a foto a mostrar: a mesma de antes,
+     a mais próxima se ela foi removida, ou a 1ª se a cor mudou. */
+  function fotoPrevia(cor, l, i) {
+    var v = E.ver[E.aba], k = cor ? cor.id : "";
+    if (i === undefined) {
+      i = v && v.cor === k ? l.map(function (f) { return f.url; }).indexOf(v.url) : 0;
+      if (i < 0) i = Math.max(0, Math.min(v.i, l.length - 1));
+    }
+    E.ver[E.aba] = i ? { cor: k, url: l[i].url, i: i } : null;
+    return i;
+  }
+  /* setas, miniaturas e deslize da prévia: troca só a foto, sem redesenhar (o foco fica no botão) */
+  function verNaPrevia(i) {
+    var st = $("[data-pprev-stage]"), v = E.pv, l = A.fotosCard(v.p, v.cor), n = l.length;
+    if (n < 2) return;
+    v.o.foto = fotoPrevia(v.cor, l, (i + n) % n);
+    if (E.aba === "vitrine") A.cardVer($(".card", st), v.p, v.o);
+    else A.galeriaVer(st, A.naCor(v.p, v.cor), v.o.foto);
+  }
   function pintarPrevia() {
     var st = $("[data-pprev-stage]"); if (!st) return;
     var d = ler(), n = d.estoque >= 0 ? d.estoque : 0, fora = n === 0;
@@ -605,18 +625,22 @@
     st.setAttribute("aria-labelledby", "pprev-tab-" + E.aba);
     $("[data-pprev-hid]").hidden = d.ativo;
     $("[data-pprev]").classList.toggle("pprev--hid", !d.ativo);
-    if (E.aba === "vitrine") {
-      st.innerHTML = '<ul class="grid pprev__grid">' + A.card(p, { estoque: A.estoqueTotal(p), previa: true }) + "</ul>";
+    var vit = E.aba === "vitrine", cor = vit ? A.corCard(p) : A.cor(p, E.corPrevia); /* na página: a cor em edição, ou a padrão */
+    E.pv = { p: p, cor: cor, o: { estoque: A.estoqueTotal(p), previa: true, foto: fotoPrevia(cor, A.fotosCard(p, cor)) } };
+    if (vit) {
+      st.innerHTML = '<ul class="grid pprev__grid">' + A.card(p, E.pv.o) + "</ul>";
     } else {
-      var cor = A.cor(p, E.corPrevia); /* a cor em edição, ou a padrão */
       n = A.estoqueCor(p, cor); fora = n === 0;
-      st.innerHTML = '<div class="pdp pprev__pdp">' + A.galeria(A.naCor(p, cor), 0, 'loading="eager"') +
+      st.innerHTML = '<div class="pdp pprev__pdp">' + A.galeria(A.naCor(p, cor), E.pv.o.foto, 'loading="eager"') +
         '<div class="pdp__info">' + A.pdpCabeca(p, fora, "h3") + A.seletorCor(p, cor, { previa: true }) +
           (fora ? '<div class="pdp__buy"><p class="stock-out-msg">Esta peça esgotou. Fale com a gente e avisamos quando voltar.</p><button class="btn btn--block" type="button" disabled aria-disabled="true">Esgotado</button></div>'
             : '<div class="pdp__buy">' + (n <= A.ACABANDO ? '<p class="stock-few">' + (n === 1 ? "Última unidade em estoque." : "Últimas " + n + " unidades em estoque.") + "</p>" : '<p class="stock-ok">' + plural(n, "peça", "peças") + " em estoque</p>") +
               '<button class="btn btn--block" type="button" tabindex="-1">Adicionar ao carrinho</button></div>') +
         "</div></div>";
     }
+    /* só a foto responde (setas e miniaturas); o resto da prévia não tem clique nem foco */
+    st.inert = false;
+    $$(".card__body, .card__actions, .pdp__info", st).forEach(function (x) { x.inert = true; });
   }
   function abrirPrevia() {
     E.previaAberta = true;
@@ -649,7 +673,7 @@
     /* a marca própria também tem marca ("Aero"), que não aparece no formulário: guardada para não se perder ao salvar */
     E.marca = p && p.linha === "propria" ? p.marca || null : null;
     E.promoAte = p ? p.promocaoAte || null : null;
-    E.aba = "vitrine"; E.criado = false;
+    E.aba = "vitrine"; E.ver = {}; E.criado = false;
     /* foto de pose salva -> a chave dela na tela */
     var vu = p && p.vitrine && p.vitrine.modo === "pose" && p.vitrine.foto, vk = null;
     if (vu) E.fotos.concat.apply(E.fotos, E.cores.map(function (c) { return c.fotos; })).some(function (f) { if (f.url === vu) vk = f.k; return !!vk; });
@@ -864,8 +888,14 @@
   function eventosTela() {
     var box = $("[data-ped]");
     box.addEventListener("submit", function (e) { if (e.target.matches("[data-pform]")) { e.preventDefault(); salvar(e.target); } });
+    A.deslizar("[data-pprev-stage] .card--fotos .card__media", function (m, passo) { verNaPrevia(E.pv.o.foto + passo); });
     box.addEventListener("click", function (e) {
       var t = e.target, b;
+      if (t.closest("[data-pprev-stage]")) {
+        if ((b = t.closest("[data-photo]"))) verNaPrevia(+b.getAttribute("data-photo"));
+        else if ((b = t.closest("[data-photo-step], [data-card-foto-passo]"))) verNaPrevia(E.pv.o.foto + +(b.getAttribute("data-photo-step") || b.getAttribute("data-card-foto-passo")));
+        return;
+      }
       if (t.closest("[data-ped-back]") || t.closest("[data-pf-cancel]")) { sair(false); return; }
       if (t.closest("[data-pf-del]")) { apagar(); return; }
       if ((b = t.closest("[data-pf-vit]"))) { E.vit.modo = b.getAttribute("data-pf-vit"); pintarVit('[data-pf-vit="' + E.vit.modo + '"]'); previa(); return; }

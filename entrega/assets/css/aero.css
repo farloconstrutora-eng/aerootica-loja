@@ -417,8 +417,12 @@ button.card__cor { cursor: pointer; }
   box-shadow: 0 30px 80px -20px rgba(0,0,0,.45);
   animation: pop .28s var(--ease);
 }
-.modal__panel--photo { max-width: min(92vw, 880px); padding: 0; background: var(--paper); }
-.modal__panel--photo img { width: 100%; height: auto; max-height: calc(100dvh - 2rem); object-fit: contain; }
+/* foto ampliada: quase a tela toda, na proporção da foto. --ar = o respiro em volta, onde o clique fecha */
+#photo-modal { --ar: 1rem; padding: var(--ar); }
+@media (max-width: 559px) { #photo-modal { --ar: .5rem; } }
+.modal__panel--photo { width: auto; max-width: none; max-height: none; padding: 0; overflow: hidden; background: var(--paper); }
+.modal__img > img { width: min(100vw - 2 * var(--ar), (100dvh - 2 * var(--ar)) * var(--foto)); max-width: none; height: auto; max-height: calc(100dvh - 2 * var(--ar)); object-fit: contain; }
+.modal__panel--photo > .pdp__count { z-index: 1; pointer-events: none; }
 .modal__close { position: absolute; top: .5rem; right: .5rem; z-index: 2; background: rgba(255,255,255,.92); }
 .modal h2 { font-size: var(--step-3); padding-right: 2.5rem; }
 .modal__sub { color: var(--ink-2); margin-top: .5rem; }
@@ -535,7 +539,10 @@ body.is-locked { overflow: hidden; }
 .pdp__main { position: relative; aspect-ratio: 4 / 5; background: var(--paper); overflow: hidden; border-radius: var(--radius); }
 .pdp__main img { width: 100%; height: 100%; object-fit: cover; }
 .pdp__main .tag-demo { position: absolute; left: .75rem; top: .75rem; }
-.pdp__zoom { position: absolute; right: .75rem; top: .75rem; background: rgba(255,255,255,.92); }
+/* a foto grande abre a janela ampliada. :where = peso zero: o cursor do fx.css (arrastar) vale por cima */
+:where(.pdp__main:has(> img[data-pdp-zoom])) { cursor: zoom-in; }
+.pdp__main > img[data-pdp-zoom]:focus-visible { outline-offset: -4px; }
+.fx-modo-360 > img[data-pdp-zoom] { visibility: hidden; } /* atrás do giro: não recebe foco */
 .pdp__thumbs { display: flex; gap: .75rem; }
 .pdp__thumb { width: 84px; padding: 0; border: 1px solid transparent; background: var(--paper); border-radius: var(--radius); overflow: hidden; }
 .pdp__thumb[aria-pressed="true"] { border-color: var(--ink); }
@@ -895,7 +902,6 @@ body.is-locked { overflow: hidden; }
 @container (max-width: 120px) { .ph-img__txt { display: none; } }
 .ph-m { display: none; }
 @media (max-width: 899px) { .ph-d { display: none; } .ph-m { display: inline; } }
-.pdp__zoom:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Carregando: cartões e linhas vazias do tamanho certo (sem salto de layout) */
 .sk { display: block; height: .9rem; width: 70%; border-radius: 4px; background: var(--paper-2); }
@@ -1469,7 +1475,6 @@ body { line-height: 1.6; }
 .pdp__thumb { border-color: var(--line); }
 .pdp__thumb:hover { border-color: var(--line-2); }
 .pdp__thumb[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
-.pdp__zoom { box-shadow: var(--shadow-sm); }
 .pdp__info { gap: var(--sp-4); }
 .pdp__title { line-height: 1.05; text-wrap: balance; }
 .pdp__buy {
@@ -1560,7 +1565,7 @@ body { line-height: 1.6; }
 .cstate:has(.sk)::before, .empty[role="status"]::before { display: none; }
 
 /* ---------- Ícones: traço único ---------- */
-.ico[fill="none"], .icon-btn svg[fill="none"], .perk svg, .qty svg, .pdp__zoom svg, .card__zoom-ico svg { stroke-width: 1.5; }
+.ico[fill="none"], .icon-btn svg[fill="none"], .perk svg, .qty svg, .card__zoom-ico svg { stroke-width: 1.5; }
 
 /* ---------- Rodapé ---------- */
 .site-footer { padding-top: clamp(var(--sp-8), 7vw, var(--sp-9)); }

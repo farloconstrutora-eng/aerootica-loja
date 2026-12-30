@@ -1,0 +1,1 @@
+three.js r170 (0.170.0), MIT. Copiado de three@0.170.0 (npm) sem alteração: build/three.module.min.js e os addons usados pelo topo da loja (GLTFLoader, DRACOLoader, RoomEnvironment, BufferGeometryUtils, decoder Draco wasm). FARLO-189.

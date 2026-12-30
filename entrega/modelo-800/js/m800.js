@@ -343,33 +343,6 @@
     A.cardVer(li, p, cardOpc(p));
     avisar("Foto " + (i + 1) + " de " + n);
   }
-  /* toque: deslizar a foto para os lados passa uma foto por gesto. Para cima e para baixo a página rola
-     (touch-action: pan-y no aero.css), e o navegador cancela o gesto daqui. */
-  function cardDeslizar() {
-    var g = null, passou = 0;
-    document.addEventListener("pointerdown", function (e) {
-      g = null;
-      if (e.pointerType === "mouse" || !e.isPrimary || !e.target.closest || e.target.closest("button")) return;
-      var m = e.target.closest(".card--fotos[data-card] .card__media");
-      if (m) g = { li: m.closest(".card"), id: e.pointerId, x: e.clientX, y: e.clientY };
-    });
-    document.addEventListener("pointermove", function (e) {
-      if (!g || e.pointerId !== g.id) return;
-      var dx = e.clientX - g.x, dy = e.clientY - g.y;
-      if (Math.abs(dx) < 30 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-      var li = g.li; g = null; passou = Date.now();
-      if (li.isConnected) cardFoto(li, dx < 0 ? 1 : -1);
-    });
-    ["pointerup", "pointercancel"].forEach(function (t) {
-      document.addEventListener(t, function () { g = null; if (passou) passou = Date.now(); });
-    });
-    /* o clique que sobra do gesto não abre o produto */
-    document.addEventListener("click", function (e) {
-      var foi = passou && Date.now() - passou < 350; passou = 0;
-      if (foi && e.target.closest && e.target.closest(".card__media")) { e.preventDefault(); e.stopPropagation(); }
-    }, true);
-  }
-
   /* Cartões vazios do tamanho dos de verdade, enquanto a vitrine carrega (sem salto de layout) */
   function esqueleto(n) {
     var h = "";
@@ -769,9 +742,24 @@
     document.querySelector("[data-more]").innerHTML = more.map(card).join("");
     document.querySelector("[data-more-wrap]").hidden = !more.length;
   }
+  /* Abre a foto grande ampliada. A galeria acompanha a janela, então ao fechar ela já está na última foto vista.
+     Sem foto ou com o giro de 360° aberto, não faz nada. */
+  function ampliar() {
+    var box = document.querySelector("[data-pdp]"), p = A.naCor(pdpP, pdpCor);
+    if (box.querySelector(".pdp__main.fx-modo-360")) return;
+    A.zoom(p, pdpCur, {
+      aoVer: function (i) { pdpCur = A.galeriaVer(box, p, i); },
+      volta: function () { return box.querySelector("[data-pdp-zoom]"); }
+    });
+  }
   function pdpEventos() {
     var box = document.querySelector("[data-pdp]");
     if (!box) return;
+    box.addEventListener("keydown", function (e) {
+      if ((e.key !== "Enter" && e.key !== " ") || !e.target.closest("[data-pdp-zoom]")) return;
+      e.preventDefault(); /* o espaço não rola a página */
+      if (!e.repeat) ampliar();
+    });
     box.addEventListener("click", function (e) {
       if (e.target.closest("[data-pdp-retry]")) { carregarPdp(); return; }
       if (!pdpP || pdpEstado !== "ok") return;
@@ -791,7 +779,8 @@
       if (t) { pdpCur = A.galeriaVer(box, p, +t.getAttribute("data-photo")); return; }
       var st = e.target.closest("[data-photo-step]");
       if (st) { pdpCur = A.galeriaVer(box, p, pdpCur + +st.getAttribute("data-photo-step")); return; }
-      if (e.target.closest("[data-pdp-zoom]")) { A.zoom(p, pdpCur); return; }
+      /* clique na foto grande (as setas já saíram acima) */
+      if (e.target.closest(".pdp__main") && !e.target.closest("button")) { ampliar(); return; }
       var pa = e.target.closest("[data-pdp-add]");
       if (pa) { cliqueAdd(pa, k, q); return; }
       var now = e.target.closest("[data-pdp-now]");
@@ -1574,7 +1563,7 @@
     buscaEventos();
     iniciarCatalogo();
     paginaEventos();
-    cardDeslizar();
+    A.deslizar(".card--fotos[data-card] .card__media", function (m, passo) { cardFoto(m.closest(".card"), passo); });
     voltaVitrine();
     if (document.querySelector("[data-grid]")) buscarVitrine({ pagina: lerEndereco() });
     if (document.querySelector("[data-pdp]")) carregarPdp();

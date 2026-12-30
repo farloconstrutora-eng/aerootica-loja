@@ -126,6 +126,9 @@
     <div class="modal__panel modal__panel--photo" role="dialog" aria-modal="true" aria-label="Foto ampliada">
       <button class="icon-btn modal__close" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="modal__img"></div>
+      <button class="icon-btn pdp__arrow pdp__arrow--prev" type="button" data-zoom-step="-1" aria-label="Foto anterior" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="icon-btn pdp__arrow pdp__arrow--next" type="button" data-zoom-step="1" aria-label="Próxima foto" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <p class="pdp__count" role="status" data-zoom-count hidden></p>
     </div>
   </div>
 
