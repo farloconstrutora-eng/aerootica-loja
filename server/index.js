@@ -4,6 +4,7 @@ import { migrar } from "./migrar.js";
 import { montarApp, lerConfig } from "./app.js";
 import { segredo } from "./semente.js";
 import { semearPedidosTeste } from "./dados-teste.js";
+import { copiarCatalogo } from "./catalogo-local.js";
 
 const cfg = lerConfig();
 const db = await abrirBanco();
@@ -14,6 +15,13 @@ if (!cfg.asaasWebhookToken) cfg.asaasWebhookToken = await segredo(db, "asaas_web
 
 // DADOS DE TESTE até o lançamento (db/dados-teste.json). Falha aqui nunca derruba o servidor.
 await semearPedidosTeste(db, cfg).catch((e) => console.error("[dados-teste] falhou:", e.message));
+
+// No PC (rodar-local.bat): usa o catálogo do site no ar. Sem internet, fica o catálogo inicial. Nunca roda com DATABASE_URL.
+if (process.env.CATALOGO_DE && db.tipo === "pglite") {
+  await copiarCatalogo(db, process.env.CATALOGO_DE).then(
+    (n) => console.log(`[catálogo] ${n} produtos copiados de ${process.env.CATALOGO_DE}`),
+    (e) => console.error("[catálogo] não deu para copiar do site; fica o catálogo inicial:", e.message));
+}
 
 const app = await montarApp({ db, cfg });
 await app.pagador.garantirWebhook();

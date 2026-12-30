@@ -55,11 +55,16 @@
      do produto, carrinho, resumo e painel) tem essa proporção, e a foto fica inteira dentro dela (object-fit: contain,
      no aero.css), sem cortar a armação. Foto de outro formato enviada pelo painel aparece inteira, com fundo neutro em volta. */
   A.FOTO_W = 1100; A.FOTO_H = 512;
+  /* Foto em pé (w, h guardados pelo painel ao enviar): a página do produto deixa a caixa da foto no formato dela.
+     Foto sem w/h (as do catálogo inicial e as recortadas antes) é tratada como deitada. */
+  A.retrato = function (f) { return !!(f && f.w > 0 && f.h > f.w); };
+  function medidas(f) { return f && f.w > 0 && f.h > 0 ? [f.w, f.h] : [A.FOTO_W, A.FOTO_H]; }
   /* <img> da foto do produto (idx = 0 principal) ou o espaço de imagem paisagem quando o produto não tem foto */
   A.img = function (p, idx, sizes, extra) {
     var f = A.foto(p, idx);
     if (!f) return A.ph("Foto do produto", "1100:512");
-    return '<img src="' + A.esc(f.url) + '" width="' + A.FOTO_W + '" height="' + A.FOTO_H + '" alt="' + A.esc(f.alt || p.nome) +
+    var m = medidas(f);
+    return '<img' + (A.retrato(f) ? ' class="foto--retrato"' : "") + ' src="' + A.esc(f.url) + '" width="' + m[0] + '" height="' + m[1] + '" alt="' + A.esc(f.alt || p.nome) +
       (idx ? ", detalhe" : "") + '" ' + (extra || 'loading="lazy" decoding="async"') + ">";
   };
 
@@ -118,6 +123,19 @@
      cor em que o cartão está: a escolhida ou, sem escolha, a primeira com estoque (a padrão, se todas esgotaram) */
   A.corCard = function (p, id) {
     return (id && A.corExata(p, id)) || A.cores(p).filter(function (c) { return A.estoqueCor(p, c) > 0; })[0] || A.cor(p);
+  };
+  /* Vitrine com pose (escolhida no painel, p.vitrine = { modo: "pose", foto: url }): a foto escolhida, que pode ser
+     do produto ou de uma cor, e a cor dona dela. null quando o produto aparece com a foto da armação. */
+  A.fotoPose = function (p) {
+    var v = p && p.vitrine, url = v && v.modo === "pose" && v.foto;
+    if (!url) return null;
+    var achou = null;
+    [{ fotos: p.fotos, cor: null }].concat(A.cores(p).map(function (c) { return { fotos: c.fotos, cor: c }; })).some(function (o) {
+      var f = (o.fotos || []).filter(function (x) { return x && x.url === url; })[0];
+      if (f) achou = { foto: f, cor: o.cor };
+      return !!f;
+    });
+    return achou;
   };
   A.fotosCard = function (p, cor) { return (A.naCor(p, cor).fotos || []).filter(function (f) { return f && f.url; }); };
   var CARD_CORES = 5;
@@ -197,15 +215,20 @@
      o.cor e o.foto: cor (id) e foto (índice) em que a pessoa deixou o cartão. Trocar sem redesenhar: A.cardVer. */
   A.card = function (p, o) {
     o = o || {};
-    var cor = A.corCard(p, o.cor), total = Math.max(0, o.estoque | 0), n = cor ? A.estoqueCor(p, cor) : total, fora = total === 0, corFora = !fora && n === 0;
+    var vp = A.fotoPose(p);
+    /* com pose: o cartão abre na cor da foto de pose (ela mostra a peça nessa cor) */
+    var cor = A.corCard(p, o.cor || (vp && vp.cor && A.estoqueCor(p, vp.cor) > 0 ? vp.cor.id : null)), total = Math.max(0, o.estoque | 0), n = cor ? A.estoqueCor(p, cor) : total, fora = total === 0, corFora = !fora && n === 0;
     var varias = A.cores(p).length > 1, fotos = A.fotosCard(p, cor), fi = fotos[o.foto] ? o.foto | 0 : 0, pf = { nome: p.nome, fotos: fotos };
+    /* com pose, a foto de pose vem primeiro (as outras seguem nas setas); trocar de cor não troca o formato do cartão */
+    var pose = vp ? (A.retrato(vp.foto) ? "lado" : "cima") : "";
+    if (vp) { fotos = [vp.foto].concat(fotos.filter(function (f) { return f.url !== vp.foto.url; })); fi = fotos[o.foto] ? o.foto | 0 : 0; pf = { nome: p.nome, fotos: fotos }; }
     var href = o.previa ? null : "produto.html?id=" + encodeURIComponent(p.id) + (cor ? "&amp;cor=" + encodeURIComponent(cor.id) : "");
     var link = function (txt, attrs) { return href ? '<a href="' + href + '"' + (attrs || "") + ">" + txt + "</a>" : txt; };
     var aviso = corFora ? "Esta cor esgotou." : !fora && n <= A.ACABANDO ? (n === 1 ? "Última unidade" : "Últimas " + n + " unidades") : "";
     /* se alguma cor tem aviso, a linha dele fica reservada em todas: trocar de cor não muda a altura do cartão */
     var reserva = varias && !fora && A.cores(p).some(function (c) { return A.estoqueCor(p, c) <= A.ACABANDO; });
     var zap = o.wa && o.wa(corFora ? cor : null);
-    return '<li class="card' + (fora ? " card--out" : "") + (varias ? " card--cores" : "") + (fotos.length > 1 ? " card--fotos" : "") + '"' +
+    return '<li class="card' + (pose ? " card--pose card--pose-" + pose : "") + (fora ? " card--out" : "") + (varias ? " card--cores" : "") + (fotos.length > 1 ? " card--fotos" : "") + '"' +
         (href ? ' data-card="' + A.esc(p.id) + '"' + (cor ? ' data-card-cor-atual="' + A.esc(cor.id) + '"' : "") : "") + ">" +
       '<div class="card__media">' + (href ? '<a href="' + href + '" tabindex="-1" aria-hidden="true">' + A.img(pf, fi, "(min-width: 900px) 24vw, 50vw") + "</a>" : A.img(pf, 0, "320px")) +
         (A.promo(p) ? '<span class="promo-tag">Promoção</span>' : "") +
@@ -267,7 +290,7 @@
       return '<button type="button" class="pdp__thumb" data-photo="' + i + '" aria-label="Foto ' + (i + 1) + " de " + l.length + '" aria-pressed="' + (i === cur) + '">' + A.img(p, i, "96px") + "</button>";
     }).join("") : "";
     return '<div class="pdp__gallery' + (varias ? "" : " pdp__gallery--uma") + '">' +
-      '<div class="pdp__main">' + A.img(p, cur, "(min-width: 900px) 50vw, 100vw", extra || 'fetchpriority="high"') +
+      '<div class="pdp__main' + formato(l[cur]) + '>' + A.img(p, cur, "(min-width: 900px) 50vw, 100vw", extra || 'fetchpriority="high"') +
         (varias ? '<button class="icon-btn pdp__arrow pdp__arrow--prev" type="button" data-photo-step="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>' +
           '<button class="icon-btn pdp__arrow pdp__arrow--next" type="button" data-photo-step="1" aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>' +
           '<p class="pdp__count" aria-hidden="true" data-photo-count>' + (cur + 1) + " / " + l.length + "</p>" : "") +
@@ -277,6 +300,8 @@
       (varias ? '<div class="pdp__thumbs">' + thumbs + "</div>" : "") +
     "</div>";
   };
+  /* caixa da foto grande: deitada (padrão) ou no formato da foto de pose */
+  function formato(f) { return A.retrato(f) ? ' pdp__main--retrato" style="--foto-pose: ' + f.w + " / " + f.h + '"' : '"'; }
   /* Troca a foto aberta da galeria já desenhada em box (setas, miniaturas e contador) */
   A.galeriaVer = function (box, p, i) {
     var n = (p.fotos || []).length;
@@ -284,6 +309,11 @@
     i = (i + n) % n;
     var main = box.querySelector(".pdp__main img, .pdp__main .ph-img");
     if (main) main.outerHTML = A.img(p, i, "(min-width: 900px) 50vw, 100vw", 'loading="eager"');
+    var caixa = box.querySelector(".pdp__main"), f = p.fotos[i];
+    if (caixa) {
+      caixa.classList.toggle("pdp__main--retrato", A.retrato(f));
+      if (A.retrato(f)) caixa.style.setProperty("--foto-pose", f.w + " / " + f.h); else caixa.style.removeProperty("--foto-pose");
+    }
     box.querySelectorAll("[data-photo]").forEach(function (x) { x.setAttribute("aria-pressed", +x.getAttribute("data-photo") === i ? "true" : "false"); });
     var c = box.querySelector("[data-photo-count]"); if (c) c.textContent = (i + 1) + " / " + n;
     return i;
@@ -362,7 +392,8 @@
   A.zoom = function (p, idx) {
     var m = document.getElementById("photo-modal"), f = A.foto(p, idx);
     if (!m || !f) return;
-    m.querySelector(".modal__img").innerHTML = '<img src="' + A.esc(f.url) + '" width="' + A.FOTO_W + '" height="' + A.FOTO_H + '" alt="' + A.esc(f.alt || p.nome) + '">';
+    var md = medidas(f);
+    m.querySelector(".modal__img").innerHTML = '<img src="' + A.esc(f.url) + '" width="' + md[0] + '" height="' + md[1] + '" alt="' + A.esc(f.alt || p.nome) + '">';
     m.querySelector(".modal__panel").setAttribute("aria-label", p.nome + ", foto ampliada");
     A.openModal(m);
   };

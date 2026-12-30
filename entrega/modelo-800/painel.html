@@ -10,8 +10,13 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23fff' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+  <!-- fontes buscadas já no início: os títulos não aparecem com outra fonte antes da certa -->
+  <link rel="preload" href="../assets/fonts/cormorant-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/css/aero.css">
   <link rel="stylesheet" href="css/fx.css">
+  <link rel="stylesheet" href="css/topo.css?v=3">
+  <link rel="stylesheet" href="css/topo-painel.css?v=2">
 </head>
 <body class="admin">
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -54,6 +59,7 @@
           <button class="ptab" type="button" role="tab" id="tab-historico" aria-controls="painel-lista" aria-selected="false" tabindex="-1" data-tab="historico">Histórico</button>
           <button class="ptab" type="button" role="tab" id="tab-produtos" aria-controls="painel-produtos" aria-selected="false" tabindex="-1" data-tab="produtos">Produtos</button>
           <button class="ptab" type="button" role="tab" id="tab-clientes" aria-controls="painel-clientes" aria-selected="false" tabindex="-1" data-tab="clientes">Clientes</button>
+          <button class="ptab" type="button" role="tab" id="tab-topo" aria-controls="painel-topo" aria-selected="false" tabindex="-1" data-tab="topo">Página inicial</button>
           <button class="ptab" type="button" role="tab" id="tab-notificacoes" aria-controls="painel-notificacoes" aria-selected="false" tabindex="-1" data-tab="notificacoes"><span aria-hidden="true" data-not-tab>Notificações</span><span class="sr-only" data-not-tab-sr>Notificações</span></button>
         </div>
         <div class="ptab-head">
@@ -155,6 +161,9 @@
           <div data-cli-list></div>
         </section>
 
+        <!-- Página inicial: imagem e botão de cada foto do topo (js/topo-painel.js) -->
+        <section id="painel-topo" role="tabpanel" aria-labelledby="tab-topo" data-topo-wrap hidden><div data-topo-list></div></section>
+
         <!-- Notificações: pedido pago (webhook do Asaas), estorno e peça acabando -->
         <section id="painel-notificacoes" role="tabpanel" aria-labelledby="tab-notificacoes" data-not-wrap hidden>
           <div class="pfilters">
@@ -194,6 +203,38 @@
     </aside>
   </div>
 
+  <!-- Foto do topo: imagem e botão (js/topo-painel.js) -->
+  <div id="topo-modal" class="modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel tmodal" role="dialog" aria-modal="true" aria-labelledby="topo-titulo">
+      <div class="tmodal__h">
+        <h2 id="topo-titulo" data-topo-titulo>Foto do topo</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="tmodal__b">
+        <div class="tfoto">
+          <div class="tprev" aria-hidden="true"><img data-topo-foto alt="" width="480" height="640"><span class="fila__btn" data-topo-previa><span>Ver óculos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+          <div class="tfoto__a">
+            <label class="btn btn--sm btn--light tfoto__trocar" for="topo-arquivo">Trocar foto</label>
+            <input class="sr-only" id="topo-arquivo" type="file" accept="image/jpeg,image/png,image/webp">
+            <button class="tfoto__volta" type="button" data-topo-original hidden>Voltar à original</button>
+          </div>
+        </div>
+        <div class="tform">
+          <label class="tliga" for="topo-ativo">Mostrar o botão<input id="topo-ativo" type="checkbox" role="switch"></label>
+          <div class="tcampos" data-topo-campos>
+            <div role="group" aria-labelledby="topo-prod-l"><span class="trot" id="topo-prod-l">Produto</span><div class="tprod" data-topo-prod></div></div>
+            <div class="field"><label for="topo-texto">Texto do botão</label><input id="topo-texto" type="text" maxlength="24" placeholder="Ver óculos" autocomplete="off"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tmodal__f">
+        <p class="tmodal__err" role="alert" data-topo-err></p>
+        <div class="tmodal__a"><button class="btn btn--sm btn--light" type="button" data-close>Cancelar</button><button class="btn btn--sm" type="button" data-topo-ok>Salvar</button></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirmação (cancelar pedido, apagar produto, sair sem salvar) -->
   <div id="confirm-modal" class="modal" hidden>
     <div class="modal__backdrop" data-confirm-no></div>
@@ -210,10 +251,11 @@
 
   <!-- data/produtos.js: só a semente do modo demo do api.js (produtos de exemplo); com o servidor no ar, sai -->
   <script src="../data/produtos.js"></script>
-  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/api.js?v=2"></script>
   <script src="../assets/js/aero.js"></script>
   <script src="js/clientes.js"></script>
   <script src="js/produtos.js"></script>
+  <script src="js/topo-painel.js?v=2"></script>
   <script src="js/painel.js"></script>
   <script src="js/fx/fx.js"></script>
 </body>

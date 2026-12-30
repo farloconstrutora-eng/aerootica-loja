@@ -1,0 +1,85 @@
+/* Topo da página inicial: texto à esquerda e fotos em fila à direita.
+   A foto da frente fica nítida; as de trás ficam menores e desfocadas. Troca sozinha (js/topo.js).
+   Só vale para .hero--fila: nenhuma outra seção usa estas classes. */
+.hero--fila { --alt: clamp(19rem, min(64vh, 38vw), 32rem); --larg: calc(var(--alt) * .75);
+  padding: clamp(2rem, 4vw, 3.5rem) 0; margin-bottom: var(--section); background: var(--paper); overflow: hidden; overflow: clip; }
+.hero--fila .hero__grid { gap: clamp(2rem, 4vw, 4rem); }
+.hero--fila .hero__text { gap: 1.5rem; }
+.hero--fila .hero__title { font-size: clamp(2.75rem, 1rem + 4vw, 4.6rem); line-height: .98; letter-spacing: -.02em; }
+.hero--fila .hero__title em { white-space: nowrap; }
+
+.fila { position: relative; min-width: 0; }
+.fila__fotos { position: relative; height: var(--alt); margin: 0; padding: 0; list-style: none; touch-action: pan-y; }
+.fila__foto { position: absolute; left: 0; top: 0; width: var(--larg); height: 100%; margin: 0; overflow: hidden; border-radius: var(--radius); background: linear-gradient(180deg, #ebe7e1 0%, #d9d3cb 100%); /* fotos sem fundo: troque a cor aqui */
+  transition: transform 1s cubic-bezier(.22, .8, .24, 1), opacity .8s var(--ease), filter .9s var(--ease), box-shadow .45s var(--ease); }
+.fila__foto img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+/* 0 = frente · 1 e 2 = atrás, desfocadas · 3 = esperando, invisível · 4 = a que acabou de sair pela esquerda */
+.fila__foto[data-pos="0"] { z-index: 4; box-shadow: var(--shadow); }
+.fila__foto[data-pos="1"] { z-index: 3; transform: translateX(43%) scale(.86); filter: blur(3px); opacity: .92; cursor: pointer; }
+.fila__foto[data-pos="2"] { z-index: 2; transform: translateX(78%) scale(.73); filter: blur(7px); opacity: .6; cursor: pointer; }
+.fila__foto[data-pos="3"] { z-index: 1; transform: translateX(104%) scale(.62); filter: blur(10px); opacity: 0; pointer-events: none; }
+.fila__foto[data-pos="4"] { z-index: 5; transform: translateX(-5%) scale(.985); opacity: 0; pointer-events: none; transition-duration: .7s, .45s, .45s; }
+
+/* botão que leva ao produto (escolhido no painel, aba Página inicial): só na foto da frente */
+.fila__btn { position: absolute; left: 1rem; bottom: 1rem; display: inline-flex; align-items: center; gap: .6rem; max-width: calc(100% - 2rem); min-height: 46px; padding: 0 1.15rem;
+  border-radius: var(--radius); background: rgba(255, 255, 255, .95); color: var(--ink); font: 500 .74rem/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; text-decoration: none;
+  transition: background .25s var(--ease), color .25s var(--ease), opacity .35s var(--ease), visibility .35s; }
+.fila__btn[hidden] { display: none; }
+.fila__btn span { overflow-wrap: anywhere; }
+.fila__btn svg { flex: none; width: 17px; height: 17px; transition: transform .25s var(--ease); }
+a.fila__btn:hover { background: var(--ink); color: var(--white); }
+a.fila__btn:hover svg { transform: translateX(3px); }
+a.fila__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fila__foto:not([data-pos="0"]) .fila__btn, .js .fila:not(.is-pronta) .fila__btn { opacity: 0; visibility: hidden; }
+
+/* mouse em cima da foto da frente: ela cresce um pouco e ganha mais sombra (a troca automática continua) */
+@media (hover: hover) and (pointer: fine) {
+  .fila__foto[data-pos="0"]:hover, .fila:has(.fila__volta:hover) .fila__foto[data-pos="0"] { transform: scale(1.04); box-shadow: 0 30px 60px -24px rgba(17, 17, 18, .45); transition-duration: .45s, .8s, .9s, .45s; }
+}
+
+/* seta para voltar à foto anterior, na borda esquerda da foto da frente */
+.fila__volta { position: absolute; z-index: 7; left: 1.1rem; top: calc(var(--alt) / 2); display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--ink); box-shadow: 0 4px 14px -6px rgba(17, 17, 18, .35); cursor: pointer;
+  transition: opacity .3s var(--ease), background .25s var(--ease), color .25s var(--ease), transform .25s var(--ease); }
+.fila__volta svg { width: 20px; height: 20px; }
+.fila__volta:hover { background: var(--ink); color: var(--white); }
+.fila__volta:active { transform: scale(.94); }
+.fila__volta:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fila:not(.is-on) .fila__volta { visibility: hidden; }
+/* com mouse, a seta aparece quando o mouse está sobre as fotos; no celular fica sempre à vista */
+@media (hover: hover) and (pointer: fine) {
+  .fila__volta { opacity: 0; }
+  .fila:hover .fila__volta, .fila__volta:focus-visible { opacity: 1; }
+}
+
+/* controles: uma linha por foto (a atual vai enchendo até a troca) e o botão de pausar */
+.fila__ctrl { display: flex; align-items: center; margin: .5rem 0 0 -.25rem; }
+.fila__ctrl button { padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.fila__ir { position: relative; width: 44px; height: 44px; }
+.fila__ir::before, .fila__ir i { content: ""; position: absolute; left: 4px; right: 4px; top: 21px; height: 2px; background: var(--line-2); }
+.fila__ir:hover::before { background: var(--mute); }
+.fila__ir i { background: var(--ink); transform: scaleX(0); transform-origin: left; }
+.fila__ir[aria-current="true"] i { transform: none; }
+.fila__pausa { display: grid; place-items: center; width: 44px; height: 44px; }
+.fila__pausa svg { width: 16px; height: 16px; }
+.fila__pausa[aria-pressed="true"] .p-pausa, .fila__pausa[aria-pressed="false"] .p-tocar { display: none; }
+.fila__ctrl button:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.fila:not(.is-on) .fila__ctrl { visibility: hidden; }
+
+@media (min-width: 900px) {
+  .hero--fila .hero__grid { grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--larg) * 1.65)); }
+}
+@media (max-width: 899px) {
+  .hero--fila { --larg: min(60vw, 20rem); --alt: calc(var(--larg) / .75); padding-top: 1.25rem; }
+  .fila { order: -1; }
+  .fila__btn { left: .75rem; bottom: .75rem; gap: .45rem; max-width: calc(100% - 1.5rem); padding: 0 .9rem; font-size: .7rem; letter-spacing: .07em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fila.is-auto .fila__ir[aria-current="true"] i { animation: fila-tempo 4.5s linear both; }
+  .fila.is-auto.is-parada .fila__ir[aria-current="true"] i { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fila__foto { transition: opacity .3s linear; }
+  .fila__pausa { display: none !important; }
+}
+@keyframes fila-tempo { from { transform: scaleX(0); } to { transform: none; } }

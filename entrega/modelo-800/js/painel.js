@@ -31,7 +31,7 @@
   var SEM_CURTA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   var ST_ENTREGAS = ["pago", "separado", "enviado"];
   var ST_HISTORICO = ["aguardando_pagamento", "pago", "separado", "enviado", "cancelado", "pagamento_recusado", "expirado"];
-  var ABAS = ["inicio", "historico", "produtos", "clientes", "notificacoes"];
+  var ABAS = ["inicio", "historico", "produtos", "clientes", "topo", "notificacoes"];
   var POLL = 30000;
   /* Histórico (FARLO-88): período da compra em chips ("Personalizado" abre De/Até), ordem pelo cabeçalho, 50 por vez */
   var LIM = 50;
@@ -167,6 +167,7 @@
     carregarPedidos();
     if (aba === "produtos") A.produtosUI.mostrar();
     if (aba === "clientes") A.clientesUI.mostrar();
+    if (aba === "topo") A.topoUI.mostrar();
     if (aba === "notificacoes") carregarNotificacoes();
     resumo();
     iniciarPoll();
@@ -341,6 +342,7 @@
     historico: ["Histórico", "Todos os pedidos, um por linha. Clique no título da coluna para ordenar e na linha para abrir o pedido."],
     produtos: ["Produtos", "Cadastre as peças da loja, ajuste o estoque e escolha o que aparece no site."],
     clientes: ["Clientes", "Quem criou conta na loja. Esses dados são pessoais: use só para atender pedidos e não compartilhe."],
+    topo: ["Página inicial", ""],
     notificacoes: ["Notificações", "Avisos de pedido pago, de estorno e de peça acabando. Esta lista se atualiza sozinha."]
   };
   function render() {
@@ -353,6 +355,7 @@
     $("[data-orders-wrap]").hidden = !ped;
     $("[data-prod-wrap]").hidden = aba !== "produtos";
     $("[data-cli-wrap]").hidden = aba !== "clientes";
+    $("[data-topo-wrap]").hidden = aba !== "topo";
     $("[data-not-wrap]").hidden = aba !== "notificacoes";
     $("[data-prod-new]").hidden = aba !== "produtos";
     $("[data-not-all]").hidden = aba !== "notificacoes" || !N.naoLidas;
@@ -371,6 +374,7 @@
     render();
     if (a === "produtos") A.produtosUI.mostrar();
     if (a === "clientes") A.clientesUI.mostrar();
+    if (a === "topo") A.topoUI.mostrar();
     if (a === "notificacoes") carregarNotificacoes();
     if (a === "inicio" || a === "historico") carregarPedidos();
     if (foco) $('[data-tab="' + a + '"]').focus();
@@ -1044,7 +1048,7 @@
     }, true);
   });
 
-  /* usado por clientes.js e produtos.js */
+  /* usado por clientes.js, produtos.js e topo-painel.js */
   A.painel = {
     chamar: chamar,
     todas: todas,

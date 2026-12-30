@@ -78,7 +78,8 @@
     loja: {
       produtos: function (f) { return http("GET", "/produtos" + qs(f || {})).then(function (r) { return listaCores(r, true); }); },
       produto: function (id) { return http("GET", "/produtos/" + encodeURIComponent(id)).then(umaLoja); },
-      frete: function (cep) { return http("GET", "/frete" + qs({ cep: cep })); }
+      frete: function (cep) { return http("GET", "/frete" + qs({ cep: cep })); },
+      topo: function () { return http("GET", "/topo"); }
     },
     pedidos: {
       criar: function (d) { return http("POST", "/pedidos", d); },
@@ -112,7 +113,13 @@
       notificacoes: function (f) { return http("GET", "/admin/notificacoes" + qs(f || {})); },
       resumoNotificacoes: function () { return http("GET", "/admin/notificacoes/resumo"); },
       marcarLida: function (id) { return http("POST", "/admin/notificacoes/" + encodeURIComponent(id) + "/lida"); },
-      marcarTodasLidas: function () { return http("POST", "/admin/notificacoes/lidas"); }
+      marcarTodasLidas: function () { return http("POST", "/admin/notificacoes/lidas"); },
+      /* botão das fotos do topo (foto = 1 a 5) */
+      topo: function () { return http("GET", "/admin/topo"); },
+      salvarTopo: function (foto, d) { return http("PUT", "/admin/topo/" + encodeURIComponent(foto), d); },
+      /* a imagem da foto do topo: o servidor corta em pé (3:4); apagar volta para a foto que vem no site */
+      enviarFotoTopo: function (foto, arquivo) { var f = new FormData(); f.append("foto", arquivo); return http("POST", "/admin/topo/" + encodeURIComponent(foto) + "/imagem", f); },
+      apagarFotoTopo: function (foto) { return http("DELETE", "/admin/topo/" + encodeURIComponent(foto) + "/imagem"); }
     }
   };
 
@@ -405,6 +412,16 @@
   }
 
   function gravarProduto(p) { somarCores(p); if (!temFoto(p)) p.ativo = false; /* sem foto não fica na loja (contrato §7) */ p.atualizadoEm = agora(); return salvarLista("produtos", ler("produtos", []), p); }
+  /* botão das fotos do topo (server/topo.js) */
+  function topoDemo() {
+    var t = ler("topo", {}), ps = ler("produtos", []);
+    return [1, 2, 3, 4, 5].map(function (n) {
+      var b = t[n] || { ativo: true, texto: "", produtoId: null, corId: null };
+      var p = ps.filter(function (x) { return x.id === b.produtoId && x.ativo; })[0], c = p && corDe(p, b.corId);
+      return { foto: n, ativo: b.ativo, texto: b.texto, produtoId: b.produtoId, corId: b.corId, imagem: b.imagem ? { url: b.imagem, url480: b.imagem } : null,
+        produto: p ? { id: p.id, nome: p.nome, cor: c && c.ativo !== false ? { id: c.id, nome: c.nome } : null } : null };
+    });
+  }
   function achaCor(p, id) { var c = corDe(p, id); if (!c) throw falha(404, "nao_encontrado", "Cor não encontrada."); return c; }
   function validarCor(d, nova) {
     var c = {};
@@ -502,7 +519,10 @@
         if (!p.ativo) throw falha(404, "nao_encontrado", "Produto não encontrado.");
         return umaLoja(copia(p));
       }); },
-      frete: function (cep) { return resposta(function () { return fretePara(cep); }); }
+      frete: function (cep) { return resposta(function () { return fretePara(cep); }); },
+      topo: function () { return resposta(function () {
+        return { fotos: topoDemo().map(function (f) { return { foto: f.foto, ativo: f.ativo, texto: f.texto || "Ver óculos", imagem: f.imagem, produto: f.produto && { id: f.produto.id, nome: f.produto.nome, cor: f.produto.cor ? f.produto.cor.id : null } }; }) };
+      }); }
     },
     pedidos: {
       criar: function (d) { return resposta(function () {
@@ -656,6 +676,7 @@
         if (d.ativo === true && !temFoto(p)) c.fotos = "Adicione pelo menos uma foto.";
         if (Object.keys(c).length) throw falha(422, "validacao", "Confira os campos marcados.", c);
         ["nome", "categoria", "linha", "marca", "descricao", "ativo"].forEach(function (k) { if (d[k] !== undefined) p[k] = d[k]; });
+        if (d.vitrine) p.vitrine = d.vitrine.modo === "pose" && d.vitrine.foto ? { modo: "pose", foto: d.vitrine.foto } : { modo: "armacao", foto: null };
         if (pr.precoPromocional !== undefined) p.precoPromocional = pr.precoPromocional;
         if (pr.promocaoAte !== undefined) p.promocaoAte = pr.promocaoAte;
         p.preco = preco;
@@ -790,6 +811,39 @@
       marcarTodasLidas: function () { return resposta(function () {
         exigeAdmin(); var ns = ler("notificacoes", []);
         ns.forEach(function (n) { n.lida = true; }); gravar("notificacoes", ns); return null;
+      }); },
+      topo: function () { return resposta(function () { exigeAdmin(); return { fotos: topoDemo() }; }); },
+      salvarTopo: function (foto, d) { return resposta(function () {
+        exigeAdmin(); var t = ler("topo", {});
+        t[foto] = { ativo: !!d.ativo, texto: String(d.texto || "").trim().slice(0, 24), produtoId: d.produtoId || null, corId: (d.produtoId && d.corId) || null, imagem: (t[foto] || {}).imagem || null };
+        gravar("topo", t); return topoDemo()[foto - 1];
+      }); },
+      enviarFotoTopo: function (foto, arquivo) {
+        /* Demo: corta em pé (3:4) no navegador e guarda como data URL */
+        return new Promise(function (ok, nok) {
+          try { exigeAdmin(); } catch (e) { return nok(e); }
+          if (!arquivo || !/^image\/(jpeg|png|webp)$/.test(arquivo.type)) return nok(falha(422, "validacao", "Use JPG, PNG ou WebP."));
+          if (arquivo.size > 5 * 1024 * 1024) return nok(falha(422, "validacao", "A foto passa de 5 MB."));
+          var img = new Image(), u = URL.createObjectURL(arquivo);
+          img.onload = function () {
+            var c = document.createElement("canvas"), W = 900, H = 1200, s = Math.max(W / img.width, H / img.height);
+            c.width = W; c.height = H;
+            c.getContext("2d").drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s);
+            URL.revokeObjectURL(u);
+            try {
+              var t = ler("topo", {}), b = t[foto] || { ativo: true, texto: "", produtoId: null, corId: null };
+              b.imagem = c.toDataURL("image/jpeg", 0.82); t[foto] = b;
+              localStorage.setItem(P + "topo", JSON.stringify(t)); ok(topoDemo()[foto - 1]);
+            } catch (e) { nok(falha(507, "sem_espaco", "Sem espaço no navegador para a foto de demonstração.")); }
+          };
+          img.onerror = function () { URL.revokeObjectURL(u); nok(falha(422, "validacao", "Não deu para ler esta imagem.")); };
+          img.src = u;
+        });
+      },
+      apagarFotoTopo: function (foto) { return resposta(function () {
+        exigeAdmin(); var t = ler("topo", {});
+        if (t[foto]) { t[foto].imagem = null; gravar("topo", t); }
+        return topoDemo()[foto - 1];
       }); }
     }
   };

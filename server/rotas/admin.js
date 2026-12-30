@@ -30,6 +30,10 @@ const camposProduto = {
   descricao: z.string().max(4000).optional(),
   estoque: z.coerce.number().int().min(0, "Estoque não pode ser negativo.").max(100000).optional(),
   ativo: z.boolean().optional(),
+  vitrine: z.object({
+    modo: z.enum(["armacao", "pose"], { error: "Escolha como a peça aparece na vitrine." }),
+    foto: z.string().max(500).nullable().optional(),
+  }).optional(),
 };
 const produtoNovo = z.object(camposProduto);
 const produtoPatch = z.object(Object.fromEntries(Object.entries(camposProduto).map(([k, v]) => [k, v.optional()])));
@@ -81,6 +85,22 @@ async function temFoto(q, id) {
 async function desativarSemFoto(q, id) {
   if (!(await temFoto(q, id))) await q.query("update produtos set ativo = false where id = $1", [id]);
   await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
+}
+
+/* Foto de pose da vitrine: tem que ser uma das fotos do produto ou de uma cor dele. */
+async function fotoDoProduto(q, id, url) {
+  const { rows } = await q.query(
+    `select exists (select 1 from produtos p, jsonb_array_elements(p.fotos) f where p.id = $1 and f->>'url' = $2)
+         or exists (select 1 from produto_cores c, jsonb_array_elements(c.fotos) f where c.produto_id = $1 and f->>'url' = $2) as ok`, [id, url]);
+  return !!rows[0]?.ok;
+}
+/* Foto de pose que saiu do produto (apagada, ou a cor dela foi apagada): a vitrine volta para a foto da armação. */
+async function conferirVitrine(q, id) {
+  const { rows } = await q.query("select vitrine_modo, vitrine_foto from produtos where id = $1", [id]);
+  const v = rows[0];
+  if (v?.vitrine_modo === "pose" && !(v.vitrine_foto && await fotoDoProduto(q, id, v.vitrine_foto))) {
+    await q.query("update produtos set vitrine_modo = 'armacao', vitrine_foto = null where id = $1", [id]);
+  }
 }
 
 /* Foto da armação nos itens do pedido (só no painel): a primeira foto da cor do item, senão a do produto, ou null quando ele
@@ -208,6 +228,7 @@ export async function rotasAdmin(api) {
       const promo = d.precoPromocional !== undefined ? d.precoPromocional : atual.preco_promocional;
       conferirPromocao(preco, promo, campos);
       if (d.ativo === true && !(await temFoto(q, id))) campos.fotos = "Adicione pelo menos uma foto.";
+      if (d.vitrine?.modo === "pose" && !(d.vitrine.foto && await fotoDoProduto(q, id, d.vitrine.foto))) campos.vitrine = "Escolha uma das fotos deste produto.";
       if (Object.keys(campos).length) throw validacao(campos);
       const sets = ["atualizado_em = now()"];
       const vals = [id];
@@ -221,6 +242,7 @@ export async function rotasAdmin(api) {
       if (d.promocaoAte !== undefined) por("promocao_ate", d.promocaoAte);
       if (d.descricao !== undefined) por("descricao", d.descricao);
       if (d.ativo !== undefined) por("ativo", d.ativo);
+      if (d.vitrine !== undefined) { por("vitrine_modo", d.vitrine.modo); por("vitrine_foto", d.vitrine.modo === "pose" ? d.vitrine.foto : null); }
       if (d.estoque !== undefined && d.estoque !== atual.estoque) {
         por("estoque", d.estoque);
         await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, 'correção pelo cadastro', $3)", [id, d.estoque - atual.estoque, req._usuario.id]);
@@ -254,9 +276,9 @@ export async function rotasAdmin(api) {
     if (!/^image\/(jpeg|png|webp)$/.test(arq.mimetype)) throw validacao({ foto: "Use JPG, PNG ou WebP." }, "Use JPG, PNG ou WebP.");
     const bruto = await arq.toBuffer();
     if (arq.file.truncated) throw validacao({ foto: "A foto passa de 5 MB." }, "A foto passa de 5 MB.");
-    let webp;
+    let webp, medida;
     try {
-      webp = await sharp(bruto, { limitInputPixels: 60_000_000 }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+      ({ data: webp, info: medida } = await sharp(bruto, { limitInputPixels: 60_000_000 }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true }));
     } catch {
       throw validacao({ foto: "Não deu para ler esta imagem." }, "Não deu para ler esta imagem.");
     }
@@ -266,7 +288,7 @@ export async function rotasAdmin(api) {
     await db.tx(async (q) => {
       const alvo = await alvoFotos(q, id, corId);
       await q.query("insert into fotos (id, produto_id, tipo, dados) values ($1, $2, 'image/webp', $3)", [fotoId, id, webp]);
-      await q.query(`update ${alvo.tabela} set fotos = fotos || $2::jsonb where id = $1`, [alvo.id, JSON.stringify([{ url: `/api/fotos/${fotoId}.webp`, alt: alvo.alt }])]);
+      await q.query(`update ${alvo.tabela} set fotos = fotos || $2::jsonb where id = $1`, [alvo.id, JSON.stringify([{ url: `/api/fotos/${fotoId}.webp`, alt: alvo.alt, w: medida.width, h: medida.height }])]);
       await q.query("update produtos set atualizado_em = now() where id = $1", [id]);
     });
     return produtoCompleto(db, id);
@@ -284,6 +306,7 @@ export async function rotasAdmin(api) {
       if (fotoId) await q.query("delete from fotos where id = $1", [fotoId]);
       await q.query(`update ${tabela} set fotos = $2 where id = $1`, [alvoId, JSON.stringify(fotos)]);
       await desativarSemFoto(q, id);
+      await conferirVitrine(q, id);
     });
     return produtoCompleto(db, id);
   });
@@ -347,6 +370,7 @@ export async function rotasAdmin(api) {
       const fotoIds = jsonb(rows[0].fotos).map((f) => idDaFoto(f.url)).filter(Boolean);
       if (fotoIds.length) await q.query("delete from fotos where id = any($1)", [fotoIds]);
       await desativarSemFoto(q, id);
+      await conferirVitrine(q, id);
       await totalPelasCores(q, id, req._usuario.id);
     });
     return produtoCompleto(db, id);

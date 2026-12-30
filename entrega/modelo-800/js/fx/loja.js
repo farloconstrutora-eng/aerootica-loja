@@ -98,6 +98,32 @@
     });
   }
 
+  /* Chegando de outra página com "#secao" (ex.: index.html#contato, vindo de Entrega): o salto nativo
+     acontece cedo, antes da vitrine carregar e do ScrollTrigger montar, e a altura da página muda depois,
+     o que deixava a pessoa longe da seção. Realinha na seção até a página assentar (4 s)
+     ou até a pessoa rolar por conta própria. */
+  var chegou = false; /* a página abriu já numa seção: sem animação de entrada (o conteúdo não pisca em branco) */
+  function chegada() {
+    var id = "";
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (er) { return; }
+    var el = id && document.getElementById(id);
+    if (!el) return;
+    chegou = true;
+    var fim = Date.now() + 4000, parou = false;
+    function parar() { parou = true; }
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (t) { window.addEventListener(t, parar, { once: true, passive: true }); });
+    function alvo() { return Math.max(0, el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)); }
+    (function alinhar() {
+      if (parou) return;
+      var y = alvo();
+      if (Math.abs(window.scrollY - y) > 2) {
+        if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+        else { try { window.scrollTo({ top: y, behavior: "instant" }); } catch (er) { window.scrollTo(0, y); } }
+      }
+      if (Date.now() < fim) setTimeout(alinhar, 150);
+    })();
+  }
+
   /* ---------- B. nome "Aero Ótica" letra a letra e título do topo ---------- */
   function topo() {
     var hero = $(".hero");
@@ -119,7 +145,7 @@
 
   /* ---------- C. seções entrando aos poucos ---------- */
   function secoes() {
-    if (calmo() || !G || !ST) return;
+    if (calmo() || !G || !ST || chegou) return;
     var alvos = $$("main > section:not(.hero) .section-head, .cat, .perk, .brands > li, .reviews > li, .reviews-foot, .store__media figure, .store__text, .visit__block, .map");
     if (!alvos.length) return;
     G.set(alvos, { opacity: 0, y: 28 });
@@ -153,7 +179,8 @@
     /* A tabela fica dentro do palco do óculos, atrás do giro (FARLO-85: antes ficava atrás do texto do topo).
        Assim nenhuma letra cruza o nome, o subtítulo, o texto ou os botões, no computador e no celular. */
     var hero = $(".hero .hero__media");
-    if (!hero || calmo()) return;
+    /* com foto no palco (sem giro 3D) a tabela ficaria escondida atrás dela: não liga */
+    if (!hero || calmo() || hero.querySelector(".hero__foto")) return;
     /* fundo decorativo: uma tabela de letras de exame de vista. Desfocada embaixo; nítida dentro da lente. */
     var LINHAS = ["E", "F P", "T O Z", "L P E D", "P E C F D", "E D F C Z P", "F E L O P Z D", "D E F P O T E C"];
     var tabela = '<div class="fx-lente__tabela">' + LINHAS.map(function (l, i) {
@@ -479,6 +506,7 @@
 
   function iniciar() {
     suave();
+    chegada();
     topo();
     secoes();
     giroTopo();

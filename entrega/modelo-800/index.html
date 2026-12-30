@@ -2,7 +2,27 @@
 <html lang="pt-BR" data-base="../">
 <head>
   <meta charset="utf-8">
-  <script>document.documentElement.className+=" js";</script>
+  <script>document.documentElement.className+=" js";
+  /* Chegando com "#secao" (ex.: Contato vindo de outra página): o conteúdo fica escondido até o HTML da seção
+     ser lido e a página pular direto para ela (chamada depois do rodapé, antes dos scripts pesados da vitrine),
+     sem mostrar o topo antes nem rolar devagar até lá. */
+  (function (d, h) {
+    if (h.length < 2) return;
+    d.className += " chegada";
+    var feito = false;
+    function fim() { d.className = d.className.replace(/ chegada\b/g, ""); }
+    function ir() {
+      if (feito) return;
+      feito = true;
+      var el = null;
+      try { el = document.getElementById(decodeURIComponent(h.slice(1))); } catch (e) { /* hash inválido */ }
+      if (el) el.scrollIntoView({ behavior: "instant", block: "start" });
+      fim();
+    }
+    window.AERO_CHEGADA = ir;
+    document.addEventListener("DOMContentLoaded", ir);
+    setTimeout(fim, 3000); /* rede de segurança: nunca deixa a página escondida */
+  })(document.documentElement, location.hash);</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aero Ótica | Óculos e armações em Goiânia</title>
   <meta name="description" content="Armações de marca própria e de grife, na Vila Rosa, Goiânia. Compre online e receba grátis em Goiânia e região.">
@@ -19,8 +39,13 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='40' fill='%23fff' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="../assets/css/aero.css">
+  <!-- fontes buscadas já no início: os títulos não aparecem com outra fonte antes da certa -->
+  <link rel="preload" href="../assets/fonts/cormorant-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/cormorant-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/aero.css?v=2">
   <link rel="stylesheet" href="css/fx.css">
+  <link rel="stylesheet" href="css/topo.css?v=4">
   <!-- Dados estruturados: endereço, telefone, e-mail e horário do site atual (27/11), A CONFIRMAR com a cliente. url/image: domínio final a confirmar. -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Optician", "name": "Aero Ótica", "telephone": "+55 62 99847-2767", "email": "contato@aerootica.com.br", "url": "https://aerootica.com.br/", "image": "https://aerootica.com.br/assets/img/site/og-aero.jpg", "address": {"@type": "PostalAddress", "streetAddress": "Galeria One, Av. Vitória esquina com Av. Padre Orlando Moraes, Qd 03, Lt 10, sala 1", "addressLocality": "Goiânia", "addressRegion": "GO", "postalCode": "74843-640", "addressCountry": "BR"}, "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "08:00", "closes": "18:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "08:00", "closes": "12:00"}]}</script>
 </head>
@@ -63,9 +88,8 @@
 
   <main id="conteudo">
 
-    <section id="inicio" class="hero hero--palco">
+    <section id="inicio" class="hero hero--fila">
       <div class="wrap hero__grid">
-        <p class="hero__name" aria-hidden="true">Aero Ótica</p>
         <div class="hero__text">
           <p class="eyebrow">Ótica na Vila Rosa, Goiânia</p>
           <h1 class="hero__title"><span>Seu olhar.</span> <span>Seu estilo.</span> <em>Sua melhor versão.</em></h1>
@@ -75,9 +99,24 @@
             <a class="btn btn--ghost" href="https://wa.me/5562998472767?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20Aero%20%C3%93tica%20e%20gostaria%20de%20atendimento." target="_blank" rel="noopener"><svg class="ico ico-wa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.42-.08-.12-.27-.2-.57-.34m-5.42 7.4h-.01a9.87 9.87 0 0 1-5.03-1.37l-.36-.22-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41Z"/></svg>Falar no WhatsApp</a>
           </div>
         </div>
-        <div class="hero__media" data-fx="giro" data-fit="contain" data-frames="../assets/img/giro/a001/giro-00.webp, ../assets/img/giro/a001/giro-01.webp, ../assets/img/giro/a001/giro-02.webp, ../assets/img/giro/a001/giro-03.webp, ../assets/img/giro/a001/giro-04.webp, ../assets/img/giro/a001/giro-05.webp, ../assets/img/giro/a001/giro-06.webp, ../assets/img/giro/a001/giro-07.webp, ../assets/img/giro/a001/giro-08.webp, ../assets/img/giro/a001/giro-09.webp, ../assets/img/giro/a001/giro-10.webp, ../assets/img/giro/a001/giro-11.webp, ../assets/img/giro/a001/giro-12.webp, ../assets/img/giro/a001/giro-13.webp, ../assets/img/giro/a001/giro-14.webp, ../assets/img/giro/a001/giro-15.webp, ../assets/img/giro/a001/giro-16.webp, ../assets/img/giro/a001/giro-17.webp, ../assets/img/giro/a001/giro-18.webp, ../assets/img/giro/a001/giro-19.webp, ../assets/img/giro/a001/giro-20.webp, ../assets/img/giro/a001/giro-21.webp, ../assets/img/giro/a001/giro-22.webp, ../assets/img/giro/a001/giro-23.webp, ../assets/img/giro/a001/giro-24.webp, ../assets/img/giro/a001/giro-25.webp, ../assets/img/giro/a001/giro-26.webp, ../assets/img/giro/a001/giro-27.webp, ../assets/img/giro/a001/giro-28.webp, ../assets/img/giro/a001/giro-29.webp, ../assets/img/giro/a001/giro-30.webp, ../assets/img/giro/a001/giro-31.webp, ../assets/img/giro/a001/giro-32.webp, ../assets/img/giro/a001/giro-33.webp, ../assets/img/giro/a001/giro-34.webp, ../assets/img/giro/a001/giro-35.webp">
-          <!-- FALTA DADO: foto principal da cliente (spec-entrega §4) -->
-          <span class="ph-img" style="--ph-ratio: 5 / 4" role="img" aria-label="Espaço para imagem: foto principal da loja, 4:5 no computador e 5:4 no celular"><span class="ph-img__txt">Espaço para imagem<br><small><span class="ph-d">Foto principal · 4:5</span><span class="ph-m">Foto principal · 5:4</span></small></span></span>
+        <!-- fila de fotos: a da frente nítida, as de trás desfocadas; troca sozinha (css/topo.css e js/topo.js) -->
+        <div class="fila" data-fila role="group" aria-roledescription="carrossel" aria-label="Fotos com óculos da loja">
+          <ul class="fila__fotos">
+            <li class="fila__foto" data-foto="1" data-pos="0" aria-hidden="false"><img src="../assets/img/site/topo-1-900.webp?v=2" srcset="../assets/img/site/topo-1-480.webp?v=2 480w, ../assets/img/site/topo-1-900.webp?v=2 900w" sizes="(max-width: 899px) 60vw, 384px" width="900" height="1200" fetchpriority="high" decoding="async" draggable="false" alt="Mulher usando óculos aviador hexagonal preto com lentes laranja."><a class="fila__btn" href="#vitrine" draggable="false" data-fila-btn><span>Ver óculos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+            <li class="fila__foto" data-foto="2" data-pos="1" aria-hidden="true"><img src="../assets/img/site/topo-2-900.webp?v=2" srcset="../assets/img/site/topo-2-480.webp?v=2 480w, ../assets/img/site/topo-2-900.webp?v=2 900w" sizes="(max-width: 899px) 60vw, 384px" width="900" height="1200" fetchpriority="low" decoding="async" draggable="false" alt="Mulher usando óculos aviador de metal com lentes azuladas claras."><a class="fila__btn" href="#vitrine" draggable="false" data-fila-btn><span>Ver óculos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+            <li class="fila__foto" data-foto="3" data-pos="2" aria-hidden="true"><img src="../assets/img/site/topo-3-900.webp?v=2" srcset="../assets/img/site/topo-3-480.webp?v=2 480w, ../assets/img/site/topo-3-900.webp?v=2 900w" sizes="(max-width: 899px) 60vw, 384px" width="900" height="1200" fetchpriority="low" decoding="async" draggable="false" alt="Mulher sorrindo com óculos quadrado preto e ponte de metal."><a class="fila__btn" href="#vitrine" draggable="false" data-fila-btn><span>Ver óculos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+            <li class="fila__foto" data-foto="4" data-pos="3" aria-hidden="true"><img src="../assets/img/site/topo-4-900.webp?v=2" srcset="../assets/img/site/topo-4-480.webp?v=2 480w, ../assets/img/site/topo-4-900.webp?v=2 900w" sizes="(max-width: 899px) 60vw, 384px" width="900" height="1200" fetchpriority="low" decoding="async" draggable="false" alt="Mulher usando óculos retangular marrom com lentes amarelas."><a class="fila__btn" href="#vitrine" draggable="false" data-fila-btn><span>Ver óculos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+            <li class="fila__foto" data-foto="5" data-pos="4" aria-hidden="true"><img src="../assets/img/site/topo-5-900.webp?v=2" srcset="../assets/img/site/topo-5-480.webp?v=2 480w, ../assets/img/site/topo-5-900.webp?v=2 900w" sizes="(max-width: 899px) 60vw, 384px" width="900" height="1200" fetchpriority="low" decoding="async" draggable="false" alt="Mulher sorrindo com óculos oval cor de vinho."><a class="fila__btn" href="#vitrine" draggable="false" data-fila-btn><span>Ver óculos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
+          </ul>
+          <button class="fila__volta" type="button" aria-label="Foto anterior" data-fila-volta><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <div class="fila__ctrl">
+            <button class="fila__ir" type="button" aria-label="Ver foto 1 de 5" aria-current="true"><i></i></button>
+            <button class="fila__ir" type="button" aria-label="Ver foto 2 de 5" aria-current="false"><i></i></button>
+            <button class="fila__ir" type="button" aria-label="Ver foto 3 de 5" aria-current="false"><i></i></button>
+            <button class="fila__ir" type="button" aria-label="Ver foto 4 de 5" aria-current="false"><i></i></button>
+            <button class="fila__ir" type="button" aria-label="Ver foto 5 de 5" aria-current="false"><i></i></button>
+            <button class="fila__pausa" type="button" aria-label="Pausar a troca de fotos" aria-pressed="false"><svg class="p-pausa" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h2.5v10H4zM9.5 3H12v10H9.5z"/></svg><svg class="p-tocar" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.5v11l9-5.5z"/></svg></button>
+          </div>
         </div>
       </div>
     </section>
@@ -168,6 +207,8 @@
               <div class="pag__prox" data-pag-prox></div>
               <p class="pag__info" data-pag-info aria-live="polite"></p>
             </nav>
+            <!-- Filtros ligados, no fim da vitrine: quem rolou até aqui entende por que vê menos peças (m800.js, pintarAtivos) -->
+            <p class="ativos" data-ativos hidden></p>
             <div class="empty" data-empty hidden>
               <p>Nenhuma peça com esses filtros. Tente outra combinação.</p>
               <button class="btn btn--ghost btn--sm" type="button" data-clear>Limpar filtros</button>
@@ -371,15 +412,17 @@
   <div class="toast" role="status" aria-live="polite" data-toast hidden></div>
 
   <!-- data/produtos.js: só a semente do modo demo do api.js (produtos de exemplo); com o servidor no ar, sai -->
+  <!-- chegada com #secao: pula para a seção aqui, antes dos scripts da vitrine (ver <head>) -->
+  <script>window.AERO_CHEGADA && window.AERO_CHEGADA();</script>
   <script src="../data/produtos.js"></script>
-  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/api.js?v=2"></script>
   <script src="../assets/js/aero.js"></script>
-  <script src="js/m800.js"></script>
+  <script src="js/m800.js?v=2"></script>
   <script src="js/fx/fx.js"></script>
+  <script src="js/topo.js?v=4" defer></script>
   <script src="js/fx/vendor/gsap.min.js" defer></script>
   <script src="js/fx/vendor/ScrollTrigger.min.js" defer></script>
   <script src="js/fx/vendor/lenis.min.js" defer></script>
-  <script src="js/fx/giro.js" defer></script>
   <script src="js/fx/loja.js" defer></script>
 </body>
 </html>

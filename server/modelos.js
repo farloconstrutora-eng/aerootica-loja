@@ -25,7 +25,7 @@ export function usuario(r, { interno = false, semCpf = false } = {}) {
 }
 
 export const COLS_PRODUTO = `id, nome, categoria, linha, marca, preco, preco_promocional, promocao_ate::text as promocao_ate,
-  descricao, fotos, giro, estoque, ativo, criado_em, atualizado_em`;
+  descricao, fotos, giro, estoque, ativo, vitrine_modo, vitrine_foto, criado_em, atualizado_em`;
 
 /* `publico`: na loja, promoção vencida sai como null (recomendação do contrato §2, tela e servidor nunca divergem). */
 export function produto(r, { publico = false } = {}) {
@@ -37,6 +37,8 @@ export function produto(r, { publico = false } = {}) {
     promocaoAte: publico && !vale ? null : dia(r.promocao_ate),
     descricao: r.descricao || "", fotos: json(r.fotos, []), estoque: r.estoque, ativo: !!r.ativo,
     criadoEm: iso(r.criado_em), atualizadoEm: iso(r.atualizado_em),
+    // vitrine: "armacao" mostra a capa no cartão de sempre; "pose" mostra a foto escolhida (foto = url) num cartão maior
+    vitrine: { modo: r.vitrine_modo || "armacao", foto: r.vitrine_modo === "pose" ? r.vitrine_foto || null : null },
   };
   const giro = json(r.giro, null);
   if (giro && giro.length) p.giro = giro;

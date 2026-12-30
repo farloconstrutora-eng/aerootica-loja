@@ -52,6 +52,7 @@
   function seloSit(p) { var s = situacao(p); return '<span class="psit psit--' + s + '">' + SIT_TXT[s] + "</span>"; }
   /* lista: com promoção valendo, selo "Promoção" e o preço promocional embaixo do normal riscado */
   function seloPromo(p) { return A.promo(p) ? ' <span class="psit psit--promo">Promoção</span>' : ""; }
+  function seloPose(p) { return p.vitrine && p.vitrine.modo === "pose" ? ' <span class="psit psit--pose">Com pose</span>' : ""; }
   function precoLinha(p) {
     var o = A.promo(p);
     return o ? '<s class="prow__old"><span class="sr-only">De </span>' + money(o.de) + '</s> <span class="prow__promo"><span class="sr-only">por </span>' + money(o.por) + "</span>" : money(p.preco);
@@ -109,7 +110,7 @@
     var borda = s === "ativo" && (temEsgotado(p) || temAcabando(p)) ? "acabando" : s;
     return '<li class="prow prow--' + borda + '" data-prow="' + esc(p.id) + '">' +
       '<span class="prow__img">' + miniatura(p) + "</span>" +
-      '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + selosCor(p) + seloPromo(p) + "</p>" +
+      '<div class="prow__info"><p class="prow__name">' + esc(p.nome) + " " + seloSit(p) + selosCor(p) + seloPromo(p) + seloPose(p) + "</p>" +
         '<p class="prow__meta">' + (TIPOS[p.categoria] ? esc(TIPOS[p.categoria]) + " · " : "") + esc(LINHAS[p.linha] || p.linha) + (p.marca ? " · " + esc(p.marca) : "") +
         ((p.cores || []).length ? " · " + plural(p.cores.length, "cor", "cores") : "") + "</p></div>" +
       '<p class="prow__price"><span class="prow__k">Preço </span>' + precoLinha(p) + "</p>" +
@@ -242,7 +243,7 @@
     salvoNaLoja: "Produto salvo. Já está na loja.",
     salvoEscondido: "Produto salvo e escondido da loja."
   };
-  var E = { aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], estBase: 0, estManual: null, marca: null, promoAte: null, corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
+  var E = { vit: { modo: "armacao", k: null }, aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], estBase: 0, estManual: null, marca: null, promoAte: null, corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
 
   function reais(c) { return c ? (c / 100).toFixed(2).replace(".", ",") : ""; }
   function centavos(v) {
@@ -291,6 +292,17 @@
             '<ol class="pcores" data-pc-lista></ol>' +
             '<button class="btn btn--sm btn--ghost pcores__add" type="button" data-pc-add>Adicionar cor</button>' +
             '<p class="cf__msg pcores__msg" role="status" data-pc-msg></p>' +
+          "</section>" +
+          '<section class="ped__sec" aria-labelledby="pf-vit-t">' +
+            '<h2 class="ped__h pvit__t" id="pf-vit-t">Na vitrine <span class="tajuda"><button type="button" data-tajuda aria-expanded="false" aria-controls="pf-vit-ajuda" aria-label="Ajuda: na vitrine">i</button><span class="tajuda__txt" id="pf-vit-ajuda" role="note" hidden>Foto da armação: o cartão de sempre, com a capa. Foto com pose: um cartão maior, com a foto de alguém usando a peça. Ela pode ser de qualquer cor do produto.</span></span></h2>' +
+            '<div class="field pvit" id="pf-vit" tabindex="-1" data-pf-vit-box>' +
+              '<div class="tabs pvit__modo" role="group" aria-labelledby="pf-vit-t">' +
+                '<button class="chip" type="button" data-pf-vit="armacao">Foto da armação</button>' +
+                '<button class="chip" type="button" data-pf-vit="pose">Foto com pose</button>' +
+              "</div>" +
+              '<div class="pvit__fotos" role="group" aria-label="Escolha a foto com pose" data-pf-vit-fotos hidden></div>' +
+              '<span class="err" id="pf-vit-e">Escolha a foto com pose.</span>' +
+            "</div>" +
           "</section>" +
           '<section class="ped__sec" aria-labelledby="pf-dados-t">' +
             '<h2 class="ped__h" id="pf-dados-t">Sobre a peça</h2>' +
@@ -369,6 +381,7 @@
     $("[data-pf-up-txt]", d.box).textContent = n >= MAX_FOTOS ? "Limite de " + MAX_FOTOS + " fotos" : n ? "Adicionar mais fotos" : d.cor ? "Adicionar fotos desta cor" : "Adicionar fotos";
     if (n) marca("pf-fotos", false);
     if (foco) { var el = $(foco, d.box); if (el && !el.disabled) el.focus(); else up.focus(); }
+    pintarVit();
     previa();
   }
   function addFotos(inp) {
@@ -376,7 +389,10 @@
     arqs.forEach(function (a) {
       if (d.fotos.length >= MAX_FOTOS) { erros.push("Limite de " + MAX_FOTOS + " fotos."); return; }
       if (!/^image\/(jpeg|png|webp)$/.test(a.type)) { erros.push(a.name + ": use JPG, PNG ou WebP."); return; }
-      d.fotos.push({ k: chave(), url: URL.createObjectURL(a), alt: "", file: a }); n++;
+      var nova = { k: chave(), url: URL.createObjectURL(a), alt: "", file: a };
+      d.fotos.push(nova); n++;
+      /* largura e altura: a prévia já mostra a foto em pé no formato certo */
+      var im = new Image(); im.onload = function () { nova.w = im.naturalWidth; nova.h = im.naturalHeight; previa(); }; im.src = nova.url;
     });
     inp.value = "";
     m.textContent = (n ? (n === 1 ? "Foto adicionada." : n + " fotos adicionadas.") + " Elas vão para a loja quando você salvar. " : "") + erros.filter(function (e, i, l) { return l.indexOf(e) === i; }).join(" ");
@@ -390,7 +406,7 @@
   /* ----- cores da tela (FARLO-208): { k, id?, nome, hex, ativo, estoque, fotos, servidor, salvo }.
      Como as fotos, só vão para o servidor no "Salvar produto". E.coresServidor = ids que o servidor tem, na ordem dele. ----- */
   function corK(k) { return E.cores.filter(function (c) { return c.k === k; })[0]; }
-  function daTela(fotos) { return (fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { k: chave(), url: f.url, alt: f.alt || "" }; }); }
+  function daTela(fotos) { return (fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { k: chave(), url: f.url, alt: f.alt || "", w: f.w, h: f.h }; }); }
   function chaves(l) { return l.map(function (x) { return x.k; }); }
   function dadosCor(c) { return { nome: c.nome.trim(), hex: c.hex || null, ativo: c.ativo, estoque: c.estoque }; }
   /* só o que mudou: mandar o estoque sem ter mexido nele desfaria uma venda feita com esta tela aberta */
@@ -536,7 +552,36 @@
       estoque: f.estoque.value.trim() === "" ? NaN : +A.digits(f.estoque.value), ativo: f.ativo.checked
     };
   }
-  function retrato() { var d = ler(); d.fotos = chaves(E.fotos); d.cores = E.cores.map(function (c) { return [c.k, dadosCor(c), chaves(c.fotos)]; }); return JSON.stringify(d); }
+  /* ----- na vitrine: foto da armação ou foto com pose (E.vit.k = chave da foto escolhida, do produto ou de uma cor) ----- */
+  function todasFotos() {
+    var l = E.fotos.map(function (f, i) { return { f: f, cor: null, txt: i ? "Foto " + (i + 1) : "Capa" }; });
+    E.cores.forEach(function (c, ci) { c.fotos.forEach(function (f, i) { l.push({ f: f, cor: c, txt: corRotulo(c, ci) + (c.fotos.length > 1 ? ", foto " + (i + 1) : "") }); }); });
+    return l;
+  }
+  function fotoVit() { var k = E.vit.k; return todasFotos().filter(function (x) { return x.f.k === k; })[0] || null; }
+  function pintarVit(foco) {
+    var box = $("[data-pf-vit-box]"); if (!box) return;
+    var l = todasFotos(), pose = E.vit.modo === "pose";
+    if (E.vit.k && !fotoVit()) E.vit.k = null; /* a foto escolhida foi removida */
+    $$("[data-pf-vit]", box).forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-pf-vit") === E.vit.modo ? "true" : "false"); });
+    var g = $("[data-pf-vit-fotos]", box);
+    g.hidden = !pose;
+    g.innerHTML = pose ? (l.length ? l.map(function (x) {
+      return '<button class="pvit__f" type="button" data-pf-vit-f="' + x.f.k + '" aria-pressed="' + (x.f.k === E.vit.k) + '"><img src="' + esc(x.f.url) + '" alt="" loading="lazy">' + esc(x.txt) + "</button>";
+    }).join("") : '<p class="help">Adicione fotos ao produto ou a uma cor para escolher a da pose.</p>') : "";
+    if (!pose || E.vit.k) box.classList.remove("is-invalid");
+    if (foco) { var el = $(foco, box); if (el) el.focus(); }
+  }
+  /* url da foto de pose depois de salvar as fotos: a mesma posição na lista que o servidor devolveu */
+  function vitrineSalva(p) {
+    if (E.vit.modo !== "pose") return { modo: "armacao", foto: null };
+    var x = fotoVit(); if (!x) return null;
+    var lista = x.cor ? E.cores.indexOf(x.cor) >= 0 && (p.cores.filter(function (c) { return c.id === x.cor.id; })[0] || {}).fotos : p.fotos;
+    var i = (x.cor ? x.cor.fotos : E.fotos).indexOf(x.f), f = lista && lista[i];
+    return f ? { modo: "pose", foto: f.url } : null;
+  }
+
+  function retrato() { var d = ler(); d.vit = [E.vit.modo, E.vit.k]; d.fotos = chaves(E.fotos); d.cores = E.cores.map(function (c) { return [c.k, dadosCor(c), chaves(c.fotos)]; }); return JSON.stringify(d); }
   function mudou() { return E.aberta && retrato() !== E.base; }
 
   /* ----- prévia ----- */
@@ -550,7 +595,8 @@
     var d = ler(), n = d.estoque >= 0 ? d.estoque : 0, fora = n === 0;
     var p = { id: "previa", nome: d.nome || "Nome do produto", categoria: d.categoria, linha: d.linha, marca: d.marca,
       preco: d.preco > 0 ? d.preco : 0, precoPromocional: d.precoPromocional > 0 ? d.precoPromocional : null, promocaoAte: d.promocaoAte,
-      fotos: E.fotos.map(function (f) { return { url: f.url, alt: d.nome || "Foto do produto" }; }),
+      fotos: E.fotos.map(function (f) { return { url: f.url, alt: d.nome || "Foto do produto", w: f.w, h: f.h }; }),
+      vitrine: E.vit.modo === "pose" && fotoVit() ? { modo: "pose", foto: fotoVit().f.url } : { modo: "armacao", foto: null },
       estoque: n, cores: E.cores.map(function (c, i) { return { id: c.k, nome: corRotulo(c, i), hex: c.hex, ativo: c.ativo, estoque: c.estoque, fotos: c.fotos }; }) };
     $$("[data-pprev-aba]").forEach(function (b) {
       var on = b.getAttribute("data-pprev-aba") === E.aba;
@@ -604,6 +650,10 @@
     E.marca = p && p.linha === "propria" ? p.marca || null : null;
     E.promoAte = p ? p.promocaoAte || null : null;
     E.aba = "vitrine"; E.criado = false;
+    /* foto de pose salva -> a chave dela na tela */
+    var vu = p && p.vitrine && p.vitrine.modo === "pose" && p.vitrine.foto, vk = null;
+    if (vu) E.fotos.concat.apply(E.fotos, E.cores.map(function (c) { return c.fotos; })).some(function (f) { if (f.url === vu) vk = f.k; return !!vk; });
+    E.vit = { modo: vk ? "pose" : "armacao", k: vk };
     var box = $("[data-ped]");
     box.innerHTML = tela(p);
     E.aberta = true;
@@ -665,7 +715,10 @@
     var erroData = d.promocaoAte && !temPromo ? T.dataSemPromo : d.promocaoAte && d.promocaoAte < A.hoje() && d.promocaoAte !== E.promoAte ? T.dataPassou : ""; /* a que já tinha vencido pode ficar */
     ok = marca("pf-ate", !!erroData, erroData) && ok;
     ok = marca("pf-est", !(d.estoque >= 0) || !/^\d+$/.test(f.estoque.value.trim())) && ok;
-    return ok;
+    var semPose = E.vit.modo === "pose" && !fotoVit();
+    $("[data-pf-vit-box]").classList.toggle("is-invalid", semPose);
+    if (semPose && ok) { $("[data-pf-vit-box]").scrollIntoView({ block: "center" }); $("[data-pf-vit-box]").focus(); }
+    return ok && !semPose;
   }
   function primeiroInvalido() {
     var inv = $('.ped__form [aria-invalid="true"]');
@@ -767,6 +820,8 @@
          em estoque ou cor: mandar o número de quando a tela abriu desfaria uma venda feita enquanto isso. */
       var campos = Object.assign({}, d);
       if (somaCores(E.cores) != null || (!mexeuCores && d.estoque === E.estBase)) delete campos.estoque;
+      var vit = vitrineSalva(acha(id));
+      if (vit) campos.vitrine = vit;
       return P().chamar(API.admin.salvarProduto(id, campos));
     }).then(function (p) {
       trocar(p);
@@ -781,6 +836,7 @@
         var k0 = "pc-" + e.cor.k; mapa = { nome: k0, hex: k0 + "-hex", estoque: k0 + "-est" };
         if (Object.keys(e.campos).some(function (k) { return mapa[k]; })) abrirCor(e.cor, true);
       }
+      if (e && e.campos && e.campos.vitrine) { var vb = $("[data-pf-vit-box]"); vb.classList.add("is-invalid"); $("#pf-vit-e").textContent = e.campos.vitrine; vb.focus(); return; }
       Object.keys((e && e.campos) || {}).forEach(function (k) { if (mapa[k]) { marca(mapa[k], true, e.campos[k]); achou = true; } });
       if (achou) { primeiroInvalido(); return; }
       al.textContent = (e && e.codigo === "sem_espaco" ? "Sem espaço no navegador para guardar as fotos da demonstração. Use fotos menores ou menos fotos." : P().msg(e)) +
@@ -812,6 +868,8 @@
       var t = e.target, b;
       if (t.closest("[data-ped-back]") || t.closest("[data-pf-cancel]")) { sair(false); return; }
       if (t.closest("[data-pf-del]")) { apagar(); return; }
+      if ((b = t.closest("[data-pf-vit]"))) { E.vit.modo = b.getAttribute("data-pf-vit"); pintarVit('[data-pf-vit="' + E.vit.modo + '"]'); previa(); return; }
+      if ((b = t.closest("[data-pf-vit-f]"))) { E.vit.k = b.getAttribute("data-pf-vit-f"); pintarVit('[data-pf-vit-f="' + E.vit.k + '"]'); previa(); return; }
       if (cliqueCor(t)) return;
       var o = donoDe(t), fmsg = $("[data-pf-foto-msg]", o.box);
       if (t.closest("[data-pprev-open]")) { abrirPrevia(); return; }

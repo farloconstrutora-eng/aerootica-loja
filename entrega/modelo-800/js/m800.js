@@ -521,7 +521,7 @@
     if (!estado) { estado = document.createElement("div"); estado.setAttribute("data-shop-state", ""); grid.parentNode.insertBefore(estado, grid.nextSibling); }
     pintarFiltros();
     if (V.estado === "carregando" || V.estado === "erro") {
-      vazio.hidden = true; nav.hidden = true;
+      vazio.hidden = true; nav.hidden = true; pintarAtivos(true);
       if (V.estado === "erro") { grid.innerHTML = ""; grid.removeAttribute("aria-busy"); estado.innerHTML = caixaErro(V.erro); cont.textContent = ""; }
       else { grid.innerHTML = esqueleto(V.pp); grid.setAttribute("aria-busy", "true"); estado.innerHTML = ""; cont.textContent = "Carregando…"; }
       return;
@@ -538,10 +538,28 @@
       return;
     }
     grid.innerHTML = V.itens.map(card).join("");
+    pintarAtivos();
     vazio.hidden = V.itens.length > 0;
     if (!V.itens.length) pintarVazio();
     cont.textContent = (V.tipo ? tipoTxt(V.tipo) + ": " : "") + V.total + (V.total === 1 ? " peça" : " peças") + (V.linha ? " " + LINHA_TXT[V.linha] : "");
     pintarPaginas();
+  }
+  /* Fim da vitrine: uma frase com os filtros ligados.
+     Quem rola até o fim sem ver a lateral (ou a faixa de filtros lá em cima, no celular) entende por que há poucas peças.
+     Some sem filtro, e quando a vitrine fica vazia (aí o aviso de vazio já explica). */
+  function pintarAtivos(esconder) {
+    var box = document.querySelector("[data-ativos]");
+    if (!box) return;
+    box.hidden = !!esconder || filtroVazio() || !V.itens.length;
+    if (box.hidden) return;
+    var txt = function (k) { var b = document.querySelector('[data-f="' + k + '"][data-v="' + String(V[k]).replace(/"/g, "") + '"]'); return b ? b.textContent.trim() : V[k]; };
+    var l = [];
+    if (V.busca) l.push("busca \u201c" + V.busca + "\u201d");
+    if (V.tipo) l.push(txt("tipo"));
+    if (V.linha) l.push(txt("linha"));
+    if (V.marca) l.push(txt("marca"));
+    var n = V.total, lista = l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l[0];
+    box.textContent = (l.length > 1 ? "Filtros ligados: " : "Filtro ligado: ") + lista + ". Por isso aparece" + (n === 1 ? " só 1 peça." : "m só " + n + " peças.");
   }
   /* Vitrine sem peças com o filtro. Só o Tipo escolhido e nada dele na loja (ex.: ainda não há óculos de sol):
      frase própria, com WhatsApp e "Ver todas as peças". Com outros filtros juntos, a frase de sempre. */

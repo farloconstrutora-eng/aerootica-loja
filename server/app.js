@@ -13,6 +13,7 @@ import { rotasAuth } from "./rotas/auth.js";
 import { rotasLoja } from "./rotas/loja.js";
 import { rotasAdmin } from "./rotas/admin.js";
 import { rotasPagamento } from "./rotas/pagamento.js";
+import { rotasTopo, topoNoHtml } from "./topo.js";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 /* Só estas pastas do repositório vão para a internet (nunca server/, db/, node_modules, .env). */
@@ -76,6 +77,7 @@ export async function montarApp({ db, cfg = lerConfig(), logger = true } = {}) {
     await rotasLoja(api);
     await rotasPagamento(api);
     await rotasAdmin(api);
+    await rotasTopo(api);
     api.setNotFoundHandler((req, reply) => reply.status(404).send({ erro: { codigo: "nao_encontrado", mensagem: "Rota não encontrada." } }));
   }, { prefix: "/api" });
 
@@ -85,6 +87,8 @@ export async function montarApp({ db, cfg = lerConfig(), logger = true } = {}) {
   async function servirHtml(reply, arquivo, ligarApi) {
     let html;
     try { html = await readFile(arquivo, "utf8"); } catch { return false; }
+    // página inicial: as fotos do topo trocadas pelo painel já vão no HTML (sem falha nenhuma derrubar a página)
+    if (ligarApi && /modelo-800[\\/]index\.html$/.test(arquivo)) html = await topoNoHtml(db, html).catch(() => html);
     if (ligarApi) {
       const i = html.search(/<script[^>]+assets\/js\/api\.js/);
       html = i >= 0 ? html.slice(0, i) + LIGA_API + "\n  " + html.slice(i) : html.replace("</head>", `  ${LIGA_API}\n</head>`);
