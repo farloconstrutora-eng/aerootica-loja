@@ -34,22 +34,23 @@ a.fila__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; 
 
 /* mouse em cima da foto da frente: ela cresce um pouco e ganha mais sombra (a troca automática continua) */
 @media (hover: hover) and (pointer: fine) {
-  .fila__foto[data-pos="0"]:hover, .fila:has(.fila__volta:hover) .fila__foto[data-pos="0"] { transform: scale(1.04); box-shadow: 0 30px 60px -24px rgba(17, 17, 18, .45); transition-duration: .45s, .8s, .9s, .45s; }
+  .fila__foto[data-pos="0"]:hover, .fila:has(.fila__volta:hover, .fila__vai:hover) .fila__foto[data-pos="0"] { transform: scale(1.04); box-shadow: 0 30px 60px -24px rgba(17, 17, 18, .45); transition-duration: .45s, .8s, .9s, .45s; }
 }
 
-/* seta para voltar à foto anterior, na borda esquerda da foto da frente */
-.fila__volta { position: absolute; z-index: 7; left: 1.1rem; top: calc(var(--alt) / 2); display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0;
+/* setas: voltar (borda esquerda da foto da frente) e avançar (borda direita) */
+.fila__volta, .fila__vai { position: absolute; z-index: 7; left: 1.1rem; top: calc(var(--alt) / 2); display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0;
   border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--ink); box-shadow: 0 4px 14px -6px rgba(17, 17, 18, .35); cursor: pointer;
   transition: opacity .3s var(--ease), background .25s var(--ease), color .25s var(--ease), transform .25s var(--ease); }
-.fila__volta svg { width: 20px; height: 20px; }
-.fila__volta:hover { background: var(--ink); color: var(--white); }
-.fila__volta:active { transform: scale(.94); }
-.fila__volta:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.fila:not(.is-on) .fila__volta { visibility: hidden; }
+.fila__volta svg, .fila__vai svg { width: 20px; height: 20px; }
+@media (hover: hover) { .fila__volta:hover, .fila__vai:hover { background: var(--ink); color: var(--white); } } /* no celular o toque não deixa a seta preta */
+.fila__volta:active, .fila__vai:active { transform: scale(.94); }
+.fila__volta:focus-visible, .fila__vai:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fila__vai { left: calc(var(--larg) - 1.1rem - 44px); }
+.fila:not(.is-on) .fila__volta, .fila:not(.is-on) .fila__vai { visibility: hidden; }
 /* com mouse, a seta aparece quando o mouse está sobre as fotos; no celular fica sempre à vista */
 @media (hover: hover) and (pointer: fine) {
-  .fila__volta { opacity: 0; }
-  .fila:hover .fila__volta, .fila__volta:focus-visible { opacity: 1; }
+  .fila__volta, .fila__vai { opacity: 0; }
+  .fila:hover .fila__volta, .fila:hover .fila__vai, .fila__volta:focus-visible, .fila__vai:focus-visible { opacity: 1; }
 }
 
 /* controles: uma linha por foto (a atual vai enchendo até a troca) e o botão de pausar */
@@ -72,6 +73,12 @@ a.fila__btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; 
 @media (max-width: 899px) {
   .hero--fila { --larg: min(60vw, 20rem); --alt: calc(var(--larg) / .75); padding-top: 1.25rem; }
   .fila { order: -1; }
+  /* celular: setas menores, mais perto da borda */
+  .fila__volta, .fila__vai { width: 34px; height: 34px; margin-top: -17px; }
+  .fila__volta svg, .fila__vai svg { width: 16px; height: 16px; }
+  .fila__volta { left: .6rem; }
+  .fila__vai { left: calc(var(--larg) - .6rem - 34px); }
+  .fila__volta::after, .fila__vai::after { content: ""; position: absolute; inset: -5px; } /* toque continua com 44px */
   .fila__btn { left: .75rem; bottom: .75rem; gap: .45rem; max-width: calc(100% - 1.5rem); padding: 0 .9rem; font-size: .7rem; letter-spacing: .07em; }
 }
 @media (prefers-reduced-motion: no-preference) {

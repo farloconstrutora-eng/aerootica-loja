@@ -33,8 +33,9 @@
     fila.classList.toggle("is-auto", !pausado);
   });
 
-  /* seta: volta uma foto; o tempo da foto recomeça do zero */
+  /* setas: voltam ou avançam uma foto; o tempo da foto recomeça do zero */
   fila.querySelector("[data-fila-volta]").addEventListener("click", function () { ir(atual - 1); });
+  fila.querySelector("[data-fila-vai]").addEventListener("click", function () { ir(atual + 1); });
   fila.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) parar("foco", true); });
   fila.addEventListener("focusout", function () { parar("foco", false); });
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { parar("fora", !es[es.length - 1].isIntersecting); }).observe(fila);
