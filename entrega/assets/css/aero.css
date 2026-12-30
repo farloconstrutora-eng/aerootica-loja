@@ -2327,3 +2327,23 @@ mark { background: #fde68a; color: var(--ink); border-radius: 2px; padding: 0 1p
 .pmini__foto { aspect-ratio: 1100 / 512; background: var(--line); }
 .pmini__l { height: .9rem; width: 70%; margin: 0 1rem; border-radius: 99px; background: var(--line); }
 .pmini__l--c { width: 40%; }
+
+/* Pedidos da cliente (30/12): WhatsApp bem visível em cima e embaixo, pontos do topo, preço discreto e foto na loja */
+.btn--wa { background: var(--wa); border-color: var(--wa); color: var(--ink); font-weight: 600; }
+.btn--wa:hover { background: #1ebe5d; border-color: #1ebe5d; color: var(--ink); }
+.btn--wa.btn:not(.btn--ghost):not(.btn--light) .ico-wa { color: currentColor; }
+.btn--wa:focus-visible { box-shadow: var(--ring); }
+.btn--grande { --h: 58px; padding: 0 2.2rem; font-size: .86rem; }
+.hero__pontos { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; color: var(--ink-2); font-size: clamp(1rem, .95rem + .3vw, 1.15rem); max-width: 34rem; }
+.hero__pontos li { display: flex; align-items: flex-start; gap: .65rem; }
+.hero__pontos li::before { content: ""; flex: none; width: 1.15rem; height: 1.15rem; margin-top: .2em; border-radius: 50%;
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 68% no-repeat; }
+.card__price { font-size: .86rem; color: var(--ink-2); font-weight: 400; }
+.pdp__price { font-size: 1.05rem; color: var(--ink-2); font-weight: 400; }
+.store__media--uma { grid-template-columns: minmax(0, 1fr); max-width: 30rem; }
+.store__media--uma figure:last-child { margin-bottom: 0; }
+.store__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
+.cta-final { background: var(--paper); }
+.cta-final__in { display: grid; justify-items: center; text-align: center; gap: 1.1rem; }
+.cta-final .lead { max-width: 34rem; }
+.cta-final__tel { margin: 0; font-size: var(--step--1); color: var(--ink-2); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
