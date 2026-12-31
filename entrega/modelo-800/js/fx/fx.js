@@ -72,7 +72,7 @@
   function vitrine() {
     var grid = $("[data-grid]");
     if (!grid) return;
-    var io = null, vistos = {}, antes = null;
+    var io = null, vistos = {}, antes = null, yAntes = 0;
     /* o link muda com a cor escolhida (FARLO-226): o cartão é identificado pelo data-card (id do produto) */
     function chave(c) {
       var id = c.getAttribute("data-card");
@@ -84,7 +84,7 @@
     function fotografar() {
       zoomFechar(true); /* cartão aumentado volta ao tamanho na hora: a posição medida é a da grade */
       if (calmo()) return;
-      antes = {};
+      antes = {}; yAntes = window.scrollY;
       cards().forEach(function (c) { var r = c.getBoundingClientRect(); antes[chave(c)] = { x: r.left, y: r.top, el: c }; });
     }
     document.addEventListener("click", function (e) {
@@ -129,6 +129,8 @@
     function entrar() {
       if (io) { io.disconnect(); io = null; }
       var lista = cards();
+      /* a página rolou junto (filtro feito no meio da lista): as posições guardadas não valem mais */
+      if (antes && Math.abs(window.scrollY - yAntes) > 40) antes = null;
       /* grade redesenhada por filtro: reorganiza em vez de entrar */
       if (antes && lista.length) { vistos = {}; lista.forEach(function (c) { vistos[chave(c)] = 1; }); reorganizar(lista); return; }
       antes = null;
@@ -328,9 +330,11 @@
       if (url.pathname === location.pathname && url.search === location.search) return; /* mesma página: só âncora */
       e.preventDefault();
       try { sessionStorage.setItem("fx-fade", "1"); } catch (er) { /* sem sessionStorage */ }
-      var fim = function () { location.href = a.href; };
+      /* uma vez só: o tempo de reserva ficava guardado com a página e, no "voltar", levava de novo para o produto */
+      var foi = false, reserva = 0;
+      var fim = function () { if (foi) return; foi = true; clearTimeout(reserva); location.href = a.href; };
       var an = anima(corpo, [{ opacity: 1 }, { opacity: 0 }], 150, 0, ENTRA, "forwards");
-      if (an) { an.onfinish = fim; setTimeout(fim, 400); } else fim();
+      if (an) { an.onfinish = fim; reserva = setTimeout(fim, 400); } else fim();
     });
     /* voltar pelo navegador com a página guardada em cache: nunca fica apagada */
     window.addEventListener("pageshow", function (e) { if (e.persisted) corpo.getAnimations && corpo.getAnimations().forEach(function (a) { a.cancel(); }); });

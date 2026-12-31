@@ -130,7 +130,8 @@
     var v = p && p.vitrine, url = v && v.modo === "pose" && v.foto;
     if (!url) return null;
     var achou = null;
-    [{ fotos: p.fotos, cor: null }].concat(A.cores(p).map(function (c) { return { fotos: c.fotos, cor: c }; })).some(function (o) {
+    /* as cores primeiro: na loja p.fotos repete as fotos da 1ª cor, e a dona da foto é a cor */
+    A.cores(p).map(function (c) { return { fotos: c.fotos, cor: c }; }).concat({ fotos: p.fotos, cor: null }).some(function (o) {
       var f = (o.fotos || []).filter(function (x) { return x && x.url === url; })[0];
       if (f) achou = { foto: f, cor: o.cor };
       return !!f;
@@ -219,9 +220,10 @@
     /* com pose: o cartão abre na cor da foto de pose (ela mostra a peça nessa cor) */
     var cor = A.corCard(p, o.cor || (vp && vp.cor && A.estoqueCor(p, vp.cor) > 0 ? vp.cor.id : null)), total = Math.max(0, o.estoque | 0), n = cor ? A.estoqueCor(p, cor) : total, fora = total === 0, corFora = !fora && n === 0;
     var varias = A.cores(p).length > 1, fotos = A.fotosCard(p, cor), fi = fotos[o.foto] ? o.foto | 0 : 0, pf = { nome: p.nome, fotos: fotos };
-    /* com pose, a foto de pose vem primeiro (as outras seguem nas setas); trocar de cor não troca o formato do cartão */
+    /* com pose, a foto de pose vem primeiro (as outras seguem nas setas); trocar de cor não troca o formato do cartão,
+       mas a foto passa a ser a da cor escolhida */
     var pose = vp ? (A.retrato(vp.foto) ? "lado" : "cima") : "";
-    if (vp) { fotos = [vp.foto].concat(fotos.filter(function (f) { return f.url !== vp.foto.url; })); fi = fotos[o.foto] ? o.foto | 0 : 0; pf = { nome: p.nome, fotos: fotos }; }
+    if (vp && (!vp.cor || vp.cor === cor)) { fotos = [vp.foto].concat(fotos.filter(function (f) { return f.url !== vp.foto.url; })); fi = fotos[o.foto] ? o.foto | 0 : 0; pf = { nome: p.nome, fotos: fotos }; }
     var href = o.previa ? null : "produto.html?id=" + encodeURIComponent(p.id) + (cor ? "&amp;cor=" + encodeURIComponent(cor.id) : "");
     var link = function (txt, attrs) { return href ? '<a href="' + href + '"' + (attrs || "") + ">" + txt + "</a>" : txt; };
     var aviso = corFora ? "Esta cor esgotou." : !fora && n <= A.ACABANDO ? (n === 1 ? "Última unidade" : "Últimas " + n + " unidades") : "";
@@ -287,7 +289,7 @@
   A.deslizar = function (sel, passar) {
     var g = null, passou = 0;
     document.addEventListener("pointerdown", function (e) {
-      g = null;
+      g = null; passou = 0; /* o deslize não gera clique: sem zerar aqui, ele engoliria o próximo toque */
       if (e.pointerType === "mouse" || !e.isPrimary || !e.target.closest || e.target.closest("button")) return;
       var m = e.target.closest(sel);
       if (m) g = { m: m, id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -407,7 +409,8 @@
     if (!open) return;
     if (e.key === "Escape") { A.closeModal(open); return; }
     if (e.key !== "Tab") return;
-    var items = open.querySelectorAll('a[href], button:not([disabled]):not([hidden]), input:not([disabled]), select, [tabindex="0"]');
+    /* só o que aparece: o rodapé do carrinho vazio fica escondido e o último botão dele deixava o Tab sair da janela */
+    var items = Array.prototype.filter.call(open.querySelectorAll('a[href], button:not([disabled]):not([hidden]), input:not([disabled]), select, [tabindex="0"]'), function (x) { return x.getClientRects().length; });
     if (!items.length) return;
     var first = items[0], last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
