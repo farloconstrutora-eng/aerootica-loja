@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node server/index.js",
+    "start": "exec node server/index.js || node server/index.js",
     "migrar": "node server/migrar.js",
     "dev": "node --watch server/index.js",
     "test": "node --test server/test/*.test.js",
@@ -15,11 +15,12 @@
     "juncao": "node server/juncao.js"
   },
   "dependencies": {
+    "@fastify/compress": "^9.4.3",
     "@fastify/cookie": "^11.1.6",
     "@fastify/multipart": "^10.1.10",
     "@fastify/static": "^11.0.0",
     "fastify": "^5.12.10",
-    "nodemailer": "^7.0.13",
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6",

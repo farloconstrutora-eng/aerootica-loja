@@ -7,7 +7,8 @@ export default defineRailway(() => {
   const aerooticaLoja = service("aerootica-loja", {
     source: github("farloconstrutora-eng/aerootica-loja", { branch: "main", checkSuites: false }),
     build: { buildEnvironment: "V3", builder: "RAILPACK" },
-    start: "npm start",
+    start: "node server/index.js",
+    deploy: { drainingSeconds: 30 }, // tempo para terminar as requisições antes de trocar de versão
     healthcheck: "/api/saude",
     healthcheckTimeout: 120,
     replicas: { "iad": 1 },

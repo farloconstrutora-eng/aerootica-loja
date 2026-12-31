@@ -2,7 +2,7 @@
 // Roda no boot quando db/dados-teste.json existe e a `versao` dele ainda não foi aplicada (fica gravada em configuracoes).
 // Passa pelas mesmas regras da loja (reserva de estoque, confirmação, notificação, avanço no painel, expiração, estorno)
 // e depois só recua as datas, para os pedidos ficarem espalhados nas últimas semanas.
-// No lançamento: apagar db/dados-teste.json e zerar o banco (ver .dev/handoff.md).
+// Com LOJA_LANCADA=true nada é criado. No lançamento: apagar db/dados-teste.json e limpar o banco (ver .dev/handoff.md).
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -47,6 +47,7 @@ export async function lerConfigTeste() {
 }
 
 export async function semearPedidosTeste(db, cfg, { log = console.log, conf } = {}) {
+  if (cfg?.lojaLancada) return { feito: false, motivo: "loja lançada" };
   conf = conf ?? (await lerConfigTeste());
   if (!conf?.email || !conf?.versao) return { feito: false, motivo: "sem arquivo" };
   const chave = "dados_teste_versao";
