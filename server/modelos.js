@@ -3,6 +3,8 @@ import { promocaoValendo } from "./util.js";
 
 const iso = (v) => (v == null ? null : v instanceof Date ? v.toISOString() : String(v));
 const dia = (v) => (v == null ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+/* A linha própria é da marca Aero: peça cadastrada sem marca (o painel só pede a marca da grife) sai com ela. */
+export const MARCA_PROPRIA = "Aero";
 const json = (v, padrao) => (v == null ? padrao : typeof v === "string" ? JSON.parse(v) : v);
 
 export const COLS_USUARIO = `id, nome, email, telefone, nascimento::text as nascimento, cpf, papel, email_confirmado, endereco,
@@ -32,7 +34,7 @@ export function produto(r, { publico = false } = {}) {
   if (!r) return null;
   const vale = promocaoValendo(r);
   const p = {
-    id: r.id, nome: r.nome, categoria: r.categoria, linha: r.linha, marca: r.marca || null, preco: r.preco,
+    id: r.id, nome: r.nome, categoria: r.categoria, linha: r.linha, marca: r.marca || (r.linha === "propria" ? MARCA_PROPRIA : null), preco: r.preco,
     precoPromocional: publico && !vale ? null : r.preco_promocional ?? null,
     promocaoAte: publico && !vale ? null : dia(r.promocao_ate),
     descricao: r.descricao || "", fotos: json(r.fotos, []), estoque: r.estoque, ativo: !!r.ativo,

@@ -1,24 +1,55 @@
 // Loja pública (contrato §5) e as fotos enviadas pelo painel.
-import { COLS_PRODUTO, produto as mapProduto, comCores } from "../modelos.js";
+import { COLS_PRODUTO, MARCA_PROPRIA, produto as mapProduto, comCores } from "../modelos.js";
 import { falha, fretePara, digitos, semAcento, paginar } from "../util.js";
 
 const SEM_ACENTO = (c) => `translate(lower(${c}), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn')`;
 
-/* Filtro de busca da vitrine: nome, marca e nome das cores à venda, sem acento/maiúscula. Só número ("81", "081", "nº 81",
-   "a081") acha a peça a081 e também o produto que ficou quando a a081 foi juntada a ele (FARLO-227). */
+/* Marca como sai na loja (modelos.js): linha própria sem marca é Aero */
+const MARCA = `coalesce(nullif(marca, ''), case when linha = 'propria' then '${MARCA_PROPRIA}' end, '')`;
+
+/* Palavras da busca (o api.js tem a mesma regra no modo demo): separa por espaço e pontuação e tira as que não dizem nada,
+   porque toda peça é óculos ou armação ("óculos preto" = "preto"). Só palavra dessas = busca vazia. */
+const NEUTRAS = new Set(["oculos", "oculo", "armacao", "armacoes", "de", "da", "do", "das", "dos", "com", "e", "em", "para", "cor"]);
+const TIPO = new Map([["sol", "sol"], ["solar", "sol"], ["solares", "sol"], ["grau", "armacoes"]]);
+export function palavrasBusca(busca) {
+  const b = semAcento(busca).trim();
+  const l = b.split(/[\s,.;:/()+-]+/).filter(Boolean);
+  return l.length ? l.filter((p) => !NEUTRAS.has(p)) : b ? [b] : [];
+}
+/* A palavra e as formas que valem o mesmo: singular (azuis, marrons, retangulares, pretos) e masculino/feminino (preto, preta) */
+export function formas(p) {
+  const l = [p];
+  if (/[aeou]is$/.test(p) && p.length > 4) l.push(p.slice(0, -2) + "l");
+  else if (/ns$/.test(p) && p.length > 4) l.push(p.slice(0, -2) + "m");
+  else if (/res$/.test(p) && p.length > 4) l.push(p.slice(0, -2));
+  else if (/s$/.test(p) && p.length > 4) l.push(p.slice(0, -1));
+  const s = l.at(-1);
+  if (s.length > 3 && /[ao]$/.test(s)) l.push(s.slice(0, -1) + (s.endsWith("a") ? "o" : "a"));
+  return l;
+}
+
+/* Filtro de busca da vitrine e do painel: todas as palavras precisam aparecer, cada uma no nome, na marca, no nome de uma cor
+   à venda ou no tipo (sol, grau), sem acento/maiúscula. Só número ("81", "081", "nº 81", "a081") acha a peça a081 e também o
+   produto que ficou quando a a081 foi juntada a ele (FARLO-227). */
 export function filtroBusca(busca, vals, { comMarca = true } = {}) {
-  const b = String(busca || "").trim();
-  if (!b) return null;
-  const soNumero = /^(a|n[º°o]?\.?\s*)?\d+$/i.test(b);
-  if (soNumero) {
-    vals.push(Number(digitos(b)));
-    const num = (c) => `case when ${c} ~ '^a\\d{1,9}$' then substring(${c} from 2)::bigint end = $${vals.length}`;
+  const palavras = palavrasBusca(busca);
+  if (!palavras.length) return null;
+  const val = (v) => `$${vals.push(v)}`;
+  const peloNumero = (t) => {
+    const n = val(Math.min(Number(digitos(t)), 2 ** 31)); // o id tem até 9 números; maior que isso não existe (e estourava o banco)
+    const num = (c) => `case when ${c} ~ '^a\\d{1,9}$' then substring(${c} from 2)::bigint end = ${n}`;
     return `(${num("id")} or id in (select produto_id from produto_redirecionamentos where ${num("id_antigo")}))`;
-  }
-  vals.push(`%${semAcento(b)}%`);
-  const n = vals.length;
-  const campo = comMarca ? "nome || ' ' || coalesce(marca, '')" : "nome";
-  return `(${SEM_ACENTO(campo)} like $${n} or exists (select 1 from produto_cores c where c.produto_id = produtos.id and c.ativo and ${SEM_ACENTO("c.nome")} like $${n}))`;
+  };
+  if (/^(a|n[º°o]?\s*)?\d+$/.test(palavras.join(" "))) return peloNumero(palavras.join(""));
+  const campo = SEM_ACENTO(comMarca ? `nome || ' ' || ${MARCA}` : "nome");
+  return "(" + palavras.map((p) => {
+    const n = val(formas(p).map((x) => `%${x.replace(/[\\%_]/g, "\\$&")}%`)); // % e _ digitados valem como letra
+    const onde = [`${campo} like any(${n}::text[])`,
+      `exists (select 1 from produto_cores c where c.produto_id = produtos.id and c.ativo and ${SEM_ACENTO("c.nome")} like any(${n}::text[]))`];
+    if (TIPO.has(p)) onde.push(`categoria = '${TIPO.get(p)}'`);
+    if (/^\d+$/.test(p)) onde.push(peloNumero(p));
+    return `(${onde.join(" or ")})`;
+  }).join(" and ") + ")";
 }
 
 /* Registro desativado na junção (FARLO-227) -> produto que ficou e a cor daquele registro. */
@@ -40,7 +71,7 @@ export async function rotasLoja(api) {
     if (f.linha) { vals.push(String(f.linha)); onde.push(`linha = $${vals.length}`); }
     if (f.marca) {
       vals.push(semAcento(f.marca));
-      onde.push(`${SEM_ACENTO("coalesce(marca, '')")} = $${vals.length}`);
+      onde.push(`${SEM_ACENTO(MARCA)} = $${vals.length}`);
     }
     const b = filtroBusca(f.busca, vals);
     if (b) onde.push(b);

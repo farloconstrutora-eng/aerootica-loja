@@ -42,6 +42,7 @@
      Na loja só passam as cores ativas, e a foto do produto é a da cor padrão (a primeira), se ela tiver foto. */
   function comCores(p, loja) {
     if (!p) return p;
+    if (!p.marca) p.marca = marcaDe(p);
     var l = Array.isArray(p.cores) ? p.cores : [];
     if (loja) l = l.filter(function (c) { return c && c.ativo !== false; });
     p.cores = l.map(function (c) {
@@ -51,6 +52,7 @@
     if (loja && p.cores.length && p.cores[0].fotos.length) p.fotos = p.cores[0].fotos;
     return p;
   }
+  function marcaDe(p) { return p.marca || (p.linha === "propria" ? "Aero" : null); } /* linha própria sem marca é Aero (igual ao servidor) */
   function listaCores(r, loja) { ((r && r.itens) || []).forEach(function (p) { comCores(p, loja); }); return r; }
   function umaLoja(p) { return comCores(p, true); }
   function umaAdmin(p) { return comCores(p, false); }
@@ -155,6 +157,34 @@
     return { itens: lista.slice((pg - 1) * pp, pg * pp), total: lista.length, pagina: pg, porPagina: pp };
   }
   function sem(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  /* Busca de peça, a mesma regra do servidor (server/rotas/loja.js): todas as palavras, cada uma no nome, na marca, numa cor à
+     venda ou no tipo; masculino/feminino e plural simples valem o mesmo; "óculos" e "armação" não filtram. */
+  var NEUTRAS = ["oculos", "oculo", "armacao", "armacoes", "de", "da", "do", "das", "dos", "com", "e", "em", "para", "cor"];
+  var TIPO_BUSCA = { sol: "sol", solar: "sol", solares: "sol", grau: "armacoes" };
+  function palavrasBusca(busca) {
+    var b = sem(busca).trim(), l = b.split(/[\s,.;:/()+-]+/).filter(Boolean);
+    return l.length ? l.filter(function (p) { return NEUTRAS.indexOf(p) < 0; }) : b ? [b] : [];
+  }
+  function formas(p) {
+    var l = [p], s;
+    if (/[aeou]is$/.test(p) && p.length > 4) l.push(p.slice(0, -2) + "l");
+    else if (/ns$/.test(p) && p.length > 4) l.push(p.slice(0, -2) + "m");
+    else if (/res$/.test(p) && p.length > 4) l.push(p.slice(0, -2));
+    else if (/s$/.test(p) && p.length > 4) l.push(p.slice(0, -1));
+    s = l[l.length - 1];
+    if (s.length > 3 && /[ao]$/.test(s)) l.push(s.slice(0, -1) + (/a$/.test(s) ? "o" : "a"));
+    return l;
+  }
+  function casaBusca(p, busca) {
+    var palavras = palavrasBusca(busca), num = +digitos(p.id);
+    /* "81", "081", "nº 81" ou "a081" acha a peça a081 (o nº do catálogo da cliente) */
+    if (/^(a|n[º°o]?\s*)?\d+$/.test(palavras.join(" "))) return +digitos(palavras.join("")) === num;
+    var campos = [sem(p.nome + " " + (marcaDe(p) || ""))].concat((p.cores || []).filter(function (c) { return c.ativo !== false; }).map(function (c) { return sem(c.nome); }));
+    return palavras.every(function (w) {
+      return TIPO_BUSCA[w] === p.categoria || (/^\d+$/.test(w) && +w === num) ||
+        formas(w).some(function (x) { return campos.some(function (c) { return c.indexOf(x) >= 0; }); });
+    });
+  }
   function diasUteis(n) {
     var d = new Date(); d.setHours(12, 0, 0, 0);
     while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; }
@@ -502,16 +532,12 @@
          Com "pagina", responde paginado { itens, total, pagina, porPagina }; sem ela, a lista inteira { itens } (carrinho e checkout). */
       produtos: function (f) { return resposta(function () {
         f = f || {};
-        var b = sem(String(f.busca || "").trim()), num = digitos(f.busca);
         var l = ler("produtos", []).filter(function (p) {
           if (!p.ativo) return false;
           if (f.categoria && p.categoria !== f.categoria) return false;
           if (f.linha && p.linha !== f.linha) return false;
-          if (f.marca && sem(p.marca) !== sem(f.marca)) return false;
-          /* "81", "081" ou "nº 81" acha a peça a081 (o nº do catálogo da cliente) */
-          var peloNum = num && /^(n[º°o]?\.?\s*)?\d+$/.test(b) && +num === +digitos(p.id);
-          if (b && !peloNum && sem(p.nome + " " + (p.marca || "")).indexOf(b) < 0) return false;
-          return true;
+          if (f.marca && sem(marcaDe(p)) !== sem(f.marca)) return false;
+          return casaBusca(p, f.busca);
         });
         return listaCores(copia(f.pagina ? pagina(l, f) : { itens: l }), true);
       }); },

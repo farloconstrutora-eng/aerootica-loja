@@ -147,7 +147,7 @@ export function analisar(schema, dados, msg) {
 }
 
 export function paginar(f, padrao = 20) {
-  const pagina = Math.max(1, Math.floor(Number(f?.pagina) || 1));
+  const pagina = Math.min(1_000_000, Math.max(1, Math.floor(Number(f?.pagina) || 1))); // teto: número gigante no endereço estourava o offset
   const porPagina = Math.min(100, Math.max(1, Math.floor(Number(f?.porPagina) || padrao)));
   return { pagina, porPagina, offset: (pagina - 1) * porPagina };
 }
