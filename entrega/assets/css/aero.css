@@ -191,7 +191,7 @@ button.link { border: 0; background-color: transparent; padding: .5rem 0; cursor
 }
 .cart-count:empty, .cart-count[data-n="0"] { display: none; }
 .menu-btn { display: inline-grid; }
-.mobile-nav { border-top: 1px solid var(--line); background: var(--header-solid); }
+.mobile-nav { border-top: 1px solid var(--line); background: var(--header-solid); max-height: calc(100vh - var(--header)); max-height: calc(100dvh - var(--header)); overflow-y: auto; } /* celular deitado: rola por dentro */
 .mobile-nav li a { color: var(--header-fg); }
 .mobile-nav ul { list-style: none; padding: .5rem var(--gutter) 1.5rem; }
 .mobile-nav li a { display: block; padding: .9rem 0; font-family: var(--serif); font-size: 1.6rem; text-decoration: none; border-bottom: 1px solid var(--line); }
@@ -485,7 +485,8 @@ body.is-locked { overflow: hidden; }
 .filter__foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .75rem; border-top: 1px solid var(--line-2); }
 @media (min-width: 1024px) {
   .shop { grid-template-columns: 230px 1fr; gap: 3rem; }
-  .filters { position: sticky; top: calc(var(--header) + 24px); gap: 2rem; }
+  /* acompanha a rolagem; mais alta que a tela, gruda pelo fim, para dar para chegar ao último filtro (--alto vem do m800.js) */
+  .filters { position: sticky; align-self: start; top: min(calc(var(--header) + 24px), calc(100vh - var(--alto, 0px) - 24px)); gap: 2rem; }
   .filter__opts { flex-direction: column; align-items: flex-start; overflow: visible; }
   .filters .chip { border-color: transparent; padding: 0 .9rem; min-height: 40px; }
   .filters .chip[aria-pressed="true"] { border-color: var(--ink); }

@@ -38,8 +38,12 @@
 
   /* ---------- carrinho ---------- */
   function load() {
-    try { var c = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(c) ? c : []; }
-    catch (e) { return []; }
+    try {
+      var c = JSON.parse(localStorage.getItem(KEY) || "[]");
+      /* item estragado (vazio, sem id ou sem quantidade) fica de fora: um só derrubava a página inteira */
+      return (Array.isArray(c) ? c : []).filter(function (i) { return i && typeof i.id === "string" && +i.q >= 1; })
+        .map(function (i) { return comQ(i, Math.floor(i.q)); });
+    } catch (e) { return []; }
   }
   /* Item = { id, cor?, corNome?, q }. O mesmo modelo em cores diferentes são itens separados (FARLO-208): por dentro, cada
      item é achado pela chave "id" ou "id~cor", a mesma que vai nos botões (data-add, data-id, data-remove). */
@@ -371,12 +375,14 @@
   function nPaginas() { return Math.max(1, Math.ceil(V.total / V.pp)); }
 
   /* endereço ↔ estado */
-  function marcaValida(m) { return !!(m && document.querySelector('[data-f="marca"][data-v="' + m.replace(/"/g, "") + '"]')); }
+  function chaveTxt(s) { return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } /* "vizzano" = "Vizzano", como no servidor */
+  function botaoFiltro(k, v) { return Array.prototype.filter.call(document.querySelectorAll('[data-f="' + k + '"]'), function (b) { return chaveTxt(b.getAttribute("data-v")) === chaveTxt(v); })[0] || null; }
+  function marcaValida(m) { var b = m && botaoFiltro("marca", m); return b ? b.getAttribute("data-v") : ""; }
   function lerEndereco() {
-    var s = new URLSearchParams(location.search), l = s.get("linha") || "", m = s.get("marca") || "";
+    var s = new URLSearchParams(location.search), l = s.get("linha") || "", m = marcaValida(s.get("marca"));
     V.tipo = TIPO_CAT[s.get("tipo")] ? s.get("tipo") : "";
     V.linha = LINHA_TXT[l] ? l : "";
-    V.marca = marcaValida(m) && (!V.linha || linhaDaMarca(m) === V.linha) ? m : "";
+    V.marca = m && (!V.linha || linhaDaMarca(m) === V.linha) ? m : "";
     V.busca = (s.get("busca") || "").trim().slice(0, 80);
     var q = document.querySelector("[data-busca]"); if (q) q.value = V.busca;
     V.qs = location.search;
@@ -525,7 +531,7 @@
     if (!box) return;
     box.hidden = !!esconder || filtroVazio() || !V.itens.length;
     if (box.hidden) return;
-    var txt = function (k) { var b = document.querySelector('[data-f="' + k + '"][data-v="' + String(V[k]).replace(/"/g, "") + '"]'); return b ? b.textContent.trim() : V[k]; };
+    var txt = function (k) { var b = botaoFiltro(k, V[k]); return b ? b.textContent.trim() : V[k]; };
     var l = [];
     if (V.busca) l.push(["busca", "Busca: \u201c" + V.busca + "\u201d"]);
     if (V.tipo) l.push(["tipo", txt("tipo")]);
@@ -598,14 +604,31 @@
      marca (Marca própria = só Aero), o grupo Marca inteiro some. Os cards de categoria e os chips de Linha
      mexem no mesmo V.linha, então o chip certo fica marcado nos dois caminhos. */
   function linhaDaMarca(m) {
-    var b = m && document.querySelector('[data-f="marca"][data-v="' + m.replace(/"/g, "") + '"]');
+    var b = m && botaoFiltro("marca", m);
     return b ? b.getAttribute("data-linha") || "" : "";
+  }
+  /* Botões de Marca a partir do catálogo: os do HTML ficam na ordem deles, marca nova cadastrada no painel entra
+     depois e marca sem peça na loja sai. Sem catálogo (ou sem JS), valem os do HTML. */
+  function pintarMarcas() {
+    var todas = botaoFiltro("marca", "");
+    if (!todas || !catalogo || !catalogo.length) return;
+    catalogo.forEach(function (p) {
+      if (!p.marca || botaoFiltro("marca", p.marca)) return;
+      var b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = p.marca;
+      b.setAttribute("aria-pressed", "false"); b.setAttribute("data-f", "marca"); b.setAttribute("data-v", p.marca); b.setAttribute("data-linha", p.linha);
+      todas.parentNode.appendChild(b);
+    });
+    document.querySelectorAll('[data-f="marca"]').forEach(function (b) {
+      var m = chaveTxt(b.getAttribute("data-v"));
+      b.toggleAttribute("data-sem-peca", !!m && !catalogo.some(function (p) { return chaveTxt(p.marca) === m; }));
+    });
   }
   function pintarFiltros() {
     document.querySelectorAll("[data-f]").forEach(function (b) {
       var k = b.getAttribute("data-f"), v = b.getAttribute("data-v"), l = b.getAttribute("data-linha");
       b.setAttribute("aria-pressed", V[k] === v ? "true" : "false");
-      if (k === "marca" && v) b.hidden = !!(V.linha && l && l !== V.linha);
+      if (k === "marca" && v) b.hidden = !!(V.linha && l && l !== V.linha) || (b.hasAttribute("data-sem-peca") && V.marca !== v);
     });
     var grupo = document.querySelector("[data-filtro-marca]");
     if (grupo) grupo.hidden = grupo.querySelectorAll('[data-f="marca"]:not([data-v=""]):not([hidden])').length < 2;
@@ -618,21 +641,29 @@
       else if (fim > o.scrollLeft + o.clientWidth) o.scrollLeft = fim - o.clientWidth + 8;
     });
   }
+  /* a lateral do computador acompanha a rolagem: filtro ou busca feitos no meio da lista levam de volta ao começo dela
+     (senão a lista encurta e a pessoa fica no meio, com o campo de busca fora da tela) */
+  function noMeio() {
+    var grid = document.querySelector("[data-grid]"), lateral = document.querySelector("[data-filters]"), cab = document.querySelector(".site-header");
+    return !!(grid && lateral && cab) && getComputedStyle(lateral).position === "sticky" && grid.getBoundingClientRect().top < cab.offsetHeight;
+  }
   function filtrar(k, v) {
     V[k] = v;
     /* trocou a linha: a marca escolhida só fica se for dessa linha. A busca fica. */
     if (k === "linha" && v && V.marca && linhaDaMarca(V.marca) !== v) V.marca = "";
-    buscarVitrine();
+    buscarVitrine({ rolar: noMeio() });
   }
   function limparFiltros() {
     V.tipo = ""; V.linha = ""; V.marca = ""; V.busca = "";
     var q = document.querySelector("[data-busca]"); if (q) q.value = "";
-    buscarVitrine();
+    buscarVitrine({ rolar: noMeio() });
   }
   function buscaEventos() {
-    var q = document.querySelector("[data-busca]"), t = 0;
+    var q = document.querySelector("[data-busca]"), t = 0, lateral = document.querySelector("[data-filters]");
+    /* altura da lateral, para ela acompanhar a rolagem mesmo quando não cabe na tela (.filters no aero.css) */
+    if (lateral && window.ResizeObserver) new ResizeObserver(function () { lateral.style.setProperty("--alto", lateral.offsetHeight + "px"); }).observe(lateral);
     if (!q) return;
-    function vai() { clearTimeout(t); var v = q.value.trim(); if (v === V.busca) return; V.busca = v; buscarVitrine(); }
+    function vai() { clearTimeout(t); var v = q.value.trim(); if (v === V.busca) return; V.busca = v; buscarVitrine({ rolar: noMeio() }); }
     q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(vai, 280); });
     q.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); vai(); } });
     q.addEventListener("search", vai);
@@ -706,6 +737,15 @@
     } catch (e) { /* file:// antigo: segue sem mudar o endereço */ }
     topo(); /* o link "Entrar" leva o endereço de volta: agora com a cor */
   }
+  /* A lista inteira chegou (ou falhou) com a peça já na tela: se nada mudou nela, só entra o "Você também pode gostar".
+     Redesenhar voltava para a primeira foto e apagava o "Item adicionado" de quem estava com a internet lenta. */
+  function pdpAtualizar() {
+    var box = document.querySelector("[data-pdp]"), novo = pdpP && prod(pdpP.id);
+    if (!box || pdpEstado !== "ok" || !novo || pdpTxt(novo) !== pdpTxt(pdpP)) { renderPdp(); return; }
+    pdpP = novo;
+    pdpMais(novo);
+  }
+  function pdpTxt(p) { return JSON.stringify(Object.assign({}, p, { corSelecionada: undefined })); }
   function renderPdp() {
     var box = document.querySelector("[data-pdp]");
     if (!box) return;
@@ -724,7 +764,7 @@
     }
     box.removeAttribute("aria-busy");
     var p = pdpP = prod(pdpP.id) || pdpP;
-    pdpCor = A.cor(p, pdpCor ? pdpCor.id : corDaUrl());
+    pdpCor = A.corCard(p, pdpCor ? pdpCor.id : corDaUrl()); /* link sem cor abre na primeira que tem estoque */
     pdpCur = 0;
     marcarExtra(box, p);
     document.title = p.nome + " | Aero Ótica";
@@ -744,7 +784,10 @@
           '<li>Dúvidas sobre trocas? Veja a página de <a href="trocas.html">entregas e trocas</a>.</li>' +
         "</ul>" +
       "</div>";
-    /* "Veja também": as próximas peças da mesma marca no catálogo (dá a volta no fim da lista) */
+    pdpMais(p);
+  }
+  /* "Veja também": as próximas peças da mesma marca no catálogo (dá a volta no fim da lista) */
+  function pdpMais(p) {
     var irmas = (catalogo || []).filter(function (x) { return x.marca === p.marca; });
     var at = irmas.map(function (x) { return x.id; }).indexOf(p.id);
     var more = irmas.slice(at + 1).concat(irmas.slice(0, Math.max(0, at))).filter(function (x) { return x.id !== p.id; }).slice(0, 4);
@@ -793,7 +836,8 @@
       var pa = e.target.closest("[data-pdp-add]");
       if (pa) { cliqueAdd(pa, k, q); return; }
       var now = e.target.closest("[data-pdp-now]");
-      if (now) { if (!add(k, q) && !noCarrinho(k)) e.preventDefault(); }
+      /* o carrinho fica com pelo menos a quantidade escolhida: o que já está lá não é somado de novo */
+      if (now) { var ja = noCarrinho(k); if (ja < q && !add(k, q - ja) && !ja) e.preventDefault(); }
     });
   }
   var pdpP = null, pdpCor = null, pdpQ = 1, pdpCur = 0;
@@ -1555,7 +1599,7 @@
   };
 
   /* ---------- eventos ---------- */
-  function tudo() { renderShop(); renderPdp(); paint(); renderInstallments(); }
+  function tudo() { pintarMarcas(); renderShop(); pdpAtualizar(); paint(); renderInstallments(); }
   function iniciarCatalogo() {
     carregar(true).then(function () {
       acertarCores();
@@ -1575,7 +1619,11 @@
     paginaEventos();
     A.deslizar(".card--fotos[data-card] .card__media", function (m, passo) { cardFoto(m.closest(".card"), passo); });
     voltaVitrine();
-    if (document.querySelector("[data-grid]")) buscarVitrine({ pagina: lerEndereco() });
+    if (document.querySelector("[data-grid]")) {
+      var abrir = function () { buscarVitrine({ pagina: lerEndereco() }); }, mUrl = new URLSearchParams(location.search).get("marca");
+      /* ?marca= de uma marca que não está no HTML: espera o catálogo para saber se ela existe */
+      if (mUrl && !marcaValida(mUrl)) carregar().then(abrir, abrir); else abrir();
+    }
     if (document.querySelector("[data-pdp]")) carregarPdp();
     document.addEventListener("click", function (e) {
       if (e.target.closest("[data-cat-retry]")) { iniciarCatalogo(); if (V.estado === "erro") buscarVitrine({ pagina: V.pagina }); return; }
@@ -1601,5 +1649,7 @@
     window.addEventListener("storage", function (e) {
       if (e.key === KEY) { cart = load(); paint(); }
     });
+    /* voltou para uma página que o navegador guardou inteira: o carrinho pode ter mudado nas outras (nem todo navegador avisa) */
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { cart = load(); paint(); } });
   });
 })();
