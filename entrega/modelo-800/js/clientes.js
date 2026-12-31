@@ -1,5 +1,5 @@
 /* Aero Ótica — aba Clientes do painel (FARLO-50, trazida para a front/entrega na etapa 6, FARLO-55).
-   Dados só pelo AeroAPI.admin: clientes (filtros e ordem no servidor), resumoClientes, cliente, salvarCliente, etiquetasClientes (contrato §7).
+   Dados só pelo AeroAPI.admin: clientes (filtros e ordem no servidor), resumoClientes, cliente, salvarCliente, apagarCliente, etiquetasClientes (contrato §7).
    Fora do escopo por decisão do Pedro (04/12): aniversariantes e qualquer filtro ou contagem por data de nascimento;
    o nascimento aparece só como dado na ficha. LGPD: sem exportar planilha, sem CPF e sem dados de cartão.
    Textos: .site-build/copy/textos-entrega.md §3.5. Usa A.painel (js/painel.js) para 401/403 e para abrir o pedido. */
@@ -134,22 +134,32 @@
         return '<li class="ctag ctag--edit">' + esc(t) + '<button type="button" class="ctag__x" data-cli-tag-rm="' + i + '" aria-label="Remover etiqueta ' + esc(t) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>';
       }).join("") : '<li class="cf__none">Sem etiquetas.</li>') + "</ul>";
   }
+  /* E-mail errado trava a 2ª compra e a senha nova: a loja corrige ou confirma por aqui */
+  function blocoContato(c) {
+    var row = function (k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; };
+    return '<dl class="od cf__dl">' +
+        row("Telefone", '<span class="cf__tel">' + esc(P().telTxt(c.telefone)) + '</span> <a class="btn btn--sm btn--light cf__wa" href="https://wa.me/' + P().waNumero(c.telefone) + '" target="_blank" rel="noopener">' + A.icons.wa + 'Abrir WhatsApp<span class="sr-only"> de ' + esc(c.nome) + " (abre em nova aba)</span></a>") +
+        row("E-mail", esc(c.email) + (c.emailConfirmado ? "" : ' <span class="est est--pend">Não confirmado</span>') +
+          '<br><button class="btn btn--sm btn--light cf__wa" type="button" data-cli-email-edit>Corrigir e-mail</button>' +
+          (c.emailConfirmado ? "" : ' <button class="btn btn--sm btn--light cf__wa" type="button" data-cli-email-conf>Marcar como confirmado</button>')) +
+        (c.nascimento ? row("Nascimento", data(c.nascimento)) : "") +
+      "</dl>" +
+      '<div class="cf__add" data-cli-email-form hidden><label class="sr-only" for="cf-email-in">E-mail certo do cliente</label>' +
+        '<input id="cf-email-in" type="email" inputmode="email" autocomplete="off" maxlength="200" value="' + esc(c.email) + '" data-cli-email-in aria-describedby="cf-email-msg">' +
+        '<button class="btn btn--sm" type="button" data-cli-email-save>Salvar</button></div>' +
+      '<p class="cf__msg" id="cf-email-msg" role="status"></p>';
+  }
   function desenharFicha(r) {
     var c = r.cliente, peds = r.pedidos || [];
     S.ficha = r;
     $("#client-title").textContent = c.nome;
-    var row = function (k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; };
     var pagos = peds.filter(function (o) { return ["pago", "separado", "enviado"].indexOf(o.status) >= 0; });
     var tot = pagos.reduce(function (s, o) { return s + o.total; }, 0);
     $("[data-client-body]").innerHTML =
       '<div class="cf__top">' + seloMsg(c) + (c.criadoEm ? '<span class="cf__since">Cliente desde ' + data(c.criadoEm) + "</span>" : "") + "</div>" +
       (c.aceitaNovidades ? "" : '<p class="cf__hint">Pode falar sobre os pedidos. Não mande novidades nem promoções.</p>') +
 
-      '<section class="cf__sec" aria-labelledby="cf-contato"><h3 class="cf__h" id="cf-contato">Contato</h3><dl class="od cf__dl">' +
-        row("Telefone", '<span class="cf__tel">' + esc(P().telTxt(c.telefone)) + '</span> <a class="btn btn--sm btn--light cf__wa" href="https://wa.me/' + P().waNumero(c.telefone) + '" target="_blank" rel="noopener">' + A.icons.wa + 'Abrir WhatsApp<span class="sr-only"> de ' + esc(c.nome) + " (abre em nova aba)</span></a>") +
-        (c.email ? row("E-mail", esc(c.email)) : "") +
-        (c.nascimento ? row("Nascimento", data(c.nascimento)) : "") +
-      "</dl></section>" +
+      '<section class="cf__sec" aria-labelledby="cf-contato"><h3 class="cf__h" id="cf-contato">Contato</h3><div data-cli-contato>' + blocoContato(c) + "</div></section>" +
 
       '<section class="cf__sec" aria-labelledby="cf-end"><h3 class="cf__h" id="cf-end">Endereço</h3>' +
         (c.endereco ? '<p class="cf__end">' + endTxt(c.endereco) + "</p>" : '<p class="cf__none">Ainda não salvou um endereço.</p>') +
@@ -178,7 +188,8 @@
           '<datalist id="cf-tag-sug">' + S.tags.map(function (t) { return '<option value="' + esc(t) + '">'; }).join("") + "</datalist>" +
           '<button class="btn btn--sm" type="button" data-cli-tag-add>Adicionar</button></div>' +
         '<p class="cf__msg" id="cf-tag-msg" role="status"></p>' +
-      "</section>";
+      "</section>" +
+      '<section class="cf__sec"><button class="link link--quiet od__cancel" type="button" data-cli-apagar>Apagar os dados deste cliente</button></section>';
   }
   function ficha(id) {
     S.aberto = id; S.ficha = null;
@@ -253,6 +264,52 @@
     });
   }
 
+  /* ---------- e-mail e exclusão ---------- */
+  function msgEmail(t) { var el = $("#cf-email-msg"); if (el) el.textContent = t; }
+  function salvarContato(dados, titulo, texto, sim, ok) {
+    var id = S.ficha.cliente.id;
+    P().confirmar({
+      titulo: titulo, texto: texto, sim: sim,
+      acao: function () { return P().chamar(API.admin.salvarCliente(id, dados)); },
+      depois: function (r) {
+        if (S.aberto !== id) return;
+        S.ficha = r;
+        $("[data-cli-contato]").innerHTML = blocoContato(r.cliente);   /* só o contato: a observação digitada fica */
+        msgEmail(ok); carregar(false);
+        $("[data-cli-email-edit]").focus();
+      },
+      erro: function (e) { return e && e.campos && e.campos.email; }
+    });
+  }
+  function salvarEmail() {
+    var c = S.ficha && S.ficha.cliente, inp = $("[data-cli-email-in]"), v = inp.value.trim().toLowerCase();
+    if (!c) return;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { msgEmail("Informe um e-mail válido, como nome@exemplo.com."); inp.focus(); return; }
+    if (v === c.email) { msgEmail("Este já é o e-mail do cliente."); inp.focus(); return; }
+    salvarContato({ email: v }, "Trocar o e-mail?", "De " + c.email + " para " + v + ". O cliente passa a entrar com o e-mail novo, já confirmado. Confira com ele antes.", "Trocar e-mail", "E-mail trocado.");
+  }
+  function confirmarEmail() {
+    var c = S.ficha && S.ficha.cliente; if (!c) return;
+    salvarContato({ emailConfirmado: true }, "Marcar o e-mail como confirmado?", "Faça isso só se o cliente disse que " + c.email + " está certo.", "Marcar como confirmado", "E-mail confirmado.");
+  }
+  function apagarCliente() {
+    var c = S.ficha && S.ficha.cliente; if (!c) return;
+    P().confirmar({
+      titulo: "Apagar os dados de " + c.nome + "?",
+      texto: "Nome, contato, endereço, CPF e observações somem da conta e dos pedidos. Os pedidos e os valores ficam. O cliente não entra mais nesta conta. Não tem volta.",
+      sim: "Apagar para sempre",
+      acao: function () { return P().chamar(API.admin.apagarCliente(c.id)); },
+      depois: function () {
+        A.closeModal($("#client-modal"));
+        S.aberto = S.ficha = null;
+        S.lista = S.lista.filter(function (x) { return x.id !== c.id; });
+        $("[data-tab-msg]").textContent = "Os dados do cliente foram apagados.";
+        render(); carregar(true);
+        $("[data-cli-search]").focus();
+      }
+    });
+  }
+
   /* observação digitada e não salva: pergunta antes de fechar a ficha */
   function saindo(fn) {
     var ta = $("[data-cli-obs]"), c = S.ficha && S.ficha.cliente;
@@ -296,6 +353,10 @@
       if (t.closest("[data-cli-tag-add]")) { addTag(); return; }
       if ((b = t.closest("[data-cli-tag-rm]"))) { rmTag(+b.getAttribute("data-cli-tag-rm")); return; }
       if (t.closest("[data-cli-obs-save]")) { salvarObs(); return; }
+      if (t.closest("[data-cli-email-edit]")) { $("[data-cli-email-form]").hidden = false; msgEmail(""); $("[data-cli-email-in]").focus(); return; }
+      if (t.closest("[data-cli-email-save]")) { salvarEmail(); return; }
+      if (t.closest("[data-cli-email-conf]")) { confirmarEmail(); return; }
+      if (t.closest("[data-cli-apagar]")) { apagarCliente(); return; }
       if (t.closest("[data-cli-ficha-retry]")) { ficha(S.aberto); return; }
       if ((b = t.closest("[data-cli-pedido]"))) {
         /* fecha a ficha e abre o pedido no modal do painel */
@@ -308,6 +369,7 @@
     });
     m.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && e.target.matches("[data-cli-tag-in]")) { e.preventDefault(); addTag(); }
+      if (e.key === "Enter" && e.target.matches("[data-cli-email-in]")) { e.preventDefault(); salvarEmail(); }
     });
     m.addEventListener("input", function (e) {
       if (e.target.matches("[data-cli-obs]")) {
@@ -315,6 +377,7 @@
         $("[data-cli-obs-msg]").textContent = "";
       }
       if (e.target.matches("[data-cli-tag-in]")) msgTag("");
+      if (e.target.matches("[data-cli-email-in]")) msgEmail("");
     });
   }
 
@@ -328,4 +391,10 @@
     }
   };
   A.ready(function () { A.clientesUI.iniciar(); });
+  /* Voltar do navegador depois de sair: o painel guardado na memória não aparece, a página carrega de novo */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    document.documentElement.style.visibility = "hidden";
+    location.reload();
+  });
 })();

@@ -6,6 +6,7 @@ import { exigeAdmin } from "../sessao.js";
 import { analisar, falha, validacao, naoEncontrado, idNovo, digitosTelefone, paginar, regiaoLocal, semAcento } from "../util.js";
 import { filtroBusca } from "./loja.js";
 import { totalPelasCores, avisarAcabando } from "../pedidos.js";
+import { campoEmail } from "./auth.js";
 
 const PAGOS = ["pago", "separado", "enviado"];
 const pedidoInterno = (r) => mapPedido(r, { interno: true });
@@ -434,7 +435,7 @@ export async function rotasAdmin(api) {
     select u.id, u.nome, u.email, u.telefone, u.endereco, u.etiquetas, u.aceita_novidades, u.criado_em,
            count(p.id)::int as pedidos, coalesce(sum(p.total), 0)::int as total_gasto, max(p.criado_em) as ultimo_pedido_em
     from usuarios u left join pedidos p on p.usuario_id = u.id and p.status = any($1)
-    where u.papel = 'cliente'
+    where u.papel = 'cliente' and u.anonimizado_em is null
     group by u.id`;
 
   function linhaCliente(r) {
@@ -478,7 +479,7 @@ export async function rotasAdmin(api) {
               count(*) filter (where n > 1)::int as recorrentes
        from (select u.id, u.criado_em, count(p.id) as n from usuarios u
              left join pedidos p on p.usuario_id = u.id and p.status = any($1)
-             where u.papel = 'cliente' group by u.id) t`,
+             where u.papel = 'cliente' and u.anonimizado_em is null group by u.id) t`,
       [PAGOS],
     );
     return { total: rows[0].total, novosNoMes: rows[0].novos, recorrentes: rows[0].recorrentes };
@@ -490,7 +491,7 @@ export async function rotasAdmin(api) {
   });
 
   async function fichaCliente(id) {
-    const { rows } = await db.query(`select ${COLS_USUARIO} from usuarios where id = $1 and papel = 'cliente'`, [id]);
+    const { rows } = await db.query(`select ${COLS_USUARIO} from usuarios where id = $1 and papel = 'cliente' and anonimizado_em is null`, [id]);
     if (!rows[0]) throw naoEncontrado("Cliente não encontrado.");
     const ps = await db.query(`select ${COLS_PEDIDO} from pedidos where usuario_id = $1 order by criado_em desc`, [id]);
     return { cliente: mapUsuario(rows[0], { interno: true, semCpf: true }), pedidos: await comFotos(db, ps.rows.map(pedidoInterno)) };
@@ -498,9 +499,27 @@ export async function rotasAdmin(api) {
 
   api.get("/admin/clientes/:id", async (req) => fichaCliente(req.params.id));
 
+  /* E-mail digitado errado no cadastro: sem confirmar, a 2ª compra trava e o cliente não recupera a senha. Só a loja troca,
+     falando com ele, então o novo já fica confirmado. Os links que foram para o endereço antigo deixam de valer. */
+  async function trocarEmail(id, email) {
+    const emUso = () => falha(422, "email_em_uso", "Outra conta já usa este e-mail.", { email: "Outra conta já usa este e-mail." });
+    await db.tx(async (q) => {
+      const { rows } = await q.query(
+        `update usuarios set email = $2, email_confirmado = true, asaas_cliente_id = null
+         where id = $1 and not exists (select 1 from usuarios where email = $2) returning id`, [id, email]);
+      if (!rows.length) throw emUso();
+      await q.query("delete from tokens where usuario_id = $1", [id]);
+    }).catch((e) => { throw e.code === "23505" ? emUso() : e; });
+  }
+
   api.patch("/admin/clientes/:id", async (req) => {
     const d = req.body || {};
-    await fichaCliente(req.params.id);
+    const { cliente } = await fichaCliente(req.params.id);
+    if (d.email !== undefined) {
+      const { email } = analisar(z.object({ email: campoEmail }), { email: d.email });
+      if (email !== cliente.email) await trocarEmail(cliente.id, email);
+    }
+    if (d.emailConfirmado === true) await db.query("update usuarios set email_confirmado = true where id = $1", [cliente.id]);
     if (d.observacoes !== undefined) await db.query("update usuarios set observacoes = $2 where id = $1", [req.params.id, String(d.observacoes || "").slice(0, 4000)]);
     if (d.etiquetas !== undefined) {
       if (!Array.isArray(d.etiquetas)) throw validacao({ etiquetas: "Mande uma lista de etiquetas." });
@@ -508,6 +527,41 @@ export async function rotasAdmin(api) {
       await db.query("update usuarios set etiquetas = $2 where id = $1", [req.params.id, et]);
     }
     return fichaCliente(req.params.id);
+  });
+
+  /* Apagar os dados a pedido do cliente (LGPD): some o que identifica a pessoa, na conta e nos pedidos. Ficam os pedidos,
+     as peças, os valores, a cidade e o rastreio. Não tem volta. */
+  const APAGADO = "Cliente removido";
+  api.delete("/admin/clientes/:id", async (req, reply) => {
+    const id = req.params.id;
+    await db.tx(async (q) => {
+      const { rows } = await q.query("select id from usuarios where id = $1 and papel = 'cliente' and anonimizado_em is null for update", [id]);
+      if (!rows[0]) throw naoEncontrado("Cliente não encontrado.");
+      const { rows: ps } = await q.query(`select ${COLS_PEDIDO} from pedidos where usuario_id = $1 order by criado_em for update`, [id]);
+      const abertos = ps.filter((p) => ["aguardando_pagamento", "pago", "separado"].includes(p.status));
+      if (abertos.length) {
+        throw falha(409, "pedido_em_aberto", `Este cliente tem pedido em aberto (nº ${abertos.map((p) => p.numero).join(", ")}). Envie ou cancele o pedido antes de apagar os dados.`);
+      }
+      for (const p of ps) {
+        const semTexto = (x) => ({ ...x, ...(x.nota ? { nota: "" } : {}), ...(x.resolucao ? { resolucao: "Texto apagado." } : {}) });
+        const problema = jsonb(p.problema);
+        await q.query("update pedidos set cliente = $2, entrega = $3, historico = $4, problema = $5 where id = $1", [
+          p.id,
+          JSON.stringify({ id, nome: APAGADO, email: "", telefone: "", nascimento: null, apagado: true }),
+          JSON.stringify({ ...jsonb(p.entrega), cep: "", rua: "", numero: "", complemento: "", bairro: "" }),
+          JSON.stringify(jsonb(p.historico).map(semTexto)), // as notas do problema podem citar a pessoa
+          problema && JSON.stringify(semTexto(problema)),
+        ]);
+        await q.query("update notificacoes set texto = replace(texto, $2, $3) where pedido_id = $1", [p.id, jsonb(p.cliente).nome || APAGADO, APAGADO]);
+      }
+      await q.query("delete from sessoes where usuario_id = $1", [id]);
+      await q.query("delete from tokens where usuario_id = $1", [id]);
+      await q.query(
+        `update usuarios set nome = $2, email = 'removido-' || id || '@removido.invalid', senha_hash = 'removida', telefone = null, nascimento = null,
+           cpf = null, endereco = null, email_confirmado = false, aceita_novidades = false, observacoes = '', etiquetas = '{}',
+           asaas_cliente_id = null, anonimizado_em = now() where id = $1`, [id, APAGADO]);
+    });
+    return reply.status(204).send();
   });
 
   /* ---------- Notificações ---------- */

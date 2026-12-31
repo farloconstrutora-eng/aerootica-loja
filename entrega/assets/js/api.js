@@ -109,6 +109,8 @@
       resumoClientes: function () { return http("GET", "/admin/clientes/resumo"); },
       cliente: function (id) { return http("GET", "/admin/clientes/" + encodeURIComponent(id)); },
       salvarCliente: function (id, d) { return http("PATCH", "/admin/clientes/" + encodeURIComponent(id), d); },
+      /* apaga os dados pessoais da conta e dos pedidos (409 pedido_em_aberto) */
+      apagarCliente: function (id) { return http("DELETE", "/admin/clientes/" + encodeURIComponent(id)); },
       etiquetasClientes: function () { return http("GET", "/admin/clientes/etiquetas"); },
       notificacoes: function (f) { return http("GET", "/admin/notificacoes" + qs(f || {})); },
       resumoNotificacoes: function () { return http("GET", "/admin/notificacoes/resumo"); },
@@ -319,7 +321,7 @@
   }
   function validarCadastro(d) {
     var c = {};
-    if (!d.nome || String(d.nome).trim().length < 3) c.nome = "Informe seu nome.";
+    if (!d.nome || String(d.nome).trim().length < 2) c.nome = "Informe seu nome.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || "")) c.email = "E-mail inválido.";
     if (!d.senha || String(d.senha).length < 8) c.senha = "Use pelo menos 8 caracteres.";
     var t = digitos(d.telefone); if (t.length < 10 || t.length > 11) c.telefone = "Telefone com DDD.";
@@ -481,7 +483,7 @@
       get: function () { return resposta(function () { return publico(exigeLogin()); }); },
       salvar: function (d) { return resposta(function () {
         var u = exigeLogin(); d = d || {};
-        ["nome", "telefone", "nascimento", "cpf", "endereco"].forEach(function (k) {
+        ["nome", "telefone", "nascimento", "cpf", "endereco", "aceitaNovidades"].forEach(function (k) {
           if (d[k] !== undefined) u[k] = (k === "telefone" || k === "cpf") && d[k] ? digitos(d[k]) : d[k];
         });
         salvarLista("usuarios", ler("usuarios", []), u); return publico(u);
@@ -786,9 +788,33 @@
       cliente: function (id) { return resposta(function () { exigeAdmin(); return fichaCliente(id); }); },
       salvarCliente: function (id, d) { return resposta(function () {
         exigeAdmin(); d = d || {}; var u = acha("usuarios", id, "Cliente não encontrado.");
+        if (d.email !== undefined) {
+          var em = String(d.email || "").trim().toLowerCase();
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw falha(422, "validacao", "Confira os campos marcados.", { email: "E-mail inválido." });
+          if (ler("usuarios", []).some(function (x) { return x.email === em && x.id !== id; })) throw falha(422, "email_em_uso", "Outra conta já usa este e-mail.", { email: "Outra conta já usa este e-mail." });
+          if (em !== u.email) { u.email = em; u.emailConfirmado = true; }
+        }
+        if (d.emailConfirmado === true) u.emailConfirmado = true;
         if (d.observacoes !== undefined) u.observacoes = String(d.observacoes || "");
         if (d.etiquetas !== undefined) u.etiquetas = (d.etiquetas || []).map(function (e) { return String(e).trim(); }).filter(function (e, i, a) { return e && a.indexOf(e) === i; });
         salvarLista("usuarios", ler("usuarios", []), u); return fichaCliente(id);
+      }); },
+      /* igual ao servidor: some o que identifica a pessoa, na conta e nos pedidos; os pedidos e os valores ficam */
+      apagarCliente: function (id) { return resposta(function () {
+        exigeAdmin(); acha("usuarios", id, "Cliente não encontrado.");
+        var ps = ler("pedidos", []), meus = ps.filter(function (o) { return o.cliente.id === id; }), ns = ler("notificacoes", []);
+        var ab = meus.filter(function (o) { return ["aguardando_pagamento", "pago", "separado"].indexOf(o.status) >= 0; });
+        if (ab.length) throw falha(409, "pedido_em_aberto", "Este cliente tem pedido em aberto (nº " + ab.map(function (o) { return o.numero; }).join(", ") + "). Envie ou cancele o pedido antes de apagar os dados.");
+        function semTexto(x) { if (x.nota) x.nota = ""; if (x.resolucao) x.resolucao = "Texto apagado."; }
+        meus.forEach(function (o) {
+          ns.forEach(function (n) { if (n.pedidoId === o.id) n.texto = n.texto.split(o.cliente.nome).join("Cliente removido"); });
+          o.cliente = { id: id, nome: "Cliente removido", email: "", telefone: "", nascimento: null, apagado: true };
+          ["cep", "rua", "numero", "complemento", "bairro"].forEach(function (k) { o.entrega[k] = ""; });
+          o.historico.forEach(semTexto); if (o.problema) semTexto(o.problema);
+        });
+        gravar("pedidos", ps); gravar("notificacoes", ns);
+        gravar("usuarios", ler("usuarios", []).filter(function (u) { return u.id !== id; }));
+        return null;
       }); },
       etiquetasClientes: function () { return resposta(function () {
         exigeAdmin(); var t = [];
