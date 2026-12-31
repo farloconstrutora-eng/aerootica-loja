@@ -30,6 +30,7 @@ export function lerConfig(env = process.env) {
     asaasWebhookEmail: env.ASAAS_WEBHOOK_EMAIL || "",
     pixPrazoMin: n(env.PIX_PRAZO_MIN, 30),
     cartaoPrazoMin: n(env.CARTAO_PRAZO_MIN, 60),
+    pedidoPrazoMaxMin: n(env.PEDIDO_PRAZO_MAX_MIN, 180),
     parcelasMax: n(env.PARCELAS_MAX, 6),
     emailAtivo: env.EMAIL_ATIVO === "true",
     cookieSegredo: env.COOKIE_SEGREDO || "",
@@ -55,7 +56,8 @@ export async function montarApp({ db, cfg = lerConfig(), logger = true } = {}) {
       if (e.status >= 500) req.log.error({ codigo: e.codigo, extra: e.extra }, e.message);
       const corpo = { codigo: e.codigo, mensagem: e.message };
       if (e.campos) corpo.campos = e.campos;
-      if (e.extra?.itens) corpo.itens = e.extra.itens;
+      // só estes campos vão para a tela (o resto do extra é do log)
+      for (const k of ["itens", "valores", "pedido"]) if (e.extra?.[k]) corpo[k] = e.extra[k];
       return reply.status(e.status).send({ erro: corpo });
     }
     if (e.code === "FST_REQ_FILE_TOO_LARGE") return reply.status(422).send({ erro: { codigo: "validacao", mensagem: "A foto passa de 5 MB." } });

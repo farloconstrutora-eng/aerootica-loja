@@ -41,7 +41,10 @@ async function rotina(nome, fn) {
     rodando = false;
   }
 }
-const t1 = setInterval(() => rotina("expirar", app.pedidos.expirarVencidos), 60_000);
+const t1 = setInterval(async () => {
+  await rotina("eventos do Asaas", app.pedidos.reprocessarEventos); // antes de expirar: um deles pode ser o pagamento
+  await rotina("expirar", app.pedidos.expirarVencidos);
+}, 60_000);
 const t2 = app.pagador.modo === "simulado" ? setInterval(() => rotina("simulacoes", app.pedidos.processarSimulacoes), 3_000) : null;
 
 await app.listen({ port: Number(process.env.PORT) || 3000, host: "0.0.0.0" });

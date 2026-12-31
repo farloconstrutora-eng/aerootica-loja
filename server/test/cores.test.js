@@ -156,7 +156,11 @@ test("compra com cor: item guarda corId/corNome, estoque da cor desconta e volta
   assert.equal(await estoqueProd(pid), 5);
 });
 
+/* cada cliente tem no máximo 2 pedidos esperando pagamento: os dos testes anteriores saem da conta */
+const liberar = () => db.query("update pedidos set status = 'cancelado' where status = 'aguardando_pagamento'");
+
 test("pago depois de expirar sem estoque do produto: estorna e a cor não perde a unidade", async () => {
+  await liberar();
   const pid = "a040";
   await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 1 } });
   const cor = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 1 } })).json.cores[0];
@@ -219,6 +223,7 @@ test("estoque por cor: com todas as cores ativas com estoque próprio, o total v
 });
 
 test("pedido com o mesmo produto sem corId e com a cor padrão: vira um item só e dá 409 (não 500) quando passa da cor", async () => {
+  await liberar();
   const pid = "a053";
   await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 5 } });
   await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Preto" } });
@@ -239,6 +244,7 @@ test("pedido com o mesmo produto sem corId e com a cor padrão: vira um item só
 });
 
 test("estoque por cor: cor desativada não mexe no total (ajuste, edição e devolução do pedido refazem a soma)", async () => {
+  await liberar();
   const pid = "a054";
   await req("PATCH", `/api/admin/produtos/${pid}`, { cookie: adm, corpo: { estoque: 9 } });
   const azul = (await req("POST", `/api/admin/produtos/${pid}/cores`, { cookie: adm, corpo: { nome: "Azul", estoque: 2 } })).json.cores[0];
