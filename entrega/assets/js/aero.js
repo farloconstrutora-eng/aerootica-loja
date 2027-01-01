@@ -387,12 +387,46 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !nav.hidden) { set(false); btn.focus(); } });
   }
 
+  /* "Voltar" do celular fecha a tela de cima em vez de sair da página. Só onde é ligado, com A.voltarLigar() (o painel).
+     Cada tela aberta (janela ou edição de produto) tem um passo no histórico; a que fecha por um botão devolve o dela.
+     o = { aberta(): ainda está na tela?, voltar(): fecha como o botão dela (pode perguntar antes e continuar aberta) } */
+  var ligado = false, telas = [], passos = 0, indo = false, espera = 0;
+  A.voltarLigar = function () {
+    ligado = true;
+    /* página recarregada com uma tela aberta: a tela não volta, então os passos dela saem */
+    var n = history.state && history.state.aeroTela;
+    if (n) { indo = true; history.go(-n); }
+  };
+  A.acertarVoltar = function () {
+    if (!ligado) return;
+    telas = telas.filter(function (t) { return t.aberta(); });
+    if (indo || espera) return; /* o acerto em andamento termina primeiro e chama de novo */
+    try { while (passos < telas.length) { history.pushState({ aeroTela: passos + 1 }, ""); passos++; } } catch (e) { return; /* file:// antigo */ }
+    /* espera um instante: fechar uma e abrir outra em seguida não mexe no histórico */
+    if (passos > telas.length) espera = setTimeout(function () {
+      espera = 0; telas = telas.filter(function (t) { return t.aberta(); });
+      var sobra = passos - telas.length;
+      if (sobra > 0) { indo = true; passos = telas.length; history.go(-sobra); } else A.acertarVoltar();
+    }, 0);
+  };
+  A.telaNova = function (o) { telas.push(o); A.acertarVoltar(); };
+  window.addEventListener("popstate", function (e) {
+    if (!ligado) return;
+    if (indo) { indo = false; A.acertarVoltar(); return; }
+    passos = (e.state && e.state.aeroTela) || 0;
+    telas = telas.filter(function (t) { return t.aberta(); });
+    if (telas.length > passos) telas[telas.length - 1].voltar();
+    A.acertarVoltar(); /* se ela continuou aberta, ou abriu uma pergunta, repõe o passo */
+  });
+
   /* Janela modal acessível. volta (opcional): função que diz quem recebe o foco ao fechar, quando quem abriu pode ser redesenhado */
   var lastFocus = null;
   A.openModal = function (el, volta) {
     lastFocus = volta || document.activeElement;
+    var ja = !el.hidden;
     el.hidden = false;
     document.body.classList.add("is-locked");
+    if (ligado && !ja) A.telaNova({ aberta: function () { return !el.hidden; }, voltar: function () { el.querySelector(".btn[data-confirm-no], [data-close]").click(); } });
     var f = el.querySelector("[autofocus], input, button, a[href]");
     if (f) setTimeout(function () { f.focus(); }, 30);
   };
@@ -401,6 +435,7 @@
     if (!document.querySelector(".modal:not([hidden]), .drawer:not([hidden])")) document.body.classList.remove("is-locked");
     var f = typeof lastFocus === "function" ? lastFocus() : lastFocus;
     if (f && f.focus) f.focus();
+    A.acertarVoltar();
   };
   function trap(e) {
     var open = document.querySelector(".modal:not([hidden]), .drawer:not([hidden])");
