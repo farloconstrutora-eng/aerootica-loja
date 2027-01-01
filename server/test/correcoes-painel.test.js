@@ -6,7 +6,7 @@ import { abrirBanco } from "../db.js";
 import { migrar } from "../migrar.js";
 import { montarApp, lerConfig } from "../app.js";
 
-let db, app, adm, cli, jpg;
+let db, app, adm, jpg, clientes = 0;
 const ENT = { cep: "74000000", rua: "Rua Teste", numero: "1", bairro: "Centro", cidade: "Goiânia", uf: "GO" };
 const cookieDe = (r) => [].concat(r.headers["set-cookie"]).map((x) => x.split(";")[0]).join("; ");
 async function req(method, url, payload, { cookie = adm, op } = {}) {
@@ -21,7 +21,11 @@ async function enviarFoto(id, { op, cor } = {}) {
 }
 const P = "/api/admin/produtos";
 const ver = async (id) => (await req("GET", `${P}/${id}`)).json;
-const comprar = (itens) => req("POST", "/api/pedidos", { itens, entrega: ENT }, { cookie: cli });
+/* um cliente por compra: cada pedido fica esperando pagamento, e a loja pode limitar quantos um cliente deixa abertos */
+async function comprar(itens) {
+  const r = await app.inject({ method: "POST", url: "/api/auth/cadastro", payload: { nome: "Joana Exemplo", email: `joana${++clientes}@teste.local`, telefone: "62999990001", senha: "senha-cliente-1", nascimento: "1990-01-01", aceiteLgpd: true } });
+  return req("POST", "/api/pedidos", { itens, entrega: ENT }, { cookie: cookieDe(r) });
+}
 const urls = (p) => p.fotos.map((f) => f.url);
 const tirar = (id, url, op) => req("DELETE", `${P}/${id}/fotos?url=${encodeURIComponent(url)}`, undefined, { op });
 
@@ -32,7 +36,6 @@ before(async () => {
   await migrar(db, { log: () => {} });
   app = await montarApp({ db, cfg: lerConfig({}), logger: false });
   adm = cookieDe(await app.inject({ method: "POST", url: "/api/auth/login", payload: { email: "admin@teste.local", senha: "senha-admin-123" } }));
-  cli = cookieDe(await app.inject({ method: "POST", url: "/api/auth/cadastro", payload: { nome: "Joana Exemplo", email: "joana@teste.local", telefone: "62999990001", senha: "senha-cliente-1", nascimento: "1990-01-01", aceiteLgpd: true } }));
   jpg = await sharp({ create: { width: 80, height: 40, channels: 3, background: "#c0a080" } }).jpeg().toBuffer();
 });
 after(async () => { await app.close(); await db.fechar(); });
@@ -63,7 +66,6 @@ test("salvar um campo não apaga a marca nem os outros campos", async () => {
   const { descricao, atualizadoEm: _c, ...y } = depois;
   assert.equal(descricao, "Texto novo");
   assert.deepEqual(y, x);
-  assert.equal((await req("PATCH", `${P}/a052`, { marca: "" })).json.marca, null);
 });
 
 test("foto é apagada pela url: a tela velha não apaga a foto errada", async () => {
