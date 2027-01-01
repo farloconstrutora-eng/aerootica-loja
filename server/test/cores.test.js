@@ -78,7 +78,7 @@ test("painel: CRUD de cores, fotos por cor, ordem e validação", async () => {
   const ord = await req("PUT", `/api/admin/produtos/${pid}/cores/ordem`, { cookie: adm, corpo: { ordem: [dourado.id, preto.id] } });
   assert.equal(ord.status, 200, JSON.stringify(ord.json));
   assert.deepEqual(ord.json.cores.map((c) => c.nome), ["Dourado", "Preto"]);
-  assert.equal((await req("PUT", `/api/admin/produtos/${pid}/cores/ordem`, { cookie: adm, corpo: { ordem: [dourado.id] } })).status, 422);
+  assert.equal((await req("PUT", `/api/admin/produtos/${pid}/cores/ordem`, { cookie: adm, corpo: { ordem: [dourado.id] } })).status, 409);
 
   // loja: só cores ativas; ?cor= escolhe a cor, cor desconhecida cai na padrão
   const desat = await req("PATCH", `/api/admin/produtos/${pid}/cores/${preto.id}`, { cookie: adm, corpo: { ativo: false } });
@@ -112,7 +112,7 @@ test("produto só com fotos na cor: pode ser ativado, a loja mostra as fotos da 
   assert.equal((await req("PATCH", `/api/admin/produtos/${id}`, { cookie: adm, corpo: { ativo: true } })).status, 200);
   const loja = await req("GET", `/api/produtos/${id}`);
   assert.deepEqual(loja.json.fotos, loja.json.cores[0].fotos);
-  const semFoto = await req("DELETE", `/api/admin/produtos/${id}/fotos/0?cor=${c.id}`, { cookie: adm });
+  const semFoto = await req("DELETE", `/api/admin/produtos/${id}/fotos?cor=${c.id}&url=${encodeURIComponent(loja.json.fotos[0].url)}`, { cookie: adm });
   assert.equal(semFoto.status, 200);
   assert.equal(semFoto.json.ativo, false);
 });

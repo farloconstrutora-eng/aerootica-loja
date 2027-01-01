@@ -14,7 +14,8 @@
   var TIPOS = A.TIPOS;
   var LINHAS = { propria: "Marca própria", grife: "Grife" };
   var FILTROS = [{ id: "", nome: "Todos" }, { id: "ativos", nome: "Ativos" }, { id: "inativos", nome: "Inativos" }, { id: "esgotados", nome: "Esgotados" }, { id: "acabando", nome: "Acabando" }];
-  var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", edit: null, entrada: null, venda: null }; /* entrada e venda = id do produto com aquele quadro aberto */
+  var S = { estado: "inicio", lista: [], q: "", f: "", erro: "", entrada: null, venda: null, /* entrada e venda = id do produto com aquele quadro aberto */
+    carga: 0, novos: {}, velha: false, abrindo: 0 };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -26,6 +27,7 @@
   function acha(id) { return S.lista.filter(function (p) { return p.id === id; })[0]; }
   function trocar(p) {
     var achou = false;
+    S.novos[p.id] = p;
     S.lista = S.lista.map(function (x) { if (x.id === p.id) { achou = true; return p; } return x; });
     if (!achou) S.lista.unshift(p);
   }
@@ -158,15 +160,53 @@
     conta.textContent = l.length === S.lista.length ? plural(l.length, "produto", "produtos") : l.length + " de " + plural(S.lista.length, "produto", "produtos");
     lista.innerHTML = l.length ? '<ul class="plist">' + l.map(linha).join("") + "</ul>" : '<div class="cstate"><p class="cstate__t">Nenhum produto com esses filtros. Tente outra busca.</p></div>';
   }
-  function carregar() {
+  /* sozinha = ninguém pediu (a aba voltou, chegou uma venda): não passa por cima de um quadro aberto na lista */
+  function carregar(sozinha) {
+    var n = ++S.carga;
+    S.novos = {}; S.velha = false;
     if (S.estado !== "ok") { S.estado = "carregando"; render(); }
     return P().chamar(API.admin.produtos({})).then(function (r) {
-      S.lista = r.itens || []; S.estado = "ok"; P().atualizou(); render();
+      if (n !== S.carga) return;   /* já saiu um pedido mais novo */
+      if (sozinha && ocupada()) { S.velha = true; return; }
+      /* o que mudou aqui enquanto a lista vinha vale mais do que ela */
+      S.lista = (r.itens || []).map(function (p) { return S.novos[p.id] || p; });
+      S.estado = "ok"; if (!sozinha) vezes = {}; P().atualizou();
+      var volta = sozinha && guardar();
+      render();
+      if (volta) volta();
     }, function (e) {
-      if (e && (e.status === 401 || e.status === 403)) return;
-      if (S.estado === "ok") { P().naoAtualizou(e); return; }   /* a lista que já estava na tela fica */
+      if (n !== S.carga || (e && (e.status === 401 || e.status === 403))) return;
+      if (S.estado === "ok") { S.velha = true; if (!sozinha) P().naoAtualizou(e); return; }   /* a lista que já estava na tela fica */
       S.estado = "erro"; S.erro = P().msg(e); render();
     });
+  }
+  function ocupada() { return E.aberta || !!S.entrada || !!S.venda; }
+  /* a aba do navegador voltou ou uma peça foi vendida: a lista pode ser de horas atrás. Com a edição aberta, fica para quando ela fechar */
+  function atualizar() {
+    if (S.estado === "carregando") return;
+    if (ocupada()) S.velha = true; else carregar(true);
+  }
+  /* mensagens das linhas e foco, para a lista que se refaz sozinha não apagar nada */
+  function guardar() {
+    var ms = $$("[data-p-msg]").filter(function (m) { return m.textContent; }).map(function (m) { return [m.getAttribute("data-p-msg"), m.textContent]; });
+    var a = document.activeElement, sel = null;
+    ["data-p-vendi", "data-p-entrada", "data-p-edit"].forEach(function (k) { if (a && a.hasAttribute(k)) sel = "[" + k + '="' + a.getAttribute(k) + '"]'; });
+    return function () {
+      ms.forEach(function (m) { var el = $('[data-p-msg="' + m[0] + '"]'); if (el) el.textContent = m[1]; });
+      var el = sel && $(sel); if (el) el.focus({ preventScroll: true });
+    };
+  }
+  /* ---------- queda de rede ----------
+     Sem resposta, o servidor pode ter gravado ou não. O mesmo pedido vai de novo com o mesmo número: se já gravou, ele não repete. */
+  function semResposta(e) { return !e || !e.status || (e.status >= 502 && e.status <= 504); }
+  function numeroNovo() { return "op-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8); }
+  /* venda ou entrada que ficou sem resposta -> o número dela. Vale por 2 minutos: depois disso, a mesma venda é outra venda */
+  var vezes = {}, VALE = 120000;
+  function ajustar(id, n, motivo, corId) {
+    var k = [id, n, motivo, corId].join("|"), v = vezes[k];
+    if (!v || Date.now() - v.em > VALE) v = vezes[k] = { vez: numeroNovo(), em: Date.now() };
+    return P().chamar(API.admin.ajustarEstoque(id, n, motivo, corId, v.vez)).then(function (p) { delete vezes[k]; return p; },
+      function (e) { if (!semResposta(e)) delete vezes[k]; throw e; });
   }
   /* redesenha uma linha só, mantendo o foco e a mensagem */
   function linhaNova(id, foco, txt) {
@@ -198,7 +238,7 @@
     }
     var li = $('[data-prow="' + id + '"]'), bs = $$(corId ? "[data-p-vendi-cor]:not([disabled])" : "[data-p-vendi]", li);
     bs.forEach(function (b) { b.disabled = true; });
-    P().chamar(API.admin.ajustarEstoque(id, -1, "venda na loja", corId)).then(function (np) {
+    ajustar(id, -1, "venda na loja", corId).then(function (np) {
       trocar(np); S.venda = null; linhaNova(id, "[data-p-vendi]", (corId ? "Venda registrada. " : "") + estoqueTxt(np, corId));
     }, function (e) {
       if (e && (e.status === 401 || e.status === 403)) return;
@@ -216,7 +256,7 @@
     if (semCor || semQ) { (semCor ? r1 : inp).focus(); return; }
     var corId = r ? r.value : undefined;
     var b = $('[data-p-entrada-ok="' + id + '"]'); b.disabled = true; b.textContent = "Salvando…";
-    P().chamar(API.admin.ajustarEstoque(id, q, "entrada", corId)).then(function (np) {
+    ajustar(id, q, "entrada", corId).then(function (np) {
       trocar(np); S.entrada = null;
       linhaNova(id, "[data-p-entrada]", "Entrada registrada. " + estoqueTxt(np, corId));
     }, function (e) {
@@ -231,11 +271,14 @@
   var MAX_FOTOS = 8, MAX_CORES = 30; /* limites do servidor */
   var T = { /* textos novos: .site-build/copy/textos-entrega.md §3.4 (tela do produto) */
     fotoFalta: "Adicione pelo menos uma foto.",
+    precoForma: "Escreva o preço assim: 1299,90.",
     promoErro: "O preço promocional precisa ser maior que zero e menor que o preço normal.",
     dataSemPromo: "Preencha o preço promocional ou apague a data.",
     dataPassou: "Escolha hoje ou uma data depois de hoje.",
     apagado: "Produto apagado.",
-    apagadoComPedido: "Este produto já tem pedido, então continua guardado como Inativo. Ele saiu da loja.",
+    apagadoComPedido: "Este produto tem pedido ou foi juntado a outro, então continua guardado como Inativo. Ele saiu da loja.",
+    apagadoFora: "Este produto foi apagado em outro aparelho.",
+    mudouFora: " A tela foi atualizada: confira e toque em Salvar produto.",
     corNome: "Dê um nome para a cor.", /* textos das cores: Nami, FARLO-213 */
     corRepetida: "Já existe uma cor com este nome.",
     estAjuda: "Quantas peças tem agora.", /* estoque por cor (FARLO-212) */
@@ -243,12 +286,13 @@
     salvoNaLoja: "Produto salvo. Já está na loja.",
     salvoEscondido: "Produto salvo e escondido da loja."
   };
-  var E = { vit: { modo: "armacao", k: null }, aberta: false, fotos: [], servidor: [], cores: [], coresServidor: [], estBase: 0, estManual: null, marca: null, promoAte: null, corPrevia: "", seq: 0, base: "", aba: "vitrine", previaAberta: false, voltarPop: false, raf: 0 };
+  /* E = a tela aberta (uma nova a cada abertura, ver abrirTela). O salvamento segura a tela que o começou. */
+  var E = { aberta: false }, seq = 0;
 
   function reais(c) { return c ? (c / 100).toFixed(2).replace(".", ",") : ""; }
   function centavos(v) {
     var s = String(v || "").replace(/\s|R\$/g, "");
-    if (/,/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+    if (/,/.test(s) || /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "").replace(",", "."); /* "1.299" = mil duzentos e noventa e nove */
     if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
     return Math.round(parseFloat(s) * 100);
   }
@@ -348,8 +392,9 @@
       '<div class="ped__bar"><button class="btn btn--block" type="button" data-pprev-open aria-controls="pprev-stage">Ver prévia</button></div>';
   }
 
-  /* ----- fotos da tela: { k, url, alt, file? }. E.servidor espelha a lista de fotos que o servidor tem (chaves k) ----- */
-  function chave() { return "f" + (++E.seq); }
+  /* ----- fotos da tela: { k, url, alt, srv, file? }. srv = a url no servidor (vazia enquanto a foto nova não foi enviada).
+     E.servidor = as urls que o servidor tem, na ordem dele ----- */
+  function chave() { return "f" + (++seq); }
   /* As fotos do produto e as de cada cor usam a mesma lista e os mesmos botões. "Dono" = quem guarda a lista:
      { fotos, servidor, box }, com box = o pedaço da tela dele. */
   function donoDe(el) {
@@ -406,13 +451,16 @@
   /* ----- cores da tela (FARLO-208): { k, id?, nome, hex, ativo, estoque, fotos, servidor, salvo }.
      Como as fotos, só vão para o servidor no "Salvar produto". E.coresServidor = ids que o servidor tem, na ordem dele. ----- */
   function corK(k) { return E.cores.filter(function (c) { return c.k === k; })[0]; }
-  function daTela(fotos) { return (fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { k: chave(), url: f.url, alt: f.alt || "", w: f.w, h: f.h }; }); }
+  function daTela(fotos) { return (fotos || []).filter(function (f) { return f && f.url; }).map(function (f) { return { k: chave(), url: f.url, srv: f.url, alt: f.alt || "", w: f.w, h: f.h }; }); }
   function chaves(l) { return l.map(function (x) { return x.k; }); }
+  function urls(l) { return l.map(function (x) { return x.srv; }); }
   function dadosCor(c) { return { nome: c.nome.trim(), hex: c.hex || null, ativo: c.ativo, estoque: c.estoque }; }
-  /* só o que mudou: mandar o estoque sem ter mexido nele desfaria uma venda feita com esta tela aberta */
+  /* só o que mudou: mandar o estoque sem ter mexido nele desfaria uma venda feita com esta tela aberta.
+     Quando mexeu, vai junto o que a tela mostrava: o servidor grava a diferença */
   function mudancasCor(c) {
     var d = dadosCor(c), a = JSON.parse(c.salvo), r = {};
     Object.keys(d).forEach(function (k) { if (d[k] !== a[k]) r[k] = d[k]; });
+    if (r.estoque !== undefined) r.estoqueBase = a.estoque;
     return r;
   }
   /* soma do estoque das cores à venda, ou null se não há cores ou se alguma usa o total do produto */
@@ -433,7 +481,7 @@
   }
   function corTela(c) {
     var f = daTela(c.fotos);
-    var o = { k: chave(), id: c.id, nome: c.nome || "", hex: A.hex(c.hex) || null, ativo: c.ativo !== false, estoque: c.estoque == null ? null : c.estoque, fotos: f, servidor: chaves(f), aberta: false };
+    var o = { k: chave(), id: c.id, nome: c.nome || "", hex: A.hex(c.hex) || null, ativo: c.ativo !== false, estoque: c.estoque == null ? null : c.estoque, fotos: f, servidor: urls(f), aberta: false };
     o.salvo = JSON.stringify(dadosCor(o));
     return o;
   }
@@ -522,6 +570,7 @@
     if (t.closest("[data-pc-hex-rm]")) { c.hex = null; pintarCores(noCor(c.k, "[data-pc-hex]"), "Amostra tirada."); return true; }
     if (t.closest("[data-pc-rm]")) {
       E.cores.splice(i, 1);
+      if (c.id) E.tiradas[c.id] = c; /* volta para a tela se o servidor não deixar apagar */
       c.fotos.forEach(function (f) { if (f.file) URL.revokeObjectURL(f.url); });
       var viz = E.cores[Math.min(i, E.cores.length - 1)];
       pintarCores(viz ? noCor(viz.k, "[data-pc-rm]") : "[data-pc-add]", nome + " removida." + (c.id ? " Ela sai da loja quando você salvar." : ""));
@@ -575,13 +624,10 @@
     if (!pose || E.vit.k) box.classList.remove("is-invalid");
     if (foco) { var el = $(foco, box); if (el) el.focus(); }
   }
-  /* url da foto de pose depois de salvar as fotos: a mesma posição na lista que o servidor devolveu */
-  function vitrineSalva(p) {
+  /* o que está escolhido na vitrine, com a url que a foto tem no servidor (as fotos são salvas antes) */
+  function vitrineAgora() {
     if (E.vit.modo !== "pose") return { modo: "armacao", foto: null };
-    var x = fotoVit(); if (!x) return null;
-    var lista = x.cor ? E.cores.indexOf(x.cor) >= 0 && (p.cores.filter(function (c) { return c.id === x.cor.id; })[0] || {}).fotos : p.fotos;
-    var i = (x.cor ? x.cor.fotos : E.fotos).indexOf(x.f), f = lista && lista[i];
-    return f ? { modo: "pose", foto: f.url } : null;
+    var x = fotoVit(); return x && { modo: "pose", foto: x.f.srv };
   }
 
   function retrato() { var d = ler(); d.vit = [E.vit.modo, E.vit.k]; d.fotos = chaves(E.fotos); d.cores = E.cores.map(function (c) { return [c.k, dadosCor(c), chaves(c.fotos)]; }); return JSON.stringify(d); }
@@ -669,7 +715,7 @@
     E.previaAberta = true;
     var pv = $("[data-pprev]");
     pv.classList.add("is-open"); pv.setAttribute("role", "dialog"); pv.setAttribute("aria-modal", "true");
-    $("[data-pform]").inert = true; $(".ped__top").inert = true; $(".ped__bar").inert = true;
+    inertes();
     document.body.classList.add("is-locked");
     pintarPrevia();
     $("[data-pprev-close]").focus();
@@ -679,39 +725,58 @@
     E.previaAberta = false;
     var pv = $("[data-pprev]");
     pv.classList.remove("is-open"); pv.removeAttribute("role"); pv.removeAttribute("aria-modal");
-    $("[data-pform]").inert = false; $(".ped__top").inert = false; $(".ped__bar").inert = false;
+    inertes();
     if (!document.querySelector(".modal:not([hidden]), .drawer:not([hidden])")) document.body.classList.remove("is-locked");
     if (!semFoco) $("[data-pprev-open]").focus();
   }
 
+  /* o que não aceita toque: tudo embaixo da prévia aberta e, enquanto salva, os campos e os botões de sair */
+  function inertes() {
+    $("[data-pform]").inert = $(".ped__top").inert = E.previaAberta || E.salvando;
+    $(".ped__bar").inert = E.previaAberta;
+  }
+
   /* ----- abrir e fechar a tela ----- */
-  function abrirTela(id) {
-    var p = id ? acha(id) : null;
-    S.edit = p ? p.id : null;
-    E.fotos = daTela(p && p.fotos);
-    E.servidor = chaves(E.fotos);
-    E.cores = ((p && p.cores) || []).map(corTela);
+  /* Editar começa do que está gravado agora: a lista desta aba pode ser de horas atrás */
+  function abrirEdicao(id, b) {
+    var n = ++S.abrindo;
+    b.disabled = true;
+    P().chamar(API.admin.produto(id)).then(function (p) {
+      b.disabled = false;
+      trocar(p);
+      if (n === S.abrindo && !E.aberta && !$("[data-prod-wrap]").hidden) abrirTela(p);
+    }, function (e) {
+      b.disabled = false;
+      if (e && (e.status === 401 || e.status === 403)) return;
+      if (e && e.status === 404) { carregar().then(function () { $("[data-tab-msg]").textContent = T.apagadoFora; }); return; }
+      var m = $('[data-p-msg="' + id + '"]'); if (m) m.textContent = P().msg(e);
+    });
+  }
+  function abrirTela(p) {
+    var f = daTela(p && p.fotos), t;
+    S.abrindo++;
+    t = E = { id: p ? p.id : null, aberta: true, criado: false, salvando: false, pendente: null, desativou: false,
+      fotos: f, servidor: urls(f), cores: ((p && p.cores) || []).map(corTela), tiradas: {},
+      estBase: p ? p.estoque : 0, estVisto: p ? p.estoque : 0, estManual: null, /* o total que a tela mostra e o último visto no servidor */
+      /* a marca própria também tem marca ("Aero"), que não aparece no formulário: guardada para não se perder ao salvar */
+      marca: p && p.linha === "propria" ? p.marca || null : null,
+      promoAte: p ? p.promocaoAte || null : null, corPrevia: "", aba: "vitrine", ver: {}, previaAberta: false, raf: 0 };
     E.coresServidor = E.cores.map(function (c) { return c.id; });
-    E.corPrevia = ""; E.estBase = p ? p.estoque : null; E.estManual = null;
-    /* a marca própria também tem marca ("Aero"), que não aparece no formulário: guardada para não se perder ao salvar */
-    E.marca = p && p.linha === "propria" ? p.marca || null : null;
-    E.promoAte = p ? p.promocaoAte || null : null;
-    E.aba = "vitrine"; E.ver = {}; E.criado = false;
     /* foto de pose salva -> a chave dela na tela */
     var vu = p && p.vitrine && p.vitrine.modo === "pose" && p.vitrine.foto, vk = null;
     if (vu) E.fotos.concat.apply(E.fotos, E.cores.map(function (c) { return c.fotos; })).some(function (f) { if (f.url === vu) vk = f.k; return !!vk; });
     E.vit = { modo: vk ? "pose" : "armacao", k: vk };
     var box = $("[data-ped]");
     box.innerHTML = tela(p);
-    E.aberta = true;
     $("[data-dash]").classList.add("is-ped");
     box.hidden = false;
     pintarFotos(donoDe($("[data-pf-fotos-field]")));
     pintarCores();
     pintarPrevia();
     E.base = retrato();
+    E.gravado = ler(); E.vitGravada = JSON.stringify(vitrineAgora()); /* como estava no servidor: ao salvar, só vai o que mudou */
     P().titulo((p ? "Editar produto" : "Criar produto") + " | Painel | Aero Ótica");
-    try { history.pushState({ aeroPed: true }, ""); } catch (e) { /* file:// antigo */ }
+    A.telaNova({ aberta: function () { return t.aberta; }, voltar: function () { if (E.previaAberta) fecharPrevia(); else sair(); } });
     window.scrollTo(0, 0);
     $("#ped-title").focus();
   }
@@ -720,21 +785,22 @@
     fecharPrevia(true);
     E.aberta = false;
     E.cores.reduce(function (l, c) { return l.concat(c.fotos); }, E.fotos).forEach(function (f) { if (f.file) URL.revokeObjectURL(f.url); });
-    E.fotos = []; E.servidor = []; E.cores = []; E.coresServidor = []; S.edit = null;
     var box = $("[data-ped]");
     box.hidden = true; box.innerHTML = "";
     $("[data-dash]").classList.remove("is-ped");
     P().titulo("");
-    if (history.state && history.state.aeroPed) { E.voltarPop = true; try { history.back(); } catch (e) { E.voltarPop = false; } }
+    A.acertarVoltar();
     render();
     $("[data-tab-msg]").textContent = msg || "";
-    var alvo = focoId && $('[data-p-edit="' + focoId + '"]');
+    var alvo = $('[data-p-edit="' + (focoId || E.id) + '"]'); /* volta para a peça que estava aberta, e não para o topo da lista */
     (alvo || $("[data-prod-new]")).focus();
+    if (S.velha) carregar(true);
   }
-  /* Sair (Voltar, Cancelar ou o voltar do navegador): com mudança não salva, pergunta antes */
-  function sair(doNavegador) {
+  /* Sair (Voltar, Cancelar ou o voltar do celular): com mudança não salva, pergunta antes. Enquanto salva, não sai:
+     o salvamento seguiria sozinho, e "Sair sem salvar" acabaria salvando */
+  function sair() {
+    if (E.salvando) return;
     if (!mudou()) { fecharTela(); return; }
-    if (doNavegador) { try { history.pushState({ aeroPed: true }, ""); } catch (e) { /* segue */ } }
     P().confirmar({
       titulo: "Sair sem salvar?", texto: "As mudanças deste produto vão se perder.", sim: "Sair sem salvar",
       acao: function () { return Promise.resolve(); },
@@ -756,9 +822,9 @@
     ok = marca("pf-tipo", !TIPOS[d.categoria]) && ok;
     ok = marca("pf-linha", !d.linha) && ok;
     if (d.linha === "grife") ok = marca("pf-marca", !d.marca) && ok;
-    ok = marca("pf-preco", !(d.preco > 0)) && ok;
+    ok = marca("pf-preco", !(d.preco > 0), f.preco.value.trim() && isNaN(d.preco) ? T.precoForma : "") && ok;
     var temPromo = f.precoPromocional.value.trim() !== "";
-    ok = marca("pf-promo", temPromo && !(d.precoPromocional > 0 && (!(d.preco > 0) || d.precoPromocional < d.preco))) && ok;
+    ok = marca("pf-promo", temPromo && !(d.precoPromocional > 0 && (!(d.preco > 0) || d.precoPromocional < d.preco)), isNaN(d.precoPromocional) ? T.precoForma : "") && ok;
     var erroData = d.promocaoAte && !temPromo ? T.dataSemPromo : d.promocaoAte && d.promocaoAte < A.hoje() && d.promocaoAte !== E.promoAte ? T.dataPassou : ""; /* a que já tinha vencido pode ficar */
     ok = marca("pf-ate", !!erroData, erroData) && ok;
     ok = marca("pf-est", !(d.estoque >= 0) || !/^\d+$/.test(f.estoque.value.trim())) && ok;
@@ -776,7 +842,8 @@
     inv.focus();
   }
 
-  /* Foto acima do limite do servidor (5 MB): reduzida aqui, no maior tamanho que a loja usa (1600 px) */
+  /* Foto acima do limite do servidor (5 MB): reduzida aqui, no maior tamanho que a loja usa (1600 px). A aba Página inicial usa a mesma */
+  A.caber = caber;
   function caber(a) {
     if (a.size <= 5 * 1024 * 1024) return Promise.resolve(a);
     return new Promise(function (ok, nok) {
@@ -797,86 +864,156 @@
     });
   }
   function emFila(l, fn) { return l.reduce(function (pr, x) { return pr.then(function () { return fn(x); }); }, Promise.resolve()); }
-  /* Deixa as fotos do servidor iguais às da tela: envia as novas, apaga as removidas e ordena.
-     o = { fotos, servidor } (produto ou cor); api = { enviar(arquivo), apagar(i), ordenar(ordem) }, cada um devolve o Produto */
-  function gravarFotos(o, api) {
-    var ficam = chaves(o.fotos);
-    function removidas() { return o.servidor.filter(function (k) { return ficam.indexOf(k) < 0; }).reverse(); }
-    function apagar(k) {
-      var i = o.servidor.indexOf(k);
-      return P().chamar(api.apagar(i)).then(function (p) { o.servidor.splice(i, 1); trocar(p); });
+  /* Toda gravação da tela passa aqui. t.pendente = a que ficou sem resposta: o próximo "Salvar" começa por ela, igual e com
+     o mesmo número, e só depois compara o que falta. mexeTotal = operação de cor, que pode refazer o total do produto. */
+  function gravar(t, fazer, ok, mexeTotal) {
+    var vez = numeroNovo();
+    function mandar() {
+      return P().chamar(fazer(vez)).then(function (p) {
+        t.pendente = null;
+        if (t.ativo && !p.ativo) t.desativou = true; /* ficou sem foto no meio do caminho: volta para a loja no fim */
+        t.ativo = p.ativo;
+        if (mexeTotal) t.estBase += p.estoque - t.estVisto; /* mudou por causa da cor, e não por venda */
+        t.estVisto = p.estoque;
+        ok(p); trocar(p);
+        return p;
+      }, function (e) { if (!semResposta(e)) t.pendente = null; throw e; });
     }
-    return emFila(o.fotos.filter(function (x) { return o.servidor.indexOf(x.k) < 0; }), function (x) {
+    t.pendente = mandar;
+    return mandar();
+  }
+  /* Deixa as fotos do servidor iguais às da tela: envia as novas, apaga as removidas e ordena.
+     o = { fotos, servidor } (a tela ou uma cor); api = { enviar(arquivo, vez), apagar(url, vez), ordenar(urls) }, cada um devolve o Produto */
+  function gravarFotos(t, o, api) {
+    function removidas() { var ficam = urls(o.fotos); return o.servidor.filter(function (u) { return ficam.indexOf(u) < 0; }).reverse(); }
+    function apagar(u) {
+      return gravar(t, function (vez) { return api.apagar(u, vez); }, function () { o.servidor.splice(o.servidor.indexOf(u), 1); });
+    }
+    return emFila(o.fotos.filter(function (x) { return !x.srv; }), function (x) {
       /* no limite, abre a vaga antes: o servidor recusa a 9ª foto. Fora disso, apaga só no fim (o produto nunca fica sem foto) */
-      var vaga = o.servidor.length >= MAX_FOTOS ? apagar(removidas()[0]) : Promise.resolve();
-      return vaga.then(function () { return caber(x.file); }).then(function (a) { return P().chamar(api.enviar(a)); }).then(function (p) { o.servidor.push(x.k); trocar(p); });
+      var vaga = o.servidor.length >= MAX_FOTOS && removidas().length ? apagar(removidas()[0]) : Promise.resolve();
+      return vaga.then(function () { return caber(x.file); }).then(function (a) {
+        return gravar(t, function (vez) { return api.enviar(a, vez); }, function (p) { x.srv = p.fotoNova; o.servidor.push(x.srv); });
+      });
     }).then(function () {
       return emFila(removidas(), apagar);
     }).then(function () {
-      var ordem = o.fotos.map(function (x) { return o.servidor.indexOf(x.k); });
-      if (ordem.every(function (v, i) { return v === i; })) return null;
-      return P().chamar(api.ordenar(ordem)).then(function (p) { o.servidor.splice.apply(o.servidor, [0, o.servidor.length].concat(chaves(o.fotos))); trocar(p); });
+      var ordem = urls(o.fotos);
+      if (ordem.join("\n") === o.servidor.join("\n")) return null;
+      return P().chamar(api.ordenar(ordem)).then(function (p) { o.servidor = ordem; trocar(p); });
     });
   }
   /* Cores: apaga as removidas → cria ou grava cada uma, com as fotos dela → ordena */
-  function gravarCores(id) {
-    var ficam = E.cores.map(function (c) { return c.id; });
-    return emFila(E.coresServidor.filter(function (x) { return ficam.indexOf(x) < 0; }), function (x) {
-      return P().chamar(API.admin.apagarCor(id, x)).then(function (p) { E.coresServidor.splice(E.coresServidor.indexOf(x), 1); trocar(p); });
+  function gravarCores(t) {
+    var id = t.id, ficam = t.cores.map(function (c) { return c.id; });
+    return emFila(t.coresServidor.filter(function (x) { return ficam.indexOf(x) < 0; }), function (x) {
+      return gravar(t, function (vez) { return API.admin.apagarCor(id, x, vez); }, function () { t.coresServidor.splice(t.coresServidor.indexOf(x), 1); }, true)
+        .catch(function (e) { if (e && e.codigo === "cor_com_pedido") devolverCor(t, x); throw e; });
     }).then(function () {
-      return emFila(E.cores, function (c) {
-        var d = dadosCor(c), txt = JSON.stringify(d), passo = Promise.resolve();
-        if (!c.id) passo = P().chamar(API.admin.criarCor(id, d)).then(function (p) {
-          /* a cor nova é a que ainda não conhecíamos */
-          c.id = p.cores.filter(function (x) { return E.coresServidor.indexOf(x.id) < 0; }).pop().id;
-          E.coresServidor.push(c.id); c.salvo = txt; trocar(p);
-        });
-        else if (txt !== c.salvo) passo = P().chamar(API.admin.salvarCor(id, c.id, mudancasCor(c))).then(function (p) { c.salvo = txt; trocar(p); });
+      return emFila(t.cores, function (c) {
+        var d = dadosCor(c), txt = JSON.stringify(d), passo = Promise.resolve(), m;
+        if (!c.id) passo = gravar(t, function (vez) { return API.admin.criarCor(id, d, vez); }, function (p) { c.id = p.corNova; t.coresServidor.push(c.id); c.salvo = txt; }, true);
+        else if (txt !== c.salvo) {
+          m = mudancasCor(c);
+          passo = gravar(t, function (vez) { return API.admin.salvarCor(id, c.id, m, vez); }, function () { c.salvo = txt; }, true);
+        }
         passo = passo.catch(function (e) { if (e && e.campos) e.cor = c; throw e; }); /* para o erro do servidor abrir esta cor */
         return passo.then(function () {
-          return gravarFotos(c, { enviar: function (a) { return API.admin.enviarFoto(id, a, c.id); },
-            apagar: function (i) { return API.admin.apagarFoto(id, i, c.id); }, ordenar: function (o) { return API.admin.ordenarFotos(id, o, c.id); } });
+          return gravarFotos(t, c, { enviar: function (a, vez) { return API.admin.enviarFoto(id, a, c.id, vez); },
+            apagar: function (u, vez) { return API.admin.apagarFoto(id, u, c.id, vez); }, ordenar: function (l) { return API.admin.ordenarFotos(id, l, c.id); } });
         });
       });
     }).then(function () {
-      var ordem = E.cores.map(function (c) { return c.id; });
-      if (ordem.join("\n") === E.coresServidor.join("\n")) return null;
-      return P().chamar(API.admin.ordenarCores(id, ordem)).then(function (p) { E.coresServidor = ordem; trocar(p); });
+      var ordem = t.cores.map(function (c) { return c.id; });
+      if (ordem.join("\n") === t.coresServidor.join("\n")) return null;
+      return P().chamar(API.admin.ordenarCores(id, ordem)).then(function (p) { t.coresServidor = ordem; trocar(p); });
     });
   }
-  /* Salvar: cria escondido (se novo) → fotos → cores (com as fotos de cada uma) → grava os campos (com "Mostrar no site").
-     Cada passo atualiza E.servidor (e o de cada cor), então "Salvar" de novo depois de um erro continua de onde parou. */
+  /* o servidor não deixou apagar (pedido em aberto): a cor volta para a tela, com as fotos que já estavam salvas */
+  function devolverCor(t, id) {
+    var c = t.tiradas[id]; if (!c) return;
+    c.fotos = c.fotos.filter(function (f) { return f.srv; }); c.aberta = true;
+    t.cores.splice(Math.max(0, t.coresServidor.indexOf(id)), 0, c);
+  }
+  /* Outro aparelho pode ter mexido no produto com esta tela aberta: o que ele tirou sai daqui e o que ele pôs entra no fim.
+     O que foi escolhido aqui e ainda não foi salvo continua. A ordem é a dele, se ninguém mexeu nela aqui.
+     novo(x) = a peça da tela para um item do servidor; id(x) = como ela se chama lá (vazio = ainda não foi salva) */
+  function juntar(tela, conhecidos, doServidor, id, novo) {
+    var la = doServidor.map(function (x) { return x.url || x.id; });
+    var vivos = tela.filter(function (x) { return !id(x) || la.indexOf(id(x)) >= 0; }), salvos = vivos.filter(id);
+    var mesma = salvos.map(id).join("\n") === conhecidos.filter(function (u) { return salvos.map(id).indexOf(u) >= 0; }).join("\n");
+    if (mesma) salvos.sort(function (a, b) { return la.indexOf(id(a)) - la.indexOf(id(b)); });
+    return vivos.map(function (x) { return id(x) ? salvos.shift() : x; })
+      .concat(doServidor.filter(function (x) { return conhecidos.indexOf(x.url || x.id) < 0; }).map(novo));
+  }
+  function sincronizar(t, p) {
+    var antes = retrato(), srv = function (x) { return x.srv; };
+    function fotos(o, l) { o.fotos = juntar(o.fotos, o.servidor, l, srv, function (f) { return daTela([f])[0]; }); o.servidor = l.map(function (f) { return f.url; }); }
+    fotos(t, p.fotos);
+    t.cores = juntar(t.cores, t.coresServidor, p.cores, function (c) { return c.id; }, corTela);
+    t.coresServidor = p.cores.map(function (c) { return c.id; });
+    p.cores.forEach(function (x) {
+      var c = t.cores.filter(function (y) { return y.id === x.id; })[0]; if (!c) return; /* removida aqui: sai do servidor já já */
+      fotos(c, x.fotos);
+      if (JSON.stringify(dadosCor(c)) !== c.salvo) return; /* mexida aqui: vai só o que mudou */
+      c.nome = x.nome; c.hex = A.hex(x.hex) || null; c.ativo = x.ativo; c.estoque = x.estoque; c.salvo = JSON.stringify(dadosCor(c));
+    });
+    t.estVisto = p.estoque; t.ativo = p.ativo;
+    trocar(p);
+    if (retrato() !== antes) { pintarFotos(donoDe($("[data-pf-fotos-field]"))); pintarCores(); }
+  }
+  function travar(t, sim) {
+    t.salvando = sim;
+    if (t !== E || !t.aberta) return;
+    var b = $('[data-pform] [type="submit"]');
+    b.disabled = sim; b.textContent = sim ? "Salvando…" : "Salvar produto";
+    inertes();
+  }
+  /* Salvar: traz o que está no servidor (ou cria escondido, se novo) → fotos → cores (com as fotos de cada uma) → grava os campos
+     que mudaram (com "Mostrar no site"). Cada passo anota na tela o que já foi: "Salvar" de novo depois de um erro continua de onde parou. */
   function salvar(f) {
-    var al = $("[data-pf-alert]"); al.hidden = true;
+    var t = E, al = $("[data-pf-alert]"); if (t.salvando) return;
+    al.hidden = true;
     var d = ler();
     if (!validar(f, d)) { primeiroInvalido(); return; }
-    var btn = f.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = "Salvando…";
-    var id = S.edit, estCores = function (r) { return JSON.stringify(JSON.parse(r).cores.map(function (c) { return [c[0], c[1].ativo, c[1].estoque]; })); },
-      mexeuCores = estCores(E.base) !== estCores(retrato()); /* nome, amostra e foto não mexem no estoque */
-    var inicio = id ? Promise.resolve() : P().chamar(API.admin.criarProduto(Object.assign({}, d, { ativo: false }))).then(function (p) {
-      id = S.edit = p.id; E.criado = true; trocar(p);
-      $("#ped-title").textContent = "Editar produto";
-    });
-    inicio.then(function () {
-      return gravarFotos(E, { enviar: function (a) { return API.admin.enviarFoto(id, a); },
-        apagar: function (i) { return API.admin.apagarFoto(id, i); }, ordenar: function (o) { return API.admin.ordenarFotos(id, o); } });
+    travar(t, true);
+    (t.pendente ? t.pendente() : Promise.resolve()).then(function () {
+      if (t.id) return P().chamar(API.admin.produto(t.id)).then(function (p) { sincronizar(t, p); });
+      return gravar(t, function (vez) { return API.admin.criarProduto(Object.assign({}, d, { ativo: false }), vez); }, function (p) {
+        t.id = p.id; t.criado = true;
+        t.gravado = Object.assign({}, d, { ativo: false }); t.estBase = p.estoque;
+        $("#ped-title").textContent = "Editar produto";
+      });
     }).then(function () {
-      return gravarCores(id);
+      return gravarFotos(t, t, { enviar: function (a, vez) { return API.admin.enviarFoto(t.id, a, null, vez); },
+        apagar: function (u, vez) { return API.admin.apagarFoto(t.id, u, null, vez); }, ordenar: function (l) { return API.admin.ordenarFotos(t.id, l); } });
     }).then(function () {
-      /* O total não vai quando é a soma das cores (o servidor recalcula ao gravar uma cor) nem quando ninguém mexeu
-         em estoque ou cor: mandar o número de quando a tela abriu desfaria uma venda feita enquanto isso. */
-      var campos = Object.assign({}, d);
-      if (somaCores(E.cores) != null || (!mexeuCores && d.estoque === E.estBase)) delete campos.estoque;
-      var vit = vitrineSalva(acha(id));
-      if (vit) campos.vitrine = vit;
-      return P().chamar(API.admin.salvarProduto(id, campos));
+      return gravarCores(t);
+    }).then(function () {
+      var campos = {}, vit = vitrineAgora(), vitTxt = JSON.stringify(vit);
+      Object.keys(d).forEach(function (k) { if (k !== "estoque" && d[k] !== t.gravado[k]) campos[k] = d[k]; });
+      if (t.desativou && d.ativo) campos.ativo = true;
+      /* O total só vai quando foi digitado (nunca quando é a soma das cores), junto com o que a tela mostrava: o servidor grava a
+         diferença, e uma venda feita enquanto isso não se perde. */
+      if (somaCores(t.cores) == null && d.estoque !== t.estBase) { campos.estoque = d.estoque; campos.estoqueBase = t.estBase; }
+      if (vit && vitTxt !== t.vitGravada) campos.vitrine = vit;
+      if (!Object.keys(campos).length) return acha(t.id);
+      return gravar(t, function (vez) { return API.admin.salvarProduto(t.id, campos, vez); }, function () {
+        t.gravado = d; t.vitGravada = vitTxt; t.desativou = false;
+        if (campos.estoque !== undefined) t.estBase = d.estoque;
+      });
     }).then(function (p) {
-      trocar(p);
-      E.base = retrato();
+      travar(t, false);
+      if (t !== E || !t.aberta) return;
       fecharTela(p.ativo ? T.salvoNaLoja : T.salvoEscondido, p.id);
     }, function (e) {
-      if (e && (e.status === 401 || e.status === 403)) return;
-      btn.disabled = false; btn.textContent = "Salvar produto";
+      travar(t, false);
+      if (t !== E || !t.aberta) return;
+      if (e && (e.codigo === "fotos_mudaram" || e.codigo === "cores_mudaram")) {
+        P().chamar(API.admin.produto(t.id)).then(function (p) { if (t === E && t.aberta) { sincronizar(t, p); avisar(P().msg(e) + T.mudouFora); } }, function () { avisar(P().msg(e)); });
+        return;
+      }
+      if (e && e.codigo === "cor_com_pedido") { pintarCores(); avisar(P().msg(e)); return; }
       var mapa = { nome: "pf-nome", categoria: "pf-tipo", linha: "pf-linha", marca: "pf-marca", preco: "pf-preco", estoque: "pf-est",
         precoPromocional: "pf-promo", promocaoAte: "pf-ate", fotos: "pf-fotos" }, achou = false;
       if (e && e.cor) { /* erro numa cor: marca o campo dela e abre a cor */
@@ -886,21 +1023,21 @@
       if (e && e.campos && e.campos.vitrine) { var vb = $("[data-pf-vit-box]"); vb.classList.add("is-invalid"); $("#pf-vit-e").textContent = e.campos.vitrine; vb.focus(); return; }
       Object.keys((e && e.campos) || {}).forEach(function (k) { if (mapa[k]) { marca(mapa[k], true, e.campos[k]); achou = true; } });
       if (achou) { primeiroInvalido(); return; }
-      al.textContent = (e && e.codigo === "sem_espaco" ? "Sem espaço no navegador para guardar as fotos da demonstração. Use fotos menores ou menos fotos." : P().msg(e)) +
-        (E.criado ? " O produto ficou guardado escondido da loja; clique em Salvar produto para tentar de novo." : "");
-      al.hidden = false; al.setAttribute("tabindex", "-1"); al.focus();
+      avisar((e && e.codigo === "sem_espaco" ? "Sem espaço no navegador para guardar as fotos da demonstração. Use fotos menores ou menos fotos." : P().msg(e)) +
+        (t.criado ? " O produto ficou guardado escondido da loja; clique em Salvar produto para tentar de novo." : ""));
     });
+    function avisar(txt) { al.textContent = txt; al.hidden = false; al.setAttribute("tabindex", "-1"); al.focus(); }
   }
   function apagar() {
-    var p = acha(S.edit); if (!p) return;
+    var p = acha(E.id); if (!p) return;
     P().confirmar({
       titulo: "Apagar “" + p.nome + "”?",
       texto: "O produto some da loja e do painel e não dá para desfazer. Se ele já tem pedido, fica guardado como Inativo. Se você só quer esconder, desmarque “Mostrar no site”.",
       sim: "Apagar produto",
-      acao: function () { return P().chamar(API.admin.apagarProduto(p.id)); },
+      /* 404: já não existe (apagado em outro aparelho, ou a resposta da 1ª tentativa se perdeu) */
+      acao: function () { return P().chamar(API.admin.apagarProduto(p.id)).catch(function (e) { if (!e || e.status !== 404) throw e; }); },
       depois: function () {
         S.lista = S.lista.filter(function (x) { return x.id !== p.id; });
-        E.base = retrato();
         fecharTela();
         /* com pedido, o servidor só desativa (contrato §7) */
         carregar().then(function () { $("[data-tab-msg]").textContent = acha(p.id) ? T.apagadoComPedido : T.apagado; });
@@ -944,7 +1081,7 @@
       if ((b = t.closest("[data-pf-rm]"))) {
         var k = +b.getAttribute("data-pf-rm"), f = o.fotos.splice(k, 1)[0];
         if (f && f.file) URL.revokeObjectURL(f.url);
-        fmsg.textContent = "Foto removida." + (o.servidor.indexOf(f.k) >= 0 ? " Ela sai da loja quando você salvar." : "");
+        fmsg.textContent = "Foto removida." + (f.srv ? " Ela sai da loja quando você salvar." : "");
         pintarFotos(o, o.fotos.length ? '[data-pf-rm="' + Math.min(k, o.fotos.length - 1) + '"]' : "[data-pf-foto]");
       }
     });
@@ -990,10 +1127,6 @@
       if (!k || k === E.corPrevia) return;
       E.corPrevia = k; previa();
     });
-    window.addEventListener("popstate", function () {
-      if (E.voltarPop) { E.voltarPop = false; return; }
-      if (E.aberta) sair(true);
-    });
     window.addEventListener("beforeunload", function (e) { if (mudou()) { e.preventDefault(); e.returnValue = ""; } });
     window.matchMedia("(min-width: 960px)").addEventListener("change", function (m) { if (m.matches) fecharPrevia(true); });
   }
@@ -1016,7 +1149,7 @@
         if (f) f.focus();
         return;
       }
-      if ((b = t.closest("[data-p-edit]"))) { abrirTela(b.getAttribute("data-p-edit")); }
+      if ((b = t.closest("[data-p-edit]"))) { abrirEdicao(b.getAttribute("data-p-edit"), b); }
     });
     box.addEventListener("input", function (e) {
       var t = e.target;
@@ -1034,6 +1167,8 @@
 
   A.produtosUI = {
     mostrar: function () { carregar(); },
+    atualizar: atualizar,
+    editando: function () { return mudou(); },
     iniciar: function () { if ($("[data-prod-wrap]")) eventos(); }
   };
   A.ready(function () { A.produtosUI.iniciar(); });

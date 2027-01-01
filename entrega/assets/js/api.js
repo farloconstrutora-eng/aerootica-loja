@@ -14,9 +14,11 @@
   Erro.prototype = Object.create(Error.prototype);
 
   /* ---------- Servidor de verdade ---------- */
-  function http(metodo, rota, corpo) {
+  /* vez (opcional) = número da operação: repetida com o mesmo número depois de uma queda de rede, o servidor não grava de novo */
+  function http(metodo, rota, corpo, vez) {
     var base = String(window.AERO_API_BASE).replace(/\/$/, "");
     var op = { method: metodo, credentials: "include", headers: { Accept: "application/json" } };
+    if (vez) op.headers["Idempotency-Key"] = vez;
     if (corpo instanceof FormData) op.body = corpo;
     else if (corpo !== undefined) { op.headers["Content-Type"] = "application/json"; op.body = JSON.stringify(corpo); }
     return fetch(base + rota, op).then(function (r) {
@@ -58,7 +60,7 @@
   function umaAdmin(p) { return comCores(p, false); }
   function rotaCor(id, cor) { return "/admin/produtos/" + encodeURIComponent(id) + "/cores" + (cor == null ? "" : "/" + encodeURIComponent(cor)); }
   /* fotos do produto; com cor, as daquela cor (?cor=<id>) */
-  function rotaFotos(id, fim, cor) { return "/admin/produtos/" + encodeURIComponent(id) + "/fotos" + fim + (cor ? qs({ cor: cor }) : ""); }
+  function rotaFotos(id, fim, cor, url) { return "/admin/produtos/" + encodeURIComponent(id) + "/fotos" + fim + qs({ cor: cor, url: url }); }
 
   var real = {
     auth: {
@@ -93,20 +95,22 @@
       pedido: function (id) { return http("GET", "/admin/pedidos/" + encodeURIComponent(id)); },
       atualizarPedido: function (id, d) { return http("PATCH", "/admin/pedidos/" + encodeURIComponent(id), d); },
       produtos: function (f) { return http("GET", "/admin/produtos" + qs(f || {})).then(function (r) { return listaCores(r, false); }); },
-      criarProduto: function (d) { return http("POST", "/admin/produtos", d).then(umaAdmin); },
-      salvarProduto: function (id, d) { return http("PATCH", "/admin/produtos/" + encodeURIComponent(id), d).then(umaAdmin); },
+      produto: function (id) { return http("GET", "/admin/produtos/" + encodeURIComponent(id)).then(umaAdmin); },
+      criarProduto: function (d, vez) { return http("POST", "/admin/produtos", d, vez).then(umaAdmin); },
+      /* só os campos que mudaram; estoque vai com estoqueBase (o que a tela mostrava): o servidor grava a diferença */
+      salvarProduto: function (id, d, vez) { return http("PATCH", "/admin/produtos/" + encodeURIComponent(id), d, vez).then(umaAdmin); },
       apagarProduto: function (id) { return http("DELETE", "/admin/produtos/" + encodeURIComponent(id)); },
-      /* cor (opcional): mexe nas fotos daquela cor, e não nas do produto */
-      enviarFoto: function (id, arquivo, cor) { var f = new FormData(); f.append("foto", arquivo); return http("POST", rotaFotos(id, "", cor), f).then(umaAdmin); },
-      apagarFoto: function (id, i, cor) { return http("DELETE", rotaFotos(id, "/" + i, cor)).then(umaAdmin); },
-      ordenarFotos: function (id, ordem, cor) { return http("PUT", rotaFotos(id, "/ordem", cor), { ordem: ordem }).then(umaAdmin); },
-      /* cores: toda chamada responde o Produto inteiro */
-      criarCor: function (id, d) { return http("POST", rotaCor(id), d).then(umaAdmin); },
-      salvarCor: function (id, cor, d) { return http("PATCH", rotaCor(id, cor), d).then(umaAdmin); },
-      apagarCor: function (id, cor) { return http("DELETE", rotaCor(id, cor)).then(umaAdmin); },
+      /* cor (opcional): mexe nas fotos daquela cor, e não nas do produto. A resposta de enviarFoto traz fotoNova = a url dela */
+      enviarFoto: function (id, arquivo, cor, vez) { var f = new FormData(); f.append("foto", arquivo); return http("POST", rotaFotos(id, "", cor), f, vez).then(umaAdmin); },
+      apagarFoto: function (id, url, cor, vez) { return http("DELETE", rotaFotos(id, "", cor, url), undefined, vez).then(umaAdmin); },
+      ordenarFotos: function (id, urls, cor) { return http("PUT", rotaFotos(id, "/ordem", cor), { ordem: urls }).then(umaAdmin); },
+      /* cores: toda chamada responde o Produto inteiro; criarCor traz também corNova = o id dela */
+      criarCor: function (id, d, vez) { return http("POST", rotaCor(id), d, vez).then(umaAdmin); },
+      salvarCor: function (id, cor, d, vez) { return http("PATCH", rotaCor(id, cor), d, vez).then(umaAdmin); },
+      apagarCor: function (id, cor, vez) { return http("DELETE", rotaCor(id, cor), undefined, vez).then(umaAdmin); },
       ordenarCores: function (id, ordem) { return http("PUT", rotaCor(id) + "/ordem", { ordem: ordem }).then(umaAdmin); },
       /* corId (opcional, FARLO-212): a cor com estoque próprio e o total mudam juntos */
-      ajustarEstoque: function (id, ajuste, motivo, corId) { return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/estoque", { ajuste: ajuste, motivo: motivo, corId: corId || undefined }).then(umaAdmin); },
+      ajustarEstoque: function (id, ajuste, motivo, corId, vez) { return http("POST", "/admin/produtos/" + encodeURIComponent(id) + "/estoque", { ajuste: ajuste, motivo: motivo, corId: corId || undefined }, vez).then(umaAdmin); },
       clientes: function (f) { return http("GET", "/admin/clientes" + qs(f || {})); },
       resumoClientes: function () { return http("GET", "/admin/clientes/resumo"); },
       cliente: function (id) { return http("GET", "/admin/clientes/" + encodeURIComponent(id)); },
@@ -463,10 +467,20 @@
     if (d.hex && !/^#[0-9a-f]{6}$/i.test(d.hex)) c.hex = "Cor inválida.";
     if (Object.keys(c).length) throw falha(422, "validacao", "Confira os campos marcados.", c);
   }
-  function ordemFotos(fotos, ordem) {
-    var ok = Array.isArray(ordem) && ordem.length === fotos.length && ordem.slice().sort(function (a, b) { return a - b; }).every(function (v, i) { return +v === i; });
-    if (!ok) throw falha(422, "validacao", "Ordem das fotos inválida.", { ordem: "Mande todos os índices atuais, sem repetir." });
-    return ordem.map(function (i) { return fotos[+i]; });
+  /* posição da foto pela url (como o servidor): se ela saiu em outra aba, avisa em vez de mexer na errada */
+  function posFoto(fotos, url) {
+    var i = fotos.map(function (f) { return f.url; }).indexOf(url);
+    if (i < 0) throw falha(409, "fotos_mudaram", "As fotos deste produto mudaram em outro aparelho.");
+    return i;
+  }
+  function ordemFotos(fotos, urls) {
+    var resta = fotos.slice(), l = urls.map(function (u) { return resta.splice(posFoto(resta, u), 1)[0]; });
+    if (resta.length) posFoto(resta, null);
+    return l;
+  }
+  /* só a diferença entre o digitado e o que a tela mostrava (como o servidor) */
+  function estoqueNovo(atual, digitado, mostrava) {
+    return atual == null || digitado == null || mostrava == null ? digitado : Math.max(0, atual + digitado - mostrava);
   }
 
   var demo = {
@@ -678,6 +692,7 @@
           return !b || sem(p.nome).indexOf(b) >= 0 || sem(p.marca).indexOf(b) >= 0;
         }) };
       }); },
+      produto: function (id) { return resposta(function () { exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado."); p.cores = p.cores || []; return p; }); },
       criarProduto: function (d) { return resposta(function () {
         exigeAdmin(); d = d || {};
         var c = {};
@@ -709,7 +724,7 @@
         if (pr.precoPromocional !== undefined) p.precoPromocional = pr.precoPromocional;
         if (pr.promocaoAte !== undefined) p.promocaoAte = pr.promocaoAte;
         p.preco = preco;
-        if (d.estoque !== undefined) p.estoque = Math.max(0, Math.floor(+d.estoque));
+        if (d.estoque !== undefined) p.estoque = Math.max(0, Math.floor(estoqueNovo(p.estoque, +d.estoque, d.estoqueBase)));
         somarCores(p);
         p.atualizadoEm = agora();
         return salvarLista("produtos", ler("produtos", []), p);
@@ -725,24 +740,28 @@
       criarCor: function (id, d) { return resposta(function () {
         exigeAdmin(); d = d || {}; var p = acha("produtos", id, "Produto não encontrado.");
         validarCor(d, true); p.cores = p.cores || [];
-        p.cores.push({ id: idNovo("c_"), nome: String(d.nome).trim(), hex: d.hex || null, fotos: [], estoque: d.estoque == null ? null : +d.estoque, ativo: d.ativo !== false });
-        return gravarProduto(p);
+        var nova = idNovo("c_");
+        p.cores.push({ id: nova, nome: String(d.nome).trim(), hex: d.hex || null, fotos: [], estoque: d.estoque == null ? null : +d.estoque, ativo: d.ativo !== false });
+        p = copia(gravarProduto(p)); p.corNova = nova; return p;
       }); },
       salvarCor: function (id, cor, d) { return resposta(function () {
         exigeAdmin(); d = d || {}; var p = acha("produtos", id, "Produto não encontrado."), c = achaCor(p, cor);
         validarCor(d, false);
         if (d.nome !== undefined) c.nome = String(d.nome).trim();
-        ["hex", "ativo", "estoque"].forEach(function (k) { if (d[k] !== undefined) c[k] = d[k]; });
+        ["hex", "ativo"].forEach(function (k) { if (d[k] !== undefined) c[k] = d[k]; });
+        if (d.estoque !== undefined) c.estoque = estoqueNovo(c.estoque, d.estoque, d.estoqueBase);
         return gravarProduto(p);
       }); },
       apagarCor: function (id, cor) { return resposta(function () {
-        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado."); achaCor(p, cor);
+        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado."), alvo = achaCor(p, cor);
+        var preso = ler("pedidos", []).filter(function (o) { return ["aguardando_pagamento", "pago", "separado"].indexOf(o.status) >= 0 && o.itens.some(function (i) { return i.corId === cor; }); })[0];
+        if (preso) throw falha(409, "cor_com_pedido", "A cor " + alvo.nome + " está no pedido nº " + preso.numero + ", que ainda não foi enviado. Remova a cor depois do envio. Para tirar da loja agora, desmarque \"Mostrar esta cor na loja\".");
         p.cores = p.cores.filter(function (c) { return c.id !== cor; });
         return gravarProduto(p);
       }); },
       ordenarCores: function (id, ordem) { return resposta(function () {
         exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");
-        if (!Array.isArray(ordem) || ordem.length !== p.cores.length || !p.cores.every(function (c) { return ordem.indexOf(c.id) >= 0; })) throw falha(422, "validacao", "Ordem das cores inválida.");
+        if (!Array.isArray(ordem) || ordem.length !== p.cores.length || !p.cores.every(function (c) { return ordem.indexOf(c.id) >= 0; })) throw falha(409, "cores_mudaram", "As cores deste produto mudaram em outro aparelho.");
         p.cores = ordem.map(function (x) { return achaCor(p, x); });
         return gravarProduto(p);
       }); },
@@ -762,7 +781,7 @@
                 p.atualizadoEm = agora();
                 /* gravar() engole erro de cota; aqui a gravação direta avisa quando a foto não cabe */
                 localStorage.setItem(P + "produtos", JSON.stringify(ler("produtos", []).map(function (x) { return x.id === p.id ? p : x; })));
-                salvarLista("produtos", ler("produtos", []), p); ok(copia(p));
+                salvarLista("produtos", ler("produtos", []), p); p = copia(p); p.fotoNova = url; ok(p);
               } catch (e) { nok(e instanceof Erro ? e : falha(507, "sem_espaco", "Sem espaço no navegador para a foto de demonstração.")); }
             });
           };
@@ -770,15 +789,15 @@
           r.readAsDataURL(arquivo);
         });
       },
-      apagarFoto: function (id, i, cor) { return resposta(function () {
-        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");
-        (cor ? achaCor(p, cor) : p).fotos.splice(+i, 1);
+      apagarFoto: function (id, url, cor) { return resposta(function () {
+        exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado."), l = (cor ? achaCor(p, cor) : p).fotos;
+        l.splice(posFoto(l, url), 1);
         return gravarProduto(p);
       }); },
-      ordenarFotos: function (id, ordem, cor) { return resposta(function () {
+      ordenarFotos: function (id, urls, cor) { return resposta(function () {
         exigeAdmin(); var p = acha("produtos", id, "Produto não encontrado.");
         var o = cor ? achaCor(p, cor) : p;
-        o.fotos = ordemFotos(o.fotos, ordem);
+        o.fotos = ordemFotos(o.fotos, urls);
         return gravarProduto(p);
       }); },
       ajustarEstoque: function (id, ajuste, motivo, corId) { return resposta(function () {

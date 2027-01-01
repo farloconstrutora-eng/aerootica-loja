@@ -58,8 +58,8 @@ test("foto de uma cor vale; apagar a cor volta para a foto da armação", async 
 
 test("apagar a foto de pose volta para a foto da armação; apagar outra foto não muda nada", async () => {
   await req("PATCH", "/api/admin/produtos/a010", { vitrine: { modo: "pose", foto: "/pose.webp" } });
-  assert.equal((await req("DELETE", "/api/admin/produtos/a010/fotos/0")).status, 200);
+  assert.equal((await req("DELETE", "/api/admin/produtos/a010/fotos?url=/capa.webp")).status, 200);
   assert.equal((await naLoja("a010")).foto, "/pose.webp");
-  assert.equal((await req("DELETE", "/api/admin/produtos/a010/fotos/0")).status, 200);
+  assert.equal((await req("DELETE", "/api/admin/produtos/a010/fotos?url=/pose.webp")).status, 200);
   assert.deepEqual((await req("GET", "/api/admin/produtos?busca=a010")).json.itens[0].vitrine, { modo: "armacao", foto: null });
 });

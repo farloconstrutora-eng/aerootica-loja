@@ -74,6 +74,7 @@
     $("[data-topo-titulo]").textContent = "Foto " + n;
     $("#topo-arquivo").value = "";
     $("[data-topo-err]").textContent = "";
+    $("[data-topo-ok]").textContent = "Salvar";   /* a foto anterior pode ainda estar sendo enviada */
     $("#topo-ativo").checked = E.ativo;
     $("#topo-texto").value = E.texto;
     prods = null;   /* o cadastro pode ter mudado desde a última vez */
@@ -135,12 +136,11 @@
     $("[data-topo-foto]").src = E.url || (E.original ? fotoSite(E.foto) : fotoTopo(E.f));
     $("[data-topo-original]").hidden = !(E.arquivo || (E.f.imagem && !E.original));
   }
-  function soltarUrl() { if (E && E.url) { URL.revokeObjectURL(E.url); E.url = null; } }
+  function soltarUrl(x) { x = x || E; if (x && x.url) { URL.revokeObjectURL(x.url); x.url = null; } }
   function escolheu(arq) {
     $("[data-topo-err]").textContent = "";
     if (!arq) return;
     if (!/^image\/(jpeg|png|webp)$/.test(arq.type)) { $("[data-topo-err]").textContent = "Use uma foto JPG, PNG ou WebP."; return; }
-    if (arq.size > 5 * 1024 * 1024) { $("[data-topo-err]").textContent = "A foto passa de 5 MB. Escolha uma menor."; return; }
     soltarUrl();
     E.arquivo = arq; E.original = false; E.url = URL.createObjectURL(arq);
     imagem();
@@ -152,26 +152,28 @@
   }
   function guardar(n, f) { S.fotos = S.fotos.map(function (x) { return x.foto === n ? f : x; }); if (E && E.foto === n) E.f = f; }
   function salvar(btn) {
-    var n = E.foto, txt = btn.textContent, aqui = E;
+    var n = E.foto, aqui = E;
     btn.disabled = true; btn.textContent = "Salvando…";
     $("[data-topo-err]").textContent = "";
     /* primeiro a imagem (se mudou), depois o botão; se o botão falhar, a imagem já enviada fica valendo */
-    var foto = aqui.arquivo ? API.admin.enviarFotoTopo(n, aqui.arquivo) : aqui.original ? API.admin.apagarFotoTopo(n) : null;
-    Promise.resolve(foto && A.painel.chamar(foto).then(function (f) {
-      guardar(n, f); soltarUrl(); aqui.arquivo = null; aqui.original = false; render();
+    /* foto de celular passa fácil do limite do servidor (5 MB): reduzida aqui, como na aba Produtos */
+    var foto = aqui.arquivo ? A.caber(aqui.arquivo).then(function (a) { return A.painel.chamar(API.admin.enviarFotoTopo(n, a)); })
+      : aqui.original ? A.painel.chamar(API.admin.apagarFotoTopo(n)) : null;
+    Promise.resolve(foto && foto.then(function (f) {
+      guardar(n, f); soltarUrl(aqui); aqui.arquivo = null; aqui.original = false; render();
     })).then(function () {
       return A.painel.chamar(API.admin.salvarTopo(n, { ativo: aqui.ativo, texto: aqui.texto.trim(), produtoId: aqui.p ? aqui.p.id : null, corId: aqui.p ? aqui.corId : null }));
     }).then(function (f) {
       guardar(n, f);
-      btn.textContent = txt;
       render();
       if (E !== aqui || $("#topo-modal").hidden) return;   /* fechou, ou já abriu outra, enquanto salvava */
       A.closeModal($("#topo-modal"));
       $("[data-tab-msg]").textContent = "Foto " + n + " salva.";
       var c = $('[data-topo-edit="' + n + '"]'); if (c) c.focus();
     }, function (e) {
-      btn.disabled = false; btn.textContent = txt;
-      if (E === aqui) imagem();
+      if (E !== aqui || $("#topo-modal").hidden) { $("[data-tab-msg]").textContent = "A foto " + n + " não foi salva. " + A.painel.msg(e); return; }
+      btn.disabled = false; btn.textContent = "Salvar";
+      imagem();
       $("[data-topo-err]").textContent = (e && e.campos && Object.keys(e.campos).map(function (k) { return e.campos[k]; })[0]) || A.painel.msg(e);
     });
   }
@@ -214,6 +216,13 @@
     }, true);
   }
 
-  A.topoUI = { mostrar: function () { carregar(); } };
+  /* mexeu na janela e ainda não salvou? (para a sessão que cai não jogar fora) */
+  function editando() {
+    if (!E || $("#topo-modal").hidden || E.carregando) return false;
+    var f = E.f;
+    return !!(E.arquivo || E.original) || E.ativo !== f.ativo || E.texto !== f.texto || (E.p ? E.p.id : null) !== (f.produto ? f.produto.id : null) || (E.corId || null) !== (f.produto && f.produto.cor ? f.produto.cor.id : null);
+  }
+
+  A.topoUI = { mostrar: function () { carregar(); }, editando: editando };
   A.ready(function () { if ($("[data-topo-wrap]")) eventos(); });
 })();

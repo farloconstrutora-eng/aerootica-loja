@@ -70,7 +70,7 @@ export async function topoNoHtml(db, html) {
     html = html.replace(re, (_, ini, attrs) => ini + attrs
       .replace(/\bsrc="[^"]*"/, `src="${f.imagem.url}"`)
       .replace(/\bsrcset="[^"]*"/, `srcset="${f.imagem.url480} 480w, ${f.imagem.url} 900w"`)
-      .replace(/\balt="[^"]*"/, `alt="${descricao(f).replace(/"/g, "&quot;")}"`) + ">");
+      .replace(/\balt="[^"]*"/, () => `alt="${descricao(f).replace(/"/g, "&quot;")}"`) + ">"); // função: "$" no nome não vira código
   }
   return html;
 }

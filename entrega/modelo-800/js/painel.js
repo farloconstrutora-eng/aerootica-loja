@@ -43,13 +43,15 @@
   var vista = lerVista();
   var buscaTimer = null;
   var F = { inicio: filtroInicial("inicio"), historico: filtroInicial("historico") };
-  var P = { estado: "inicio", lista: [] };            /* pedidos */
+  var P = { estado: "inicio", lista: [], carga: 0, novos: {} };   /* pedidos */
   var N = { estado: "inicio", lista: [], soNaoLidas: false, naoLidas: 0 };   /* notificações */
   var aberto = null;                                  /* pedido aberto no modal */
   var vezPedido = 0;                                  /* só a resposta do último pedido clicado desenha o modal */
   var tituloTela = "";                                /* título da aba do navegador enquanto a tela do produto está aberta */
   var NAO_ATUALIZOU = "Não deu para atualizar a lista. ";
   var usuario = null, timer = null, fechado = true;
+  var semSessao = false;                              /* sessão caiu com algo digitado: a tela ficou e o aviso já apareceu */
+  A.voltarLigar();                                    /* o "voltar" do celular fecha a janela de cima, em vez de sair do painel */
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -108,6 +110,7 @@
     pararPoll();
     $$(".drawer, .modal").forEach(function (m) { m.hidden = true; });
     document.body.classList.remove("is-locked");
+    A.acertarVoltar();
     $("[data-dash]").hidden = true;
     $("[data-logout]").hidden = true;
     $("[data-gate]").hidden = false;
@@ -128,12 +131,26 @@
     b.innerHTML = C[2];
     if (C[0]) t.focus();
   }
-  /* Toda chamada ao painel passa aqui: 401 = sessão acabou, 403 = conta sem permissão. O erro segue para quem chamou. */
-  function chamar(p) {
-    return p.catch(function (e) {
-      if (!fechado && e && e.status === 401) gate("expirou");
-      else if (!fechado && e && e.status === 403) gate("semacesso", usuario && usuario.email);
+  /* Toda chamada ao painel passa aqui: 401 = sessão acabou, 403 = conta sem permissão. O erro segue para quem chamou.
+     Com algo digitado, a tela fica e o aviso vem por cima (a consulta de 30 s avisa uma vez só: sozinha = ninguém clicou). */
+  function chamar(p, sozinha) {
+    return p.then(function (r) { semSessao = false; return r; }, function (e) {
+      if (!fechado && e && (e.status === 401 || e.status === 403)) {
+        if (temDigitado()) { if (!sozinha || !semSessao) avisarSessao(e.status); }
+        else if (e.status === 401) gate("expirou");
+        else gate("semacesso", usuario && usuario.email);
+      }
       throw e;
+    });
+  }
+  function temDigitado() { return A.produtosUI.editando() || A.topoUI.editando() || (digitando() && !$("#order-modal").hidden); }
+  function avisarSessao(st) {
+    semSessao = true;
+    confirmar({
+      titulo: st === 401 ? "Sua sessão acabou" : "Esta conta não tem acesso ao painel",
+      texto: "O que você digitou continua aqui. Entre com a conta da loja na outra aba, volte para esta e salve.",
+      sim: "Entrar de novo", nao: "Ficar aqui",
+      acao: function () { window.open("entrar.html?volta=painel.html", "_blank"); return Promise.resolve(); }
     });
   }
   function verificar() {
@@ -278,13 +295,17 @@
     return pg(1);
   }
   function carregarPedidos() {
+    var n = ++P.carga;
+    P.novos = {};
     if (P.estado !== "ok") { P.estado = "carregando"; if (aba === "inicio" || aba === "historico") render(); }
     return todas(API.admin.pedidos, {}).then(function (l) {
-      P.lista = l;
+      if (n !== P.carga) return;   /* já saiu um pedido mais novo */
+      /* pedido que mudou aqui enquanto a lista vinha: vale o daqui */
+      P.lista = l.map(function (o) { return P.novos[o.id] || o; });
       P.estado = "ok"; P.velho = false; atualizou();
       if (aba === "inicio" || aba === "historico") render();
     }, function (e) {
-      if (fechado) return;
+      if (fechado || n !== P.carga) return;
       /* já havia lista na tela: ela fica, com o aviso; a próxima consulta tenta de novo */
       if (P.estado === "ok") { P.velho = true; if (aba === "inicio" || aba === "historico") naoAtualizou(e); return; }
       P.estado = "erro"; P.erro = msg(e);
@@ -621,12 +642,37 @@
   function trocarPedido(o) {
     var achou = false, mudou = false;
     function marca(p) { return JSON.stringify([p.status, p.pagamento, p.problema, p.entrega]); }
+    P.novos[o.id] = o;
     P.lista = P.lista.map(function (x) { if (x.id === o.id) { achou = true; mudou = marca(x) !== marca(o); return o; } return x; });
     if (!achou && P.estado === "ok") { P.lista.unshift(o); mudou = true; }
     return mudou;
   }
   function naTela(id) { return !!aberto && aberto.id === id && !$("#order-modal").hidden; }
   function row(k, v) { return "<dt>" + k + "</dt><dd>" + v + "</dd>"; }
+  var CANCELAVEL = ["aguardando_pagamento", "pago", "separado"];
+  function statusTxt(o) {
+    return chip(o.status) + estTag(o) + (o.pagamento && o.pagamento.status === "estorno_falhou" ? '<p class="od__est">Faça o estorno pelo app do Asaas.</p>' : "");
+  }
+  /* formulário aberto na janela: o do problema, ou um código de rastreio ainda não salvo */
+  function digitando() {
+    var r = $("#rastreio-cod");
+    return !!$("#prob-txt") || !!(r && aberto && r.value !== (aberto.entrega.rastreio || ""));
+  }
+  /* O pedido mudou sozinho (estorno confirmado, prazo que acabou) com a janela aberta. Com texto digitado, troca só o status:
+     redesenhar apagaria o que a pessoa está escrevendo. */
+  function refrescar(o, aviso) {
+    o.sit = sit(o); aberto = o; trocarPedido(o);
+    if (aba === "inicio" || aba === "historico") renderPedidos();
+    if (!digitando()) { desenharPedido(o, aviso); return; }
+    $("[data-order-body] .od dd").innerHTML = statusTxt(o);
+    var c = $("[data-cancelar]"); if (c && CANCELAVEL.indexOf(o.status) < 0) c.remove();
+    odMsg(aviso);
+  }
+  /* mensagem de um 409: a do servidor quando ela explica o motivo (ex.: pagamento devolvido no Asaas) */
+  function mudouTxt(e) {
+    var m = e.mensagem || "", generica = !m || m.indexOf("Não dá para mudar de") === 0;
+    return (generica ? "Este pedido já mudou." : m) + " A tela foi atualizada.";
+  }
   function desenharPedido(o, aviso) {
     var m = $("#order-modal");
     $("#order-title").textContent = "Pedido nº " + o.numero;
@@ -637,12 +683,11 @@
     if (o.status === "separado") acoes = local(o)
       ? '<p class="help od__local">Entrega em Goiânia e região: não precisa de código.</p><button class="btn btn--block" type="button" data-avancar="enviado">Marcar como enviado</button>'
       : formRastreio(o, "enviar");
-    var podeCancelar = ["aguardando_pagamento", "pago", "separado"].indexOf(o.status) >= 0;
+    var podeCancelar = CANCELAVEL.indexOf(o.status) >= 0;
     $("[data-order-body]").innerHTML =
       '<p class="od__msg" role="status" data-od-msg>' + esc(aviso || "") + "</p>" +
       '<dl class="od">' +
-        row("Status", chip(o.status) + estTag(o) +
-          (o.pagamento && o.pagamento.status === "estorno_falhou" ? '<p class="od__est">Faça o estorno pelo app do Asaas.</p>' : "")) +
+        row("Status", statusTxt(o)) +
         probRows(o) +
         row("Compra", compraTxt(o.criadoEm) + ", " + hora(o.criadoEm)) +
         (ent ? row("Prazo de entrega", "<strong>até " + ddmm(o.entrega.prazo) + "</strong> (" + quando(o.entrega.prazo) + ")") + row("Situação", sitTxt) : "") +
@@ -752,7 +797,7 @@
       if (!naTela(o.id)) { $("[data-tab-msg]").textContent = "O pedido nº " + o.numero + " não foi atualizado. " + msg(e); return; }
       if (btn) { btn.disabled = false; btn.textContent = txt; }
       if (e && e.status === 409) {
-        abrirPedido(o.id, "Este pedido já mudou" + (dados.problema ? "" : " de status") + ". A tela foi atualizada. Confira e tente de novo.");
+        abrirPedido(o.id, mudouTxt(e));
         carregarPedidos();
         return;
       }
@@ -781,6 +826,7 @@
     var y = $("[data-confirm-yes]");
     y.textContent = o.sim; y.disabled = false;
     $("[data-confirm-no].btn").disabled = false;
+    $("[data-confirm-no].btn").textContent = o.nao || "Voltar";
     confirmAcao = o; confirmando = false;
     A.openModal(m);
     setTimeout(function () { $("[data-confirm-no].btn").focus(); }, 40);
@@ -802,14 +848,30 @@
       fecharConfirm();
       if (o.depois) o.depois(r);
     }, function (e) {
+      if (confirmAcao !== o) return;   /* a sessão caiu no meio: a janela agora é o aviso */
       confirmando = false;
       y.disabled = v.disabled = false; y.textContent = txt;
       if (fechado) return;
       $("[data-confirm-err]").textContent = (o.erro && o.erro(e)) || msg(e);
     });
   }
-  function cancelarPedido() {
+  /* Pedido sem pagamento expira sozinho: a janela aberta confere a cada consulta e antes de cancelar */
+  function conferirAberto(sozinha) {
+    var o = aberto;
+    if (!o || o.status !== "aguardando_pagamento" || !naTela(o.id)) return Promise.resolve();
+    return chamar(API.admin.pedido(o.id), sozinha).then(function (n) {
+      if (naTela(o.id) && n.status !== o.status) refrescar(n, { expirado: "O prazo de pagamento acabou e o pedido expirou.", pago: "O pagamento foi confirmado." }[n.status] || "Este pedido mudou. A tela foi atualizada.");
+    });
+  }
+  function cancelarPedido(btn) {
     var o = aberto; if (!o) return;
+    btn.disabled = true;
+    conferirAberto().then(function () {
+      btn.disabled = false;
+      if (naTela(o.id) && CANCELAVEL.indexOf(aberto.status) >= 0) perguntarCancelar(aberto);
+    }, function (e) { btn.disabled = false; if (!fechado) odMsg(msg(e)); });
+  }
+  function perguntarCancelar(o) {
     var pago = foiPago(o);
     confirmar({
       titulo: "Cancelar o pedido nº " + o.numero + "?",
@@ -828,7 +890,7 @@
         if (est === "estorno_pendente") conferirEstorno(n.id, 0);
       },
       erro: function (e) {
-        if (e && e.status === 409) { abrirPedido(o.id, "Este pedido já mudou de status. A tela foi atualizada. Confira e tente de novo."); carregarPedidos(); return "Este pedido já mudou de status. A tela foi atualizada."; }
+        if (e && e.status === 409) { abrirPedido(o.id, mudouTxt(e)); carregarPedidos(); return mudouTxt(e); }
         return null;
       }
     });
@@ -841,11 +903,9 @@
       if (fechado) return;
       chamar(API.admin.pedido(id)).then(function (o) {
         if (o.pagamento && o.pagamento.status === "estorno_pendente") { conferirEstorno(id, n + 1); return; }
-        o.sit = sit(o); trocarPedido(o);
-        if (aba === "inicio" || aba === "historico") renderPedidos();
-        if (aberto && aberto.id === id && !$("#order-modal").hidden) {
-          aberto = o; desenharPedido(o, o.pagamento.status === "estornado" ? "Estorno confirmado pelo Asaas." : "O estorno não foi feito. Faça pelo app do Asaas.");
-        }
+        var txt = o.pagamento.status === "estornado" ? "Estorno confirmado pelo Asaas." : "O estorno não foi feito. Faça pelo app do Asaas.";
+        if (naTela(id)) refrescar(o, txt);
+        else { o.sit = sit(o); trocarPedido(o); if (aba === "inicio" || aba === "historico") renderPedidos(); }
         resumo();
       }, function () { conferirEstorno(id, n + 1); });
     }, 6000);
@@ -853,7 +913,8 @@
 
   /* ---------- notificações ---------- */
   function resumo() {
-    return chamar(API.admin.resumoNotificacoes()).then(function (r) {
+    conferirAberto(true).then(null, function () { /* a próxima consulta tenta de novo */ });
+    return chamar(API.admin.resumoNotificacoes(), true).then(function (r) {
       /* aviso novo = mudou a data do último. Só contar as não lidas perdia o que chega junto com outro sendo lido */
       var n = +r.naoLidas || 0, mudou = N.ultimaEm !== undefined && r.ultimaEm !== N.ultimaEm;
       N.naoLidas = n; N.ultimaEm = r.ultimaEm;
@@ -863,6 +924,7 @@
       $("[data-not-all]").hidden = aba !== "notificacoes" || !n;
       /* chegou aviso novo (ex.: Pix pago na loja): atualiza a lista aberta e os pedidos */
       if (mudou && aba === "notificacoes") carregarNotificacoes();
+      if (mudou && aba === "produtos") A.produtosUI.atualizar();   /* venda pelo site mexe no estoque */
       if (P.estado === "ok" && (mudou || P.velho)) carregarPedidos();
       else if (P.estado === "ok" && P.dia !== ymd(new Date().toISOString()) && (aba === "inicio" || aba === "historico")) renderPedidos();   /* virou o dia */
     }, function () { /* sem conexão: tenta de novo na próxima consulta */ });
@@ -895,7 +957,7 @@
       return '<li class="nrow' + (n.lida ? "" : " nrow--new") + '" data-nrow="' + esc(n.id) + '">' +
         '<div class="nrow__a">' +
           '<p class="nrow__t">' + (n.lida ? "" : '<span class="nbadge">Nova</span> ') +
-            (n.tipo === "estorno_falhou" ? '<span class="est est--falhou">Estorno falhou</span>' : n.tipo === "pedido_estornado" ? '<span class="est est--ok">Estornado</span>' : "") + esc(n.titulo) + "</p>" +
+            (n.tipo === "estorno_falhou" ? '<span class="est est--falhou">Estorno falhou</span>' : n.tipo === "pedido_estornado" ? '<span class="est est--ok">Estornado</span>' : "") + esc(n.titulo || "Aviso da loja") + "</p>" +
           '<p class="nrow__x">' + esc(n.texto) + "</p>" +
           '<p class="nrow__d"><time datetime="' + esc(n.criadaEm) + '">' + quandoNot(n.criadaEm) + "</time></p>" +
         "</div>" +
@@ -984,7 +1046,7 @@
         cp.focus(); return;
       }
       if ((b = t.closest("[data-prob-ok]"))) { salvarProblema(b); return; }
-      if (t.closest("[data-cancelar]")) { cancelarPedido(); return; }
+      if ((b = t.closest("[data-cancelar]"))) { cancelarPedido(b); return; }
       if ((b = t.closest("[data-not-f]"))) { N.soNaoLidas = b.getAttribute("data-not-f") === "nao"; N.estado = "inicio"; carregarNotificacoes(); focar("[data-not-f]", b); return; }
       if (t.closest("[data-not-retry]")) { carregarNotificacoes(); return; }
       if ((b = t.closest("[data-not-read]"))) { b.disabled = true; marcarLida(b.getAttribute("data-not-read"), function () { var f = $("[data-not-read], [data-not-open]"); if (f) f.focus(); }, b); return; }
@@ -1038,7 +1100,7 @@
     var rt;
     window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (aba === "inicio" && !fechado) kbNav(); }, 150); });
     /* voltou para a aba do navegador: confere os avisos na hora */
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && !fechado) resumo(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && !fechado) { resumo(); if (aba === "produtos") A.produtosUI.atualizar(); } });
     /* miniatura que não carregou (foto apagada no servidor): troca pelo espaço neutro, sem ícone de imagem quebrada */
     document.addEventListener("error", function (e) {
       var im = e.target;
