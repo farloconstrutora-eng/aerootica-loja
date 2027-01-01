@@ -11,6 +11,7 @@ no repo `aerootica-site` (branch `front/visual`).
 
 ## Comandos
 - `npm start` sobe em `PORT` (padrão 3000). `npm test` roda os testes (PGlite). `npm run migrar` só migra.
+- `npm start` usa `exec` para o Node receber o SIGTERM no deploy (o `|| node ...` é só para o Windows, que não tem `exec`).
 - Local rápido: `ADMIN_EMAIL=a@b.c ADMIN_SENHA=12345678 npm start` e abra http://localhost:3000/
 
 ## Como o front liga no servidor
@@ -22,9 +23,12 @@ roda o modo demo com localStorage. Nenhuma tela muda.
 - Asaas e modo simulado: `server/pagamentos.js` (sem `ASAAS_API_KEY` = simulado)
 - Rotas: `server/rotas/{auth,loja,pagamento,admin}.js`; sessão/permissão: `server/sessao.js`
 - Objetos do contrato: `server/modelos.js`; semente (185 armações + admin): `server/semente.js`
-- Site estático e o que é público: `server/app.js` (lista `PUBLICO`)
+- Site estático, cabeçalhos, compressão e o que é público: `server/app.js` (lista `PUBLICO`)
+- Prévia do link do produto (WhatsApp): `server/compartilhar.js`; rotinas e limpeza diária: `server/rotinas.js`
 
 ## Armadilhas
+- A loja está em demonstração. `LOJA_LANCADA=true` só no lançamento (exige as variáveis de verdade): roteiro em `.dev/handoff.md`.
+- Consulta ao banco tem prazo de 30 s (`server/db.js`); migração, 10 min.
 - Estoque é reservado ao criar o pedido e devolvido ao expirar/cancelar. Só `RESERVADO` devolve (evita devolver em dobro).
 - Webhook do Asaas responde 200 mesmo com erro de processamento (o Asaas pausa a fila com erro); o erro fica em `webhook_eventos`.
 - `successUrl` do cartão só funciona com o domínio cadastrado na conta Asaas; se o Asaas recusar, a cobrança sai sem ela.
