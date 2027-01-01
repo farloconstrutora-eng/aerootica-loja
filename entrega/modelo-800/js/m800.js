@@ -74,19 +74,39 @@
   function count() { return itens().reduce(function (s, i) { return s + i.q; }, 0); }
   /* preço que vale agora (promoção dentro da data, aero.js A.precoAtual); o servidor recalcula no pedido */
   function subtotal() { return itens().reduce(function (s, i) { return s + i.q * A.precoAtual(i.p); }, 0); }
+  /* ---------- pedido em aberto que saiu deste carrinho ----------
+     As peças dele já saíram do estoque do servidor: sem somar de volta, o carrinho diria que a pessoa esgotou a própria peça.
+     Fica no navegador ({ id, usuario, itens, ate }) para continuar de onde parou depois de recarregar ou de voltar do Asaas. */
+  var ABERTO = "aero800-pedido", abertoMem = null;
+  function lerAberto(vencido) {
+    var a = abertoMem;
+    try { a = JSON.parse(localStorage.getItem(ABERTO) || "null"); } catch (e) { /* sem armazenamento: vale só nesta página */ }
+    return a && a.id && Array.isArray(a.itens) && (vencido || a.ate > Date.now()) ? a : null;
+  }
+  function gravarAberto(a) {
+    abertoMem = a;
+    try { if (a) localStorage.setItem(ABERTO, JSON.stringify(a)); else localStorage.removeItem(ABERTO); } catch (e) { /* sem armazenamento */ }
+  }
+  function esquecerAberto(id) { var a = lerAberto(true); if (a && a.id === id) gravarAberto(null); }
+  /* unidades do produto (ou só daquela cor) que o pedido em aberto está segurando */
+  function reservado(id, cor) {
+    var a = lerAberto();
+    return a ? a.itens.reduce(function (s, i) { return s + (i.id === id && (cor === undefined || (i.cor || null) === (cor || null)) ? i.q : 0); }, 0) : 0;
+  }
   /* ---------- estoque (o número que veio do servidor) ---------- */
   function est(k) {
     var x = partes(k), p = prod(x.id);
     if (!p) return 0;
     var cor = A.corExata(p, x.cor);
     if (!cor && A.cores(p).length) return 0; /* a cor saiu da loja */
-    return A.estoqueCor(p, cor);
+    var total = Math.max(0, p.estoque | 0) + reservado(x.id);
+    return cor && cor.estoque != null ? Math.min(total, Math.max(0, cor.estoque | 0) + reservado(x.id, cor.id)) : total;
   }
   /* quanto desta cor ainda cabe no carrinho: as cores dividem o estoque total do produto */
   function limite(k) {
     var x = partes(k), p = prod(x.id), outros = 0;
     cart.forEach(function (i) { if (i.id === x.id && kDe(i) !== k) outros += i.q; });
-    return p ? Math.max(0, Math.min(est(k), (p.estoque | 0) - outros)) : 0;
+    return p ? Math.max(0, Math.min(est(k), (p.estoque | 0) + reservado(x.id) - outros)) : 0;
   }
   function noCarrinho(k) { for (var i = 0; i < cart.length; i++) if (kDe(cart[i]) === k) return cart[i].q; return 0; }
   function avisoEstoque(n) { return n ? "Só temos " + n + " em estoque." : "Esgotado."; }
@@ -806,10 +826,14 @@
     usuario: null,      /* Usuario da sessão (null = sem sessão; undefined = verificando) */
     frete: null,        /* resposta de loja.frete { tipo, valor, prazoDias } para o CEP digitado */
     freteCep: "",
+    freteQtd: 0,        /* quantas peças entraram na cotação */
     freteEstado: "sem", /* sem | calculando | ok | erro */
-    pedido: null,       /* Pedido criado e ainda aguardando pagamento */
-    chaveCarrinho: "",  /* carrinho que gerou o pedido: se mudar, o próximo pagamento cria outro pedido */
-    retomada: false,    /* checkout.html?pedido=<id>: pagar um pedido que já existe ("Pagar agora") */
+    pedido: null,       /* Pedido criado e ainda aguardando pagamento; mudou o carrinho ou o endereço, o próximo pagamento troca por outro */
+    retomada: "",       /* checkout.html?pedido=<id>: pagar um pedido que já existe ("Pagar agora"); não depende do carrinho */
+    refazer: false,     /* a retomada expirou: o próximo pagamento cria outro pedido com as mesmas peças */
+    valores: null,      /* valores que o servidor mandou quando o total mudou { k, subtotal, frete, total, prazoDias } */
+    tentativa: null,    /* chave do pedido que está sendo criado: a mesma até dar certo, para não criar dois */
+    parcelasMax: 6,
     cad: 1,             /* FARLO-88: passo do cadastro (1 = Seus dados, 2 = Crie seu acesso) */
     fluxoCad: false     /* etapas do topo com "Seus dados" e "Acesso" (quem chegou sem conta e está criando uma) */
   };
@@ -818,6 +842,15 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function chave() { return cart.map(function (i) { return kDe(i) + ":" + i.q; }).sort().join(","); }
+  function chavePedido(o) { return o.itens.map(function (i) { return chaveDe(i.produtoId, i.corId) + ":" + i.quantidade; }).sort().join(","); }
+  function chaveEnd(e) { return [A.digits(e.cep), e.rua, e.numero, e.complemento, e.bairro, e.cidade, e.uf].map(function (x) { return String(x || "").trim().replace(/\s+/g, " ").toLowerCase(); }).join("|"); }
+  function esperando(o) { return !!o && o.status === "aguardando_pagamento"; }
+  function foiPago(o) { return ["pago", "separado", "enviado"].indexOf(o.status) >= 0; }
+  /* o pedido em aberto ainda é o que está na tela (mesmas peças e mesmo endereço)? */
+  function mesmoPedido() { return !!co.pedido && (!!co.retomada || (esperando(co.pedido) && chavePedido(co.pedido) === chave() && chaveEnd(co.pedido.entrega) === chaveEnd(enderecoAtual()))); }
+  function guardarAberto(o) {
+    gravarAberto({ id: o.id, usuario: o.cliente.id, ate: Date.now() + 3 * 36e5, itens: o.itens.map(function (i) { return { id: i.produtoId, cor: i.corId || null, q: i.quantidade }; }) });
+  }
   function dataBR(iso) { var p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
   function hora(iso) { var d = new Date(iso); return isNaN(d) ? "" : ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function freteTxt(valor) { return valor === null || valor === undefined ? "A combinar" : valor === 0 ? "Grátis" : money(valor); }
@@ -841,18 +874,22 @@
   function msgRede() { return "Não deu para concluir agora. Antes de tentar de novo, confira em \"Meus pedidos\" se o pagamento entrou."; }
   function sessaoAcabou() {
     co.usuario = null; co.pedido = null;
-    pintarConta(); go(1);
+    pintarConta(); mostrar("form"); go(1);
     aviso("<p>Sua sessão acabou. Entre de novo para continuar. Seu carrinho continua guardado.</p>");
     topo();
   }
 
   /* ---------- resumo lateral ---------- */
   function linhasResumo() {
-    if (co.retomada && co.pedido) return co.pedido.itens.map(function (i) { var p = prod(i.produtoId) || { fotos: [] }; return { nome: i.nome, corNome: i.corNome, q: i.quantidade, total: i.quantidade * i.precoUnit, p: A.naCor(p, A.corExata(p, i.corId)) }; });
+    if (co.retomada && co.pedido) return co.pedido.itens.map(function (i) { var p = prod(i.produtoId) || { fotos: [] }; return { nome: i.nome, corNome: i.corNome, q: i.quantidade, total: i.quantidade * (co.refazer && p.preco ? A.precoAtual(p) : i.precoUnit), p: A.naCor(p, A.corExata(p, i.corId)) }; });
     return itens().map(function (i) { return { nome: i.p.nome, corNome: i.corNome, q: i.q, total: i.q * A.precoAtual(i.p), p: i.p }; });
   }
+  function chaveValores() { return chave() + "|" + A.digits(enderecoAtual().cep); }
+  function unidades() { return cart.reduce(function (s, i) { return s + i.q; }, 0); }
   function totais() {
-    if (co.pedido && (co.retomada || co.chaveCarrinho === chave())) return { sub: co.pedido.subtotal, frete: co.pedido.frete, total: co.pedido.total, freteSabido: true, prazo: co.pedido.entrega && co.pedido.entrega.prazo };
+    if (mesmoPedido()) return { sub: co.pedido.subtotal, frete: co.pedido.frete, total: co.pedido.total, freteSabido: true, prazo: co.pedido.entrega && co.pedido.entrega.prazo };
+    var v = co.valores;
+    if (v && v.k === chaveValores()) return { sub: v.subtotal, frete: v.frete, total: v.total, freteSabido: true, prazoDias: v.prazoDias };
     var sub = subtotal(), ok = co.freteEstado === "ok";
     return { sub: sub, frete: ok ? co.frete.valor : undefined, total: sub + (ok && co.frete.valor ? co.frete.valor : 0), freteSabido: ok, prazoDias: ok ? co.frete.prazoDias : null };
   }
@@ -878,6 +915,8 @@
     $("[data-sum-prazo]").textContent = pr;
     $("[data-sum-total]").textContent = money(t.total) + (t.freteSabido && t.frete === null ? " + frete" : "");
     if (co.passo === 3) { renderInstallments(); textoBotaoPagar(); }
+    /* mudou a quantidade: o frete é cotado de novo */
+    if (!co.retomada && co.freteEstado === "ok" && cart.length && co.freteQtd !== unidades()) calcularFrete(co.freteCep);
     /* carrinho esvaziou no meio do checkout (na gaveta ou em outra aba) */
     if (!co.retomada && catalogo && !l.length && !$('[data-co-view="form"]').hidden) mostrar("empty");
   }
@@ -1014,7 +1053,8 @@
   function depoisDeEntrar(u, criou) {
     co.usuario = u; pintarConta(); topo(); aviso("");
     $("[data-conta-criada]").hidden = !criou;
-    go(2);
+    if (co.retomada) { abrirRetomada(); return; }
+    retomarAberto().then(function (foi) { if (!foi) go(2); });
   }
   function entrar(btn) {
     var box = $('[data-auth="entrar"]'), em = $("#l-email"), se = $("#l-senha"), al = $("[data-auth-alert]", box);
@@ -1067,6 +1107,16 @@
     }
     usarEndereco();
   }
+  /* Põe um endereço nos campos: o da conta, se for o mesmo; senão "Entregar em outro endereço" */
+  function preencherEntrega(e) {
+    var f = $("#co-form"), salvo = co.usuario && co.usuario.endereco;
+    endPreparado = true;
+    if (salvo && chaveEnd(salvo) === chaveEnd(e)) { f.endereco.value = "salvo"; return; }
+    f.endereco.value = "outro";
+    f.cep.value = A.maskCep(e.cep || "");
+    ["rua", "numero", "complemento", "bairro", "cidade", "uf"].forEach(function (k) { f[k].value = e[k] || ""; });
+    $("[data-end-salvar]").checked = false;
+  }
   function usandoSalvo() { var f = $("#co-form"); return !!(co.usuario && co.usuario.endereco) && f.endereco.value === "salvo"; }
   function usarEndereco() {
     var salvo = usandoSalvo();
@@ -1082,19 +1132,19 @@
   }
   var freteReq = 0;
   function calcularFrete(cep) {
-    var box = $("[data-ship-box]");
+    var box = $("[data-ship-box]"), qtd = unidades();
     cep = A.digits(cep);
     if (cep.length !== 8) {
       co.freteEstado = "sem"; co.frete = null; co.freteCep = "";
       box.className = "ship-box"; box.textContent = "Informe o CEP para ver o frete.";
       summary(); return;
     }
-    if (cep === co.freteCep && co.freteEstado === "ok") { pintarFrete(); summary(); return; }
+    if (cep === co.freteCep && qtd === co.freteQtd && co.freteEstado === "ok") { pintarFrete(); summary(); return; }
     var my = ++freteReq;
-    co.freteEstado = "calculando"; co.freteCep = cep; co.freteProm = null;
+    co.freteEstado = "calculando"; co.freteCep = cep; co.freteQtd = qtd; co.freteProm = null;
     box.className = "ship-box"; box.textContent = "Calculando o frete…";
     summary();
-    co.freteProm = API.loja.frete(cep).then(function (r) {
+    co.freteProm = API.loja.frete(cep, qtd).then(function (r) {
       if (my !== freteReq) return;
       co.frete = r; co.freteEstado = "ok"; pintarFrete(); summary();
     }, function (e) {
@@ -1149,7 +1199,7 @@
 
   /* ---------- passo 3: pagamento ---------- */
   function metodo() { var r = $('#co-form [name="pagamento"]:checked'); return r ? r.value : "pix"; }
-  function precisaCpf() { return !(co.pedido && co.chaveCarrinho === chave()) && !co.retomada && !(co.usuario && co.usuario.cpf); }
+  function precisaCpf() { return !(co.usuario && co.usuario.cpf); }
   function prepararPagamento() {
     $("[data-cpf-box]").hidden = !precisaCpf();
     $("[data-card-box]").hidden = metodo() !== "cartao";
@@ -1160,12 +1210,12 @@
     if (!b || b.disabled) return;
     b.textContent = metodo() === "cartao" ? "Ir para o pagamento" : "Gerar código Pix";
   }
-  /* Parcelas: PROVISÓRIO até 6x sem juros (a cliente confirma) */
+  /* Parcelas sem juros: o máximo vem do servidor (PROVISÓRIO 6x, a cliente confirma) */
   function renderInstallments() {
     var box = $("[data-installments]");
     if (!box || !$("#co-form")) return;
     var total = totais().total, cur = box.querySelector("input:checked"), sel = cur ? +cur.value : 1, h = "";
-    for (var n = 1; n <= 6; n++) {
+    for (var n = 1; n <= co.parcelasMax; n++) {
       h += '<label class="inst"><input type="radio" name="parcelas" value="' + n + '"' + (n === sel ? " checked" : "") + "><span>" +
         (n === 1 ? "1x de " + money(total) : n + "x de " + money(Math.round(total / n)) + " sem juros") + "</span></label>";
     }
@@ -1217,8 +1267,8 @@
       var p = prod(i.produtoId), cor = p && A.corExata(p, i.corId), nome = p ? A.nomeItem({ nome: p.nome, corNome: cor && cor.nome }) : "Peça";
       return "<li>" + A.esc(nome) + ": " + (i.disponivel > 0 ? "restam " + i.disponivel : "Esgotado") + "</li>";
     }).join("");
-    aviso("<p><strong>Algumas peças acabaram</strong></p><p>Estas peças não têm mais estoque na quantidade pedida. Ajuste o carrinho para continuar. Seu pagamento não foi feito.</p>" +
-      (linhas ? "<ul>" + linhas + "</ul>" : "") + '<button class="btn btn--sm btn--ghost" type="button" data-ajustar>Ajustar carrinho</button>');
+    aviso("<p><strong>Algumas peças acabaram</strong></p><p>Estas peças não têm mais estoque na quantidade pedida. " + (co.retomada ? "" : "Ajuste o carrinho para continuar. ") + "Seu pagamento não foi feito.</p>" +
+      (linhas ? "<ul>" + linhas + "</ul>" : "") + (co.retomada ? '<a class="btn btn--sm btn--ghost" href="index.html#vitrine">Ver a vitrine</a>' : '<button class="btn btn--sm btn--ghost" type="button" data-ajustar>Ajustar carrinho</button>'));
     carregar(true).then(function () { paint(); }, function () {});
   }
   function ajustarCarrinho() {
@@ -1259,18 +1309,56 @@
   }
   var emailTentou = false;
 
-  function criarPedido() {
-    if (co.pedido && (co.retomada || co.chaveCarrinho === chave()) && co.pedido.status === "aguardando_pagamento") return Promise.resolve(co.pedido);
-    var f = $("#co-form"), corpo = { itens: cart.map(function (i) { var x = { produtoId: i.id, quantidade: i.q }; if (i.cor) x.corId = i.cor; return x; }), entrega: enderecoAtual() };
-    if (precisaCpf()) corpo.cpf = A.digits(f.cpf.value);
-    var salvarEnd = !usandoSalvo() && $("[data-end-salvar]").checked, salvarCpf = corpo.cpf && f.salvarCpf.checked;
-    return API.pedidos.criar(corpo).then(function (o) {
-      co.pedido = o; co.chaveCarrinho = chave();
-      var d = {};
-      if (salvarEnd) d.endereco = corpo.entrega;
-      if (salvarCpf) d.cpf = corpo.cpf;
-      if (d.endereco || d.cpf) API.conta.salvar(d).then(function (u) { co.usuario = u; }, function () { /* o pedido já saiu; salvar na conta fica para depois */ });
+  /* Cria o pedido. total = o que a tela mostrou: se o servidor calcular outro, responde valores_mudaram em vez de criar */
+  function criarDe(itens, entrega, total) {
+    var k = JSON.stringify([itens, entrega]);
+    if (!co.tentativa || co.tentativa.k !== k) co.tentativa = { k: k, chave: Date.now().toString(36) + Math.random().toString(36).slice(2) };
+    return API.pedidos.criar({ itens: itens, entrega: entrega, chave: co.tentativa.chave, totalVisto: total }).then(function (o) { co.tentativa = null; co.valores = null; co.pedido = o; return o; }, function (e) {
+      /* sem resposta: o pedido pode ter sido criado e a peça pode ser a que ele reservou */
+      if (co.tentativa) co.tentativa.incerta = !e || !(e.status > 0 && e.status < 500);
+      throw e;
+    });
+  }
+  /* Outro pedido com as peças e o endereço de um que expirou */
+  function refazer(o) {
+    var e = o.entrega, daqui = (lerAberto(true) || {}).id === o.id;
+    return criarDe(o.itens.map(function (i) { var x = { produtoId: i.produtoId, quantidade: i.quantidade }; if (i.corId) x.corId = i.corId; return x; }),
+      { cep: e.cep, rua: e.rua, numero: e.numero, complemento: e.complemento || "", bairro: e.bairro, cidade: e.cidade, uf: e.uf }, o.total
+    ).then(function (n) {
+      co.refazer = false;
+      if (daqui || !co.retomada) guardarAberto(n);
+      if (co.retomada) { co.retomada = n.id; endereco(n.id); }
+      return n;
+    });
+  }
+  /* o pedido no endereço da página: recarregar continua nele */
+  function endereco(id) { try { history.replaceState(null, "", "checkout.html?pedido=" + encodeURIComponent(id)); } catch (e) { /* file:// em alguns navegadores */ } }
+  /* O pedido que vai ser pago: o que já está em aberto ou um novo, do carrinho */
+  function prepararPedido() {
+    var velho = co.pedido;
+    if (co.retomada) return co.refazer ? refazer(velho) : Promise.resolve(velho);
+    if (mesmoPedido()) return Promise.resolve(velho);
+    if (co.freteEstado === "calculando" && co.freteProm) return co.freteProm.then(prepararPedido);
+    var visto = totais(), entrega = enderecoAtual(), salvarEnd = !usandoSalvo() && $("[data-end-salvar]").checked;
+    return carregar(true).then(function () {
+      if (!(co.tentativa && co.tentativa.incerta) && conferirEstoque().length) throw new API.Erro(409, "estoque_local", "");
+      /* mudou o carrinho ou o endereço: o pedido antigo sai antes, para soltar as peças e a cobrança */
+      return esperando(velho) ? API.pedidos.cancelar(velho.id).then(function () { esquecerAberto(velho.id); co.pedido = null; }) : null;
+    }).then(function () {
+      return criarDe(cart.map(function (i) { var x = { produtoId: i.id, quantidade: i.q }; if (i.cor) x.corId = i.cor; return x; }), entrega, visto.total);
+    }).then(function (o) {
+      guardarAberto(o);
+      if (salvarEnd) API.conta.salvar({ endereco: entrega }).then(function (u) { if (co.usuario) co.usuario.endereco = u.endereco; }, function () { /* o pedido já saiu; salvar na conta fica para depois */ });
       return o;
+    });
+  }
+  /* Pede a cobrança. O CPF digitado só fica na conta se a caixa estiver marcada */
+  function cobrar(o, d) {
+    var f = $("#co-form"), cpf = precisaCpf() && A.validCpf(f.cpf.value) ? A.digits(f.cpf.value) : "";
+    if (cpf) { d.cpf = cpf; d.salvarCpf = f.salvarCpf.checked; }
+    return API.pedidos.pagar(o.id, d).then(function (r) {
+      if (d.salvarCpf && co.usuario) co.usuario.cpf = cpf;
+      return r;
     });
   }
   function pagar() {
@@ -1278,51 +1366,108 @@
     aviso("");
     espera(btn, true, m === "cartao" ? "Abrindo o pagamento…" : "Processando…"); wait.hidden = m === "cartao";
     var fim = function () { espera(btn, false); wait.hidden = true; textoBotaoPagar(); };
-    var conferir = co.retomada ? Promise.resolve() : carregar(true).then(function () {
-      if (conferirEstoque().length) { var e = new API.Erro(409, "estoque_local", ""); throw e; }
-    });
-    conferir.then(criarPedido).then(function (o) {
-      return API.pedidos.pagar(o.id, m === "pix" ? { metodo: "pix" } : { metodo: "cartao", parcelas: parcelas() });
+    prepararPedido().then(function (o) {
+      return cobrar(o, m === "pix" ? { metodo: "pix" } : { metodo: "cartao", parcelas: parcelas() });
     }).then(function (r) {
       co.pedido = r.pedido;
       /* Cartão (contrato v1.5 §6): vai para a página de pagamento do Asaas com o carrinho guardado como está.
          A volta cai em pedido.html?id=<id>&retorno=asaas, que confere o pagamento e esvazia o carrinho se aprovar. */
-      if (r.redirecionarPara) {
-        if (!co.retomada) A.marcarCarrinhoDe(r.pedido.id);
-        location.assign(r.redirecionarPara);
-        return;
-      }
+      if (r.redirecionarPara) { location.assign(r.redirecionarPara); return; }
       fim();
       if (m === "pix") mostrarPix(r.pix); else concluir(r.pedido);
-    }, function (e) {
-      fim();
-      if (!e) { aviso("<p>" + msgRede() + "</p>"); return; }
-      if (e.codigo === "estoque_local") { focaAlerta(); return; }
-      if (e.status === 401) { sessaoAcabou(); return; }
-      if (e.status === 409 && e.codigo === "estoque_insuficiente") { avisoEstoque409(e); return; }
-      if (e.status === 403 && e.codigo === "email_nao_confirmado") { avisoEmail(emailTentou); emailTentou = false; return; }
-      if (e.status === 409 && e.codigo === "transicao_invalida" && co.pedido) { conferirPedido(); return; }
-      if (e.status === 422) {
-        var marcou = errosCampos(e.campos, { cpf: "c-cpf", "entrega.cep": "c-cep", "entrega.rua": "c-rua", "entrega.numero": "c-num", "entrega.bairro": "c-bairro", "entrega.cidade": "c-cidade", "entrega.uf": "c-uf" });
-        if (marcou && Object.keys(e.campos).some(function (k) { return k.indexOf("entrega.") === 0; })) { go(2); errosCampos(e.campos, { "entrega.cep": "c-cep", "entrega.rua": "c-rua", "entrega.numero": "c-num", "entrega.bairro": "c-bairro", "entrega.cidade": "c-cidade", "entrega.uf": "c-uf" }); }
-        aviso("<p>" + A.esc(e.mensagem || "Confira os campos marcados.") + "</p>");
-        return;
-      }
-      aviso("<p>" + (e.status === 0 || e.status >= 500 ? msgRede() : A.esc(e.mensagem || msgRede())) + "</p>");
-    });
+    }, function (e) { fim(); erroPagar(e); });
   }
-  /* O pedido mudou de status por fora (ex.: o Pix caiu enquanto a pessoa voltava): lê de novo e segue */
+  function erroPagar(e) {
+    if (!e) { aviso("<p>" + msgRede() + "</p>"); return; }
+    if (e.codigo === "estoque_local") { focaAlerta(); return; }
+    if (e.status === 401) { sessaoAcabou(); return; }
+    if (e.codigo === "estoque_insuficiente") { avisoEstoque409(e); return; }
+    if (e.codigo === "email_nao_confirmado") { avisoEmail(emailTentou); emailTentou = false; return; }
+    if (e.codigo === "transicao_invalida" && co.pedido) { conferirPedido(); return; }
+    if (e.codigo === "valores_mudaram" && e.valores) { novosValores(e.valores); return; }
+    if (e.codigo === "pedidos_em_aberto" && e.pedido) {
+      aviso("<p>" + A.esc(e.mensagem) + '</p><a class="btn btn--sm btn--ghost" href="pedido.html?id=' + encodeURIComponent(e.pedido.id) + '">Ver o pedido nº ' + A.esc(e.pedido.numero) + "</a>");
+      return;
+    }
+    if (e.status === 422) {
+      var ent = Object.keys(e.campos || {}).some(function (k) { return k.indexOf("entrega.") === 0; });
+      if (ent && !co.retomada) {
+        /* o endereço da conta não passou: abre os campos com ele, para dar para corrigir */
+        if (usandoSalvo()) { var s = co.usuario.endereco; co.usuario.endereco = null; preencherEntrega(s); co.usuario.endereco = s; }
+        go(2);
+      }
+      if (e.campos && e.campos.cpf) $("[data-cpf-box]").hidden = false;
+      errosCampos(e.campos, { cpf: "c-cpf", "entrega.cep": "c-cep", "entrega.rua": "c-rua", "entrega.numero": "c-num", "entrega.bairro": "c-bairro", "entrega.cidade": "c-cidade", "entrega.uf": "c-uf" });
+      aviso("<p>" + A.esc(e.mensagem || "Confira os campos marcados.") + "</p>");
+      return;
+    }
+    aviso("<p>" + (e.status === 0 || e.status >= 500 ? msgRede() : A.esc(e.mensagem || msgRede())) + "</p>");
+  }
+  /* O preço ou o frete mudou: mostra o total novo e a pessoa confirma clicando de novo */
+  function novosValores(v) {
+    if (co.retomada) co.pedido = Object.assign({}, co.pedido, { subtotal: v.subtotal, frete: v.frete, total: v.total });
+    else co.valores = { k: chaveValores(), subtotal: v.subtotal, frete: v.frete, total: v.total, prazoDias: v.prazoDias };
+    if (co.frete) co.frete = Object.assign({}, co.frete, { valor: v.frete, prazoDias: v.prazoDias });
+    paint();
+    aviso("<p>O total mudou para " + money(v.total) + (v.frete === null ? " + frete a combinar" : "") + ". Confira e clique de novo para continuar.</p>");
+  }
+  /* O pedido mudou de status por fora (ex.: o Pix caiu enquanto a pessoa voltava, ou o tempo acabou): lê de novo e segue */
   function conferirPedido() {
     API.pedidos.get(co.pedido.id).then(function (o) {
-      co.pedido = o;
-      if (o.status === "pago" || o.status === "separado" || o.status === "enviado") concluir(o);
-      else { co.pedido = null; aviso("<p>" + A.esc(STATUS_TXT[o.status] || "") + ". Escolha a forma de pagamento de novo.</p>"); }
+      if (foiPago(o)) { concluir(o); return; }
+      if (esperando(o)) { co.pedido = o; aviso("<p>" + msgRede() + "</p>"); return; }
+      encerrado(o);
+      aviso("<p>" + (o.status === "expirado" ? "O tempo para pagar este pedido acabou." : "Este pedido foi cancelado.") + " Para fazer de novo com as mesmas peças, clique no botão de pagar.</p>");
     }, function () { aviso("<p>" + msgRede() + "</p>"); });
+  }
+  /* Pedido expirado ou cancelado: o próximo pagamento cria outro */
+  function encerrado(o) {
+    esquecerAberto(o.id);
+    if (co.retomada) { co.pedido = o; co.refazer = true; }
+    else { co.pedido = null; calcularFrete(enderecoAtual().cep); }
+    carregar(true).then(paint, function () {});
+  }
+  /* "Pagar agora": só o pedido do endereço, sem olhar o carrinho */
+  function abrirRetomada() {
+    return API.pedidos.get(co.retomada).then(function (o) {
+      co.pedido = o; co.refazer = false;
+      if (foiPago(o)) { concluir(o); return; }
+      if (!esperando(o)) { location.href = "pedido.html?id=" + encodeURIComponent(o.id); return; }
+      mostrar("form");
+      $$('[data-step-ind="1"], [data-step-ind="2"]').forEach(function (li) { li.classList.add("is-done"); });
+      $$("[data-prev]", $('[data-step="3"]')).forEach(function (b) { b.hidden = true; });
+      go(3); summary();
+      if ((history.state || {}).pix === o.id) pagar();   /* recarregou a tela do Pix: o mesmo código */
+    }).then(null, function (e) {
+      mostrar("form");
+      if (e && e.status === 401) { sessaoAcabou(); return; }
+      aviso("<p>" + A.esc(e && e.status === 404 ? "Não achamos este pedido na sua conta." : msgErro(e)) + "</p>");
+    });
+  }
+  /* Recarregou a página ou voltou do Asaas: o pedido em aberto deste carrinho continua de onde parou. true = a tela já é a dele */
+  function retomarAberto() {
+    var a = lerAberto();
+    if (!a || !co.usuario || a.usuario !== co.usuario.id) return Promise.resolve(false);
+    return API.pedidos.get(a.id).then(function (o) {
+      if (foiPago(o)) { concluir(o); return true; }
+      if (!esperando(o)) { esquecerAberto(o.id); return carregar(true).then(function () { conferirEstoque(); paint(); return false; }); }
+      co.pedido = o;
+      if (chavePedido(o) !== chave() || co.passo !== 1) return false;   /* o carrinho mudou: segue do começo e troca o pedido ao pagar */
+      preencherEntrega(o.entrega);
+      var pg = o.pagamento || {}, op = $('#co-form [name="pagamento"][value="' + (pg.metodo === "cartao" ? "cartao" : "pix") + '"]');
+      if (op) op.checked = true;
+      go(3); summary();
+      var pc = $('#co-form [name="parcelas"][value="' + (pg.parcelas || 1) + '"]');
+      if (pc) pc.checked = true;
+      if (pg.metodo === "pix" && pg.status === "pendente") pagar();   /* mostra o mesmo código Pix */
+      return true;
+    }).then(null, function () { return false; });
   }
 
   /* ---------- Pix ---------- */
   var pixPoll = null, pixRelogio = null;
   function pararPix() { clearInterval(pixPoll); clearInterval(pixRelogio); pixPoll = pixRelogio = null; }
+  function marcarPix(id) { try { history.replaceState(id ? { pix: id } : null, ""); } catch (e) { /* file:// em alguns navegadores */ } }
   function mostrarPix(px) {
     var v = $('[data-co-view="pix"]');
     $("[data-pix-ativo]", v).hidden = false;
@@ -1341,6 +1486,7 @@
     $("[data-pix-status]", v).textContent = "Aguardando o pagamento. Esta tela confirma sozinha quando o Pix cair.";
     $("[data-pix-validade]", v).textContent = px.expiraEm ? "O código vale até " + hora(px.expiraEm) + "." : "";
     mostrar("pix");
+    marcarPix(co.pedido.id);
     pararPix();
     var expira = Date.parse(px.expiraEm) || 0;
     pixRelogio = setInterval(function () { if (expira && Date.now() >= expira) pixVenceu(); }, 1000);
@@ -1375,13 +1521,22 @@
     var v = $('[data-co-view="pix"]'), err = $("[data-pix-erro]", v);
     err.hidden = true;
     espera(btn, true, "Enviando…");
-    var passo = co.pedido.status === "aguardando_pagamento" ? Promise.resolve(co.pedido) : (co.pedido = null, criarPedido());
-    passo.then(function (o) { return API.pedidos.pagar(o.id, { metodo: "pix" }); }).then(function (r) {
-      espera(btn, false); co.pedido = r.pedido; mostrarPix(r.pix);
+    /* o servidor pode já ter encerrado o pedido (ou recebido o pagamento): lê antes de cobrar */
+    API.pedidos.get(co.pedido.id).then(function (o) {
+      if (foiPago(o)) { concluir(o); return null; }
+      co.pedido = o;
+      return (esperando(o) ? Promise.resolve(o) : refazer(o)).then(function (n) { co.pedido = n; return cobrar(n, { metodo: "pix" }); });
+    }).then(function (r) {
+      espera(btn, false);
+      if (r) { co.pedido = r.pedido; mostrarPix(r.pix); }
     }, function (e) {
       espera(btn, false);
-      if (e && e.status === 401) { sessaoAcabou(); mostrar("form"); return; }
-      if (e && e.status === 409 && e.codigo === "estoque_insuficiente") { mostrar("form"); go(3); avisoEstoque409(e); return; }
+      if (e && (e.status === 401 || e.status === 422 || ["estoque_insuficiente", "valores_mudaram", "pedidos_em_aberto"].indexOf(e.codigo) >= 0)) {
+        mostrar("form"); go(3);
+        if (e.status !== 401 && !esperando(co.pedido)) encerrado(co.pedido);
+        erroPagar(e);
+        return;
+      }
       err.textContent = "Não deu para gerar o código agora. Tente de novo."; err.hidden = false;
     });
   }
@@ -1391,7 +1546,8 @@
     pararPix();
     co.pedido = o;
     A.pedidoOk($('[data-co-view="ok"]'), o);   /* aero.js: a mesma confirmação da volta do Asaas (pedido.html) */
-    if (!co.retomada) { cart = []; save(); }
+    A.esvaziarCarrinhoDe(o.id);
+    endereco(o.id);   /* recarregou: continua na confirmação */
     mostrar("ok");
   }
 
@@ -1455,7 +1611,7 @@
 
     var v = $('[data-co-view="pix"]');
     v.addEventListener("click", function (e) {
-      if (e.target.closest("[data-pix-back]")) { pararPix(); mostrar("form"); go(3); return; }
+      if (e.target.closest("[data-pix-back]")) { pararPix(); marcarPix(null); mostrar("form"); go(3); return; }
       if (e.target.closest("[data-pix-novo]")) { novoPix(e.target.closest("[data-pix-novo]")); return; }
       if (e.target.closest("[data-pix-copy]")) {
         var i = $("[data-pix-code]", v), msg = $("[data-pix-copied]", v);
@@ -1467,31 +1623,19 @@
       }
     });
 
+    API.pedidos.opcoes().then(function (r) { if (r && r.parcelasMax > 0) { co.parcelasMax = r.parcelasMax; renderInstallments(); } }, function () { /* fica o máximo padrão */ });
+
     /* "Pagar agora" de um pedido que já existe: checkout.html?pedido=<id> */
-    var idPedido = new URLSearchParams(location.search).get("pedido");
-    if (idPedido) {
-      co.retomada = true;
+    co.retomada = new URLSearchParams(location.search).get("pedido") || "";
+    if (co.retomada) {
       mostrar("loading");
       verificarConta().then(function (u) {
-        if (!u) { location.href = "entrar.html?volta=" + encodeURIComponent("checkout.html?pedido=" + idPedido); return; }
-        return API.pedidos.get(idPedido).then(function (o) {
-          co.pedido = o; co.chaveCarrinho = chave();
-          if (o.status !== "aguardando_pagamento") {
-            if (o.status === "pago" || o.status === "separado" || o.status === "enviado") { concluir(o); return; }
-            location.href = "pedido.html?id=" + encodeURIComponent(o.id); return;
-          }
-          mostrar("form");
-          $$('[data-step-ind="1"], [data-step-ind="2"]').forEach(function (li) { li.classList.add("is-done"); });
-          $$("[data-prev]", $('[data-step="3"]')).forEach(function (b) { b.hidden = true; });
-          go(3); summary();
-        });
-      }).then(null, function (e) {
-        mostrar("form");
-        aviso("<p>" + A.esc(e && e.status === 404 ? "Não achamos este pedido na sua conta." : msgErro(e)) + "</p>");
+        if (!u) { location.href = "entrar.html?volta=" + encodeURIComponent("checkout.html?pedido=" + co.retomada); return; }
+        abrirRetomada();
       });
       return;
     }
-    verificarConta();
+    verificarConta().then(retomarAberto);
     go(1, true);
     summary();
   }
@@ -1507,8 +1651,10 @@
     var avisos = [], novo = [], usado = {};
     cart.forEach(function (i) {
       var p = prod(i.id);
+      /* já está reservada no pedido em aberto desta pessoa */
+      if (reservado(i.id, i.cor || null) >= i.q) { usado[i.id] = (usado[i.id] || 0) + i.q; novo.push(i); return; }
       if (!p) { avisos.push("Uma peça saiu da vitrine e saiu do carrinho."); return; }
-      var tem = est(kDe(i)), n = Math.max(0, Math.min(tem, (p.estoque | 0) - (usado[i.id] || 0)));
+      var tem = est(kDe(i)), n = Math.max(0, Math.min(tem, (p.estoque | 0) + reservado(i.id) - (usado[i.id] || 0)));
       var nome = A.nomeItem({ nome: p.nome, corNome: i.corNome });
       if (i.cor && !A.corExata(p, i.cor)) { avisos.push(nome + " saiu da vitrine e saiu do carrinho."); return; }
       if (n === 0) { avisos.push(tem ? nome + " saiu do carrinho: só temos " + tem + " em estoque, somando todas as cores." : nome + " esgotou e saiu do carrinho."); return; }
@@ -1516,7 +1662,7 @@
       usado[i.id] = (usado[i.id] || 0) + i.q;
       novo.push(i);
     });
-    if (avisos.length) { cart = novo; co.pedido = null; save(); }
+    if (avisos.length) { cart = novo; save(); }
     var box = document.querySelector("[data-co-alert]");
     if (box && avisos.length) {
       box.hidden = false;
@@ -1543,16 +1689,17 @@
     API.auth.me().then(mostrar, function () { mostrar(null); });
   }
 
-  /* Volta do Asaas (FARLO-108): o carrinho só esvazia quando o pedido que saiu dele é aprovado */
-  var CARRINHO_DE = "aero-asaas-carrinho";
-  A.marcarCarrinhoDe = function (id) { try { sessionStorage.setItem(CARRINHO_DE, id); } catch (e) { /* sem armazenamento: o carrinho fica */ } };
+  /* Pedido pago (Pix, volta do Asaas ou "Meus pedidos"): o que ele levou sai do carrinho, se ele nasceu deste carrinho */
   A.esvaziarCarrinhoDe = function (id) {
-    var marcado = null;
-    try { marcado = sessionStorage.getItem(CARRINHO_DE); } catch (e) { marcado = null; }
-    if (marcado !== id) return;
-    try { sessionStorage.removeItem(CARRINHO_DE); } catch (e) { /* sem armazenamento */ }
-    cart = []; save(); paint();
+    var a = lerAberto(true);
+    if (!a || a.id !== id) return;
+    a.itens.forEach(function (x) {
+      var k = chaveDe(x.id, x.cor);
+      cart = cart.map(function (i) { return kDe(i) === k ? comQ(i, i.q - x.q) : i; }).filter(function (i) { return i.q > 0; });
+    });
+    esquecerAberto(id); save();
   };
+  A.esquecerPedido = esquecerAberto;   /* conta.js: o pedido foi cancelado na tela dele */
 
   /* ---------- eventos ---------- */
   function tudo() { renderShop(); renderPdp(); paint(); renderInstallments(); }
@@ -1560,7 +1707,7 @@
     carregar(true).then(function () {
       acertarCores();
       tudo();
-      if (document.getElementById("co-form")) conferirEstoque();
+      if (document.getElementById("co-form") && !co.retomada) conferirEstoque();
     }, tudo);
     tudo();
   }

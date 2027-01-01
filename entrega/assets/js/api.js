@@ -24,7 +24,10 @@
       return r.json().catch(function () { return null; }).then(function (j) {
         if (r.ok) return j;
         var e = (j && j.erro) || {};
-        throw new Erro(r.status, e.codigo || "erro_interno", e.mensagem || "Não deu certo. Tente de novo.", e.campos);
+        var er = new Erro(r.status, e.codigo || "erro_interno", e.mensagem || "Não deu certo. Tente de novo.", e.campos);
+        /* o que alguns erros trazem a mais: peças em falta, valores novos do pedido e o pedido que já está em aberto */
+        er.itens = e.itens; er.valores = e.valores; er.pedido = e.pedido;
+        throw er;
       });
     }, function () {
       throw new Erro(0, "sem_conexao", "Sem conexão com o servidor. Confira a internet e tente de novo.");
@@ -78,13 +81,16 @@
     loja: {
       produtos: function (f) { return http("GET", "/produtos" + qs(f || {})).then(function (r) { return listaCores(r, true); }); },
       produto: function (id) { return http("GET", "/produtos/" + encodeURIComponent(id)).then(umaLoja); },
-      frete: function (cep) { return http("GET", "/frete" + qs({ cep: cep })); },
+      frete: function (cep, quantidade) { return http("GET", "/frete" + qs({ cep: cep, quantidade: quantidade })); },
       topo: function () { return http("GET", "/topo"); }
     },
     pedidos: {
       criar: function (d) { return http("POST", "/pedidos", d); },
       pagar: function (id, d) { return http("POST", "/pedidos/" + encodeURIComponent(id) + "/pagamento", d); },
-      get: function (id) { return http("GET", "/pedidos/" + encodeURIComponent(id)); }
+      get: function (id) { return http("GET", "/pedidos/" + encodeURIComponent(id)); },
+      /* o comprador desiste de um pedido que ainda espera pagamento */
+      cancelar: function (id) { return http("POST", "/pedidos/" + encodeURIComponent(id) + "/cancelar"); },
+      opcoes: function () { return http("GET", "/pagamento/opcoes"); }
     },
     admin: {
       pedidos: function (f) { return http("GET", "/admin/pedidos" + qs(f || {})); },
@@ -534,6 +540,10 @@
           throw falha(403, "email_nao_confirmado", "Confirme seu e-mail para continuar.");
         var e = d.entrega || {}, c = {};
         ["cep", "rua", "numero", "bairro", "cidade", "uf"].forEach(function (k) { if (!e[k]) c["entrega." + k] = "Campo obrigatório."; });
+        /* CEP de entrega grátis pede a cidade e o estado dele (igual ao servidor) */
+        var z = zonaLocal(e.cep);
+        if (z && e.cidade && sem(e.cidade).trim() !== sem(z[2])) c["entrega.cidade"] = "Este CEP é de " + z[2] + ". Confira o CEP ou a cidade.";
+        if (z && e.uf && String(e.uf).toUpperCase() !== "GO") c["entrega.uf"] = "Este CEP é de Goiás. Confira o estado.";
         if (Object.keys(c).length) throw falha(422, "validacao", "Confira o endereço.", c);
         var ps = copia(ler("produtos", [])), falta = [], itens = [];
         d.itens.forEach(function (i) {
@@ -547,9 +557,18 @@
           else { mexeEstoque(p, cor, -q); itens.push({ produtoId: p.id, nome: p.nome, corId: cor ? cor.id : null, corNome: cor ? cor.nome : null, quantidade: q, precoUnit: precoVigente(p) }); }
         });
         if (falta.length) { var er = falha(409, "estoque_insuficiente", "Alguns itens não têm estoque suficiente."); er.itens = falta; throw er; }
-        gravar("produtos", ps);
-        if (d.cpf) { u.cpf = digitos(d.cpf); salvarLista("usuarios", ler("usuarios", []), u); }
+        /* no máximo 2 pedidos esperando pagamento (aqui eles não expiram: só contam os das últimas 3 horas) */
+        var abertos = ler("pedidos", []).filter(function (o) { return o.cliente.id === u.id && o.status === "aguardando_pagamento" && o.criadoEm > diasAtras(0.125); });
+        if (abertos.length >= 2) {
+          var ab = falha(409, "pedidos_em_aberto", "Você já tem " + abertos.length + " pedidos esperando pagamento. Pague ou cancele um deles para fazer outro.");
+          ab.pedido = { id: abertos[0].id, numero: abertos[0].numero }; throw ab;
+        }
         var fr = fretePara(e.cep), sub = itens.reduce(function (s, i) { return s + i.quantidade * i.precoUnit; }, 0);
+        if (d.totalVisto != null && +d.totalVisto !== sub + (fr.valor || 0)) {
+          var mu = falha(409, "valores_mudaram", "O valor do pedido mudou. Confira o novo total e continue.");
+          mu.valores = { subtotal: sub, frete: fr.valor, total: sub + (fr.valor || 0), prazoDias: fr.prazoDias }; throw mu;
+        }
+        gravar("produtos", ps);
         var num = String(100100 + ler("pedidos", []).length + 5);
         var o = { id: idNovo("o_"), numero: num, criadoEm: agora(), status: "aguardando_pagamento",
           cliente: { id: u.id, nome: u.nome, email: u.email, telefone: u.telefone, nascimento: u.nascimento },
@@ -567,6 +586,7 @@
         var o = lista.filter(function (x) { return x.id === id && x.cliente.id === u.id; })[0];
         if (!o) throw falha(404, "nao_encontrado", "Pedido não encontrado.");
         if (o.status !== "aguardando_pagamento") throw falha(409, "transicao_invalida", "Este pedido não está aguardando pagamento.");
+        if (d.cpf && d.salvarCpf === true) { u.cpf = digitos(d.cpf); salvarLista("usuarios", ler("usuarios", []), u); }
         if (d.metodo === "pix") {
           o.pagamento.metodo = "pix"; o.pagamento.parcelas = 1; o.pagamento.status = "pendente"; salvarLista("pedidos", lista, o);
           var pend = ler("pix", {}); pend[o.id] = Date.now() + 8000; gravar("pix", pend);
@@ -583,6 +603,17 @@
           return { pedido: o, redirecionarPara: "asaas-demo.html?pedido=" + encodeURIComponent(o.id) };
         }
         throw falha(422, "validacao", "Escolha Pix ou cartão.");
+      }); },
+      opcoes: function () { return resposta(function () { return { parcelasMax: 6 }; }); },
+      cancelar: function (id) { return resposta(function () {
+        var u = exigeLogin(); pixPendentes();
+        var lista = ler("pedidos", []), o = lista.filter(function (x) { return x.id === id && x.cliente.id === u.id; })[0];
+        if (!o) throw falha(404, "nao_encontrado", "Pedido não encontrado.");
+        if (o.status !== "aguardando_pagamento") throw falha(409, "transicao_invalida", ORDEM.indexOf(o.status) >= 0 ? "Este pedido já foi pago. Para cancelar, fale com a loja." : "Este pedido não está mais aguardando pagamento.");
+        devolveEstoque(o);
+        o.status = "cancelado"; o.historico.push({ status: "cancelado", em: agora() }); salvarLista("pedidos", lista, o);
+        ["pix", "cartao"].forEach(function (k) { var x = ler(k, {}); if (x[id]) { delete x[id]; gravar(k, x); } });
+        return o;
       }); },
       get: function (id) { return resposta(function () {
         var u = exigeLogin(); pixPendentes();
@@ -617,7 +648,7 @@
         }
         if (d.status && d.status !== o.status) {
           var de = ORDEM.indexOf(o.status), para = ORDEM.indexOf(d.status);
-          var ok = (para >= 0 && de >= 0 && para === de + 1) || (d.status === "cancelado" && o.status !== "enviado" && o.status !== "cancelado");
+          var ok = (para >= 0 && de >= 0 && para === de + 1) || (d.status === "cancelado" && ["enviado", "cancelado", "expirado"].indexOf(o.status) < 0);
           if (!ok) throw falha(409, "transicao_invalida", "Não dá para mudar de \"" + o.status + "\" para \"" + d.status + "\".");
           if (d.status === "cancelado") {
             devolveEstoque(o);

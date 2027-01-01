@@ -19,7 +19,12 @@
   function msg(e) { return (e && e.mensagem) || REDE; }
   function param(n) { try { return new URLSearchParams(location.search).get(n); } catch (e) { return null; } }
   function emailOk(v) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v || "").trim()); }
-  function dataBR(iso) { var p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+  function dataBR(iso) {
+    /* data com hora vem em UTC: à noite o dia já é o seguinte lá */
+    var d = /T/.test(iso || "") ? new Date(iso) : null;
+    if (d && !isNaN(d)) iso = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    var p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : "";
+  }
   function dataISO(br) { var n = String(br || "").trim().split("/"); return n.length === 3 ? n[2] + "-" + n[1] + "-" + n[0] : null; }
   function selo(st) { return '<span class="st st--' + esc(st) + '">' + esc(STATUS_TXT[st] || st) + "</span>"; }
   /* Cancelado com estorno (contrato v1.5 §7): o comprador vê o que houve com o dinheiro.
@@ -548,7 +553,11 @@
       pagar.hidden = o.status !== "aguardando_pagamento";
       /* PROVISÓRIO: o prazo da reserva do estoque é do back-end */
       if (!pagar.hidden) pagar.innerHTML = "<p>Este pedido ainda não foi pago. O estoque fica reservado por pouco tempo.</p>" +
-        '<a class="btn" href="checkout.html?pedido=' + encodeURIComponent(o.id) + '">Pagar agora</a>';
+        '<div class="co-alert__acts"><a class="btn" href="checkout.html?pedido=' + encodeURIComponent(o.id) + '">Pagar agora</a>' +
+        '<button class="btn btn--light" type="button" data-cancelar>Cancelar pedido</button></div>' +
+        '<p class="form-alert" role="alert" data-cancelar-erro hidden></p>';
+      /* pago por aqui (o Pix caiu com a aba fechada): o que ele levou sai do carrinho */
+      if (["pago", "separado", "enviado"].indexOf(o.status) >= 0 && A.esvaziarCarrinhoDe) A.esvaziarCarrinhoDe(o.id);
 
       /* Linha do tempo: aguardando → pago → separado → enviado; datas do historico */
       var quando = {};
@@ -564,7 +573,7 @@
       }).join("");
       var s = $("[data-saida]");
       s.hidden = !saida;
-      var est = estornoDe(o);
+      var est = estornoDe(o) || (pag.status === "estornado" ? "feito" : "");   /* também o pagamento que chegou depois do prazo e voltou */
       if (saida) s.innerHTML = "<strong>" + esc(STATUS_TXT[o.status]) + (quando[o.status] ? " em " + esc(dataBR(quando[o.status])) : "") + ".</strong> " +
         esc(est === "feito" ? "O valor foi estornado para a forma de pagamento que você usou." : est === "andamento" ? "O estorno do valor está em andamento, pela mesma forma de pagamento." : frase(o.status));
 
@@ -673,7 +682,26 @@
       }, function (e) {
         espera(btn, false);
         if (e && e.status === 401) { irParaLogin(); return; }
-        if (e && e.status === 409) { semRetorno(); carregar(); return; }
+        if (e && e.codigo === "transicao_invalida") { semRetorno(); carregar(); return; }
+        /* falta um dado (o CPF que não ficou na conta): o checkout pede */
+        if (e && e.status === 422) { location.href = "checkout.html?pedido=" + encodeURIComponent(o.id); return; }
+        err.textContent = msg(e); err.hidden = false;
+      });
+    }
+
+    /* Cancelar: o 1º toque pergunta, o 2º cancela */
+    function cancelar(btn) {
+      var err = $("[data-cancelar-erro]");
+      if (!btn.hasAttribute("data-certeza")) { btn.setAttribute("data-certeza", ""); btn.textContent = "Sim, cancelar este pedido"; return; }
+      err.hidden = true;
+      espera(btn, true, "Cancelando…");
+      API.pedidos.cancelar(id).then(function (o) {
+        if (A.esquecerPedido) A.esquecerPedido(o.id);
+        render(o); $("[data-titulo]").focus();
+      }, function (e) {
+        espera(btn, false);
+        if (e && e.status === 401) { irParaLogin(); return; }
+        if (e && e.codigo === "transicao_invalida") { carregar(); return; }   /* já foi pago ou expirou: a tela mostra */
         err.textContent = msg(e); err.hidden = false;
       });
     }
@@ -692,6 +720,8 @@
       if (e.target.closest("[data-ped-retry]")) { carregar(); return; }
       var tn = e.target.closest("[data-asaas-tentar]");
       if (tn) { if (!tn.disabled) tentarDeNovo(tn); return; }
+      var ca = e.target.closest("[data-cancelar]");
+      if (ca) { if (!ca.disabled) cancelar(ca); return; }
       var c = e.target.closest("[data-copiar]");
       if (c) {
         copiar(c.getAttribute("data-copiar")).then(function () {
