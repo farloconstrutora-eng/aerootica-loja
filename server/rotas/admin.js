@@ -23,8 +23,7 @@ const camposProduto = {
   nome: z.string().trim().min(1, "Informe o nome.").max(160),
   categoria: z.enum(["armacoes", "sol"], { error: "Escolha o tipo." }),
   linha: z.enum(["propria", "grife"], { error: "Escolha a linha." }),
-  // sem marca no pedido continua sem marca: virar null apagaria a que está gravada
-  marca: z.string().trim().max(80).nullable().optional().transform((s) => (s === undefined ? s : s || null)),
+  marca: z.string().trim().max(80).nullable().optional().transform((s) => s || null),
   preco: centavos,
   precoPromocional: z.preprocess((v) => (v === "" ? null : v), centavos.nullable()).optional(),
   promocaoAte: z.union([dataISO, z.null(), z.literal("").transform(() => null)]).optional(),
@@ -238,7 +237,7 @@ export async function rotasAdmin(api) {
       await q.query(
         `insert into produtos (id, nome, categoria, linha, marca, preco, preco_promocional, promocao_ate, descricao, estoque, ativo)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false)`,
-        [novo, d.nome, d.categoria, d.linha, d.marca ?? null, d.preco, d.precoPromocional ?? null, d.promocaoAte ?? null, d.descricao || "", d.estoque || 0],
+        [novo, d.nome, d.categoria, d.linha, d.marca, d.preco, d.precoPromocional ?? null, d.promocaoAte ?? null, d.descricao || "", d.estoque || 0],
       );
       if (d.estoque) await q.query("insert into movimentos_estoque (produto_id, ajuste, motivo, usuario_id) values ($1, $2, 'cadastro do produto', $3)", [novo, d.estoque, req._usuario.id]);
       return novo;
