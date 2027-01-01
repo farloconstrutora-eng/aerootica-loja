@@ -30,6 +30,10 @@ roda o modo demo com localStorage. Nenhuma tela muda.
 - A loja está em demonstração. `LOJA_LANCADA=true` só no lançamento (exige as variáveis de verdade): roteiro em `.dev/handoff.md`.
 - Consulta ao banco tem prazo de 30 s (`server/db.js`); migração, 10 min.
 - Estoque é reservado ao criar o pedido e devolvido ao expirar/cancelar. Só `RESERVADO` devolve (evita devolver em dobro).
-- Webhook do Asaas responde 200 mesmo com erro de processamento (o Asaas pausa a fila com erro); o erro fica em `webhook_eventos`.
+- Webhook do Asaas com erro de processamento responde 500 (o Asaas reenvia) e a rotina de 1 min também tenta; depois de 8 vezes
+  responde 200 e avisa a loja, porque 15 erros seguidos param a fila inteira do Asaas. Só `processado_em` conta como repetido.
+- Cada cobrança do pedido fica na tabela `cobrancas`; só uma pode estar `aberta`. `pedidos.asaas_cobranca_id` é a atual ou a que foi
+  paga (é nela que o estorno vai). Ações de pagamento passam pela fila por pedido (`emFila`, em memória: 1 instância).
+- A tela guarda o pedido em aberto do carrinho em `aero800-pedido` (localStorage) e soma as peças dele de volta no estoque.
 - `successUrl` do cartão só funciona com o domínio cadastrado na conta Asaas; se o Asaas recusar, a cobrança sai sem ela.
 - Pix no sandbox exige uma chave Pix cadastrada na conta sandbox.

@@ -51,12 +51,25 @@ export async function conferirSenha(senha, guardado) {
 /* Datas no horário de Brasília (a promoção vale até 23:59 do dia, contrato §2) */
 const FMT_DIA = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
 export const hojeBrasilia = (d = new Date()) => FMT_DIA.format(d);
-export function diasUteisAPartirDeHoje(n) {
-  const d = new Date(`${hojeBrasilia()}T12:00:00-03:00`);
+/* Feriados nacionais: os de data fixa e os que andam com a Páscoa (Carnaval, Sexta-feira Santa e Corpus Christi). */
+const FERIADOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+const DA_PASCOA = [-48, -47, -2, 60];
+function pascoa(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return Date.UTC(ano, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1, 15);
+}
+function feriado(d) {
+  return FERIADOS.includes(d.toISOString().slice(5, 10)) || DA_PASCOA.includes(Math.round((d - pascoa(d.getUTCFullYear())) / 864e5));
+}
+export function diasUteisAPartirDeHoje(n, hoje = hojeBrasilia()) {
+  const d = new Date(`${hoje}T12:00:00-03:00`);
   while (n > 0) {
     d.setUTCDate(d.getUTCDate() + 1);
     const dia = d.getUTCDay();
-    if (dia !== 0 && dia !== 6) n--;
+    if (dia !== 0 && dia !== 6 && !feriado(d)) n--;
   }
   return hojeBrasilia(d);
 }
@@ -85,18 +98,39 @@ export function zonaLocal(cep) {
   return ZONAS.find((z) => n >= z.de && n <= z.ate) || null;
 }
 export function regiaoLocal(cep) { return !!zonaLocal(cep); }
+/* CEP de entrega grátis com outra cidade ou estado: devolve os campos com erro (o frete sai pelo CEP). */
+export function cidadeForaDoCep(cep, cidade, uf) {
+  const z = zonaLocal(cep);
+  if (!z) return {};
+  const nome = (s) => semAcento(s).replace(/[^a-z]+/g, " ").trim().replace(/ go$/, "");
+  const c = {};
+  if (nome(cidade) !== nome(z.cidade)) c.cidade = `Este CEP é de ${z.cidade}. Confira o CEP ou a cidade.`;
+  if (String(uf).trim().toUpperCase() !== "GO") c.uf = "Este CEP é de Goiás. Confira o estado.";
+  return c;
+}
 /* Frete. Goiânia e Aparecida de Goiânia: grátis. Fora: Correios (PAC ou SEDEX, o mais barato) cotado no Melhor Envio.
    Sem MELHOR_ENVIO_TOKEN/CEP_ORIGEM, ou se a cotação falhar, volta ao "a combinar" (valor null). */
 const PACOTE = { height: 8, width: 12, length: 18, weight: 0.3 }; // caixa de 1 armação (cm, kg)
 const MANUSEIO_DIAS = 1; // dia útil para separar e postar
+/* Várias armações num volume só, somando peso e volume: pilhas de até 10 caixas, lado a lado (cabe nos limites dos Correios). */
+function pacoteDe(qtd) {
+  return { height: PACOTE.height * Math.min(qtd, 10), width: PACOTE.width * Math.ceil(qtd / 10), length: PACOTE.length, weight: Math.round(PACOTE.weight * qtd * 10) / 10 };
+}
+/* Cotações dos últimos 30 min (CEP + quantidade): o preço que a tela mostrou vale no pedido, mesmo se a API cair no meio. */
+const COTACAO_MS = 30 * 60000;
+const cotacoes = new Map();
 
-export async function fretePara(cep, env = process.env) {
+export async function fretePara(cep, env = process.env, qtd = 1) {
   const d = digitos(cep);
   if (d.length !== 8) throw validacao({ cep: "Informe os 8 números do CEP." }, "CEP inválido.");
   const z = zonaLocal(d);
   if (z) return { tipo: "local", valor: 0, prazoDias: 2, cidade: z.cidade, uf: "GO", aviso: "Para a região do Senador Canedo, a entrega leva 1 dia ou mais." };
   const combinar = { tipo: "correio", valor: null, prazoDias: 7, cidade: null, uf: null };
   if (!env.MELHOR_ENVIO_TOKEN || !env.CEP_ORIGEM) return combinar;
+  const n = Math.min(1000, Math.max(1, Math.floor(Number(qtd) || 1)));
+  const chave = `${d}:${n}`;
+  const guardada = cotacoes.get(chave);
+  if (guardada && Date.now() - guardada.em < COTACAO_MS) return { ...guardada.frete };
   try {
     const r = await fetch(`${env.MELHOR_ENVIO_URL || "https://melhorenvio.com.br"}/api/v2/me/shipment/calculate`, {
       method: "POST",
@@ -106,16 +140,20 @@ export async function fretePara(cep, env = process.env) {
         Authorization: `Bearer ${env.MELHOR_ENVIO_TOKEN}`,
         "User-Agent": `Aero Otica (${env.SMTP_USER || "contato"})`,
       },
-      body: JSON.stringify({ from: { postal_code: digitos(env.CEP_ORIGEM) }, to: { postal_code: d }, package: PACOTE, services: "1,2" }),
+      body: JSON.stringify({ from: { postal_code: digitos(env.CEP_ORIGEM) }, to: { postal_code: d }, package: pacoteDe(n), services: "1,2" }),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const ok = (await r.json()).filter((s) => !s.error && Number(s.custom_price ?? s.price) > 0);
     if (!ok.length) throw new Error("nenhum serviço disponível");
     const s = ok.sort((a, b) => Number(a.custom_price ?? a.price) - Number(b.custom_price ?? b.price))[0];
-    return {
+    const dias = Number(s.custom_delivery_time ?? s.delivery_time);
+    const frete = {
       tipo: "correio", valor: Math.round(Number(s.custom_price ?? s.price) * 100),
-      prazoDias: Number(s.custom_delivery_time ?? s.delivery_time) + MANUSEIO_DIAS, servico: s.name, cidade: null, uf: null,
+      prazoDias: dias > 0 ? dias + MANUSEIO_DIAS : combinar.prazoDias, servico: s.name, cidade: null, uf: null,
     };
+    if (cotacoes.size > 2000) cotacoes.clear();
+    cotacoes.set(chave, { em: Date.now(), frete });
+    return { ...frete };
   } catch (e) {
     console.error(`[frete] cotação falhou, frete a combinar: ${e.message}`);
     return combinar;

@@ -110,7 +110,7 @@ export async function rotasLoja(api) {
     return p;
   });
 
-  api.get("/frete", async (req) => fretePara(req.query?.cep));
+  api.get("/frete", async (req) => fretePara(req.query?.cep, process.env, req.query?.quantidade));
 
   api.get("/fotos/:arquivo", async (req, reply) => {
     const id = String(req.params.arquivo).replace(/\.webp$/, "");

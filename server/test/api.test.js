@@ -176,8 +176,8 @@ test("webhook do Asaas: token obrigatório, confere valor e não processa evento
   assert.equal((await req("GET", `/api/pedidos/${o.id}`, { cookie: c })).json.status, "pago");
   const rep = await req("POST", "/api/webhooks/asaas", { corpo: ev("evt_ok", o.total / 100), headers: H });
   assert.equal(rep.json.repetido, true);
-  const n = (await db.query("select count(*)::int as n from notificacoes where pedido_id = $1", [o.id])).rows[0].n;
-  assert.equal(n, 1);
+  const avisos = (await db.query("select tipo from notificacoes where pedido_id = $1 order by criada_em", [o.id])).rows.map((x) => x.tipo);
+  assert.deepEqual(avisos, ["pagamento_conferir", "pedido_pago"]); // o valor errado avisa a loja; o certo paga uma vez só
 });
 
 test("painel: produto novo nasce escondido, não ativa sem foto, estoque ajusta com registro", async () => {

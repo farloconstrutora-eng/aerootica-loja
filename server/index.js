@@ -38,8 +38,11 @@ app.log.info({ pagamento: app.pagador.modo, asaas: cfg.asaasChave ? cfg.asaasUrl
    os resultados agendados a cada 3 s; uma vez por dia (e ao subir) limpa o que venceu. */
 const rotinas = criarRotinas(app.log);
 const relogios = [
-  setInterval(() => rotinas.rodar("expirar", app.pedidos.expirarVencidos), 60_000),
-  setInterval(() => rotinas.rodar("webhooks", () => app.pedidos.reprocessarWebhooks?.()), 60_000),
+  // os avisos do Asaas que falharam vêm antes de expirar: um deles pode ser o pagamento
+  setInterval(() => rotinas.rodar("expirar", async () => {
+    await app.pedidos.reprocessarEventos().catch((e) => app.log.error(e, "reprocessar avisos do Asaas falhou"));
+    return app.pedidos.expirarVencidos();
+  }), 60_000),
   setInterval(() => rotinas.rodar("limpeza", () => limparBanco(db)), 24 * 3600_000),
 ];
 if (app.pagador.modo === "simulado") relogios.push(setInterval(() => rotinas.rodar("simulacoes", app.pedidos.processarSimulacoes), 3_000));

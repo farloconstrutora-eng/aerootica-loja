@@ -30,7 +30,7 @@ test("fora da região: o serviço mais barato, em centavos, com 1 dia de manusei
   }));
 
 test("API fora do ar: a combinar", () =>
-  comFetch({ ok: false, status: 500 }, async () => assert.equal((await fretePara("01001000", ENV)).valor, null)));
+  comFetch({ ok: false, status: 500 }, async () => assert.equal((await fretePara("01002000", ENV)).valor, null)));
 
 test("grátis só em Goiânia e Aparecida de Goiânia, com o aviso da região do Senador Canedo", async () => {
   const go = await fretePara("74230010", ENV);

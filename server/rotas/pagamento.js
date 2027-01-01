@@ -1,7 +1,7 @@
 // Pedido e pagamento do comprador (contrato §6), webhook do Asaas e a página do cartão no modo simulado.
 import crypto from "node:crypto";
 import { COLS_PEDIDO, pedido as mapPedido } from "../modelos.js";
-import { exigeLogin } from "../sessao.js";
+import { exigeLogin, limitar } from "../sessao.js";
 import { falha } from "../util.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -18,9 +18,13 @@ export async function rotasPagamento(api) {
 
   api.post("/pedidos", async (req, reply) => {
     const u = await exigeLogin(req);
+    limitar(req, "pedido", 30, 15 * 60000); // cada pedido segura peças do estoque
     const o = await pedidos.criar(u, req.body || {});
     return reply.status(201).send(o);
   });
+
+  /* O que a tela precisa saber para montar o pagamento */
+  api.get("/pagamento/opcoes", async () => ({ parcelasMax: cfg.parcelasMax }));
 
   api.post("/pedidos/:id/pagamento", async (req) => {
     const u = await exigeLogin(req);
@@ -32,6 +36,12 @@ export async function rotasPagamento(api) {
     return pedidos.pagar(u, req.params.id, req.body || {});
   });
 
+  /* O comprador desiste do próprio pedido enquanto ele espera o pagamento */
+  api.post("/pedidos/:id/cancelar", async (req) => {
+    const u = await exigeLogin(req);
+    return pedidos.cancelarPeloCliente(u, req.params.id);
+  });
+
   api.get("/pedidos/:id", async (req) => {
     const u = await exigeLogin(req);
     await pedidos.processarSimulacoes();
@@ -41,44 +51,18 @@ export async function rotasPagamento(api) {
     return mapPedido(o);
   });
 
-  /* ---------- Webhook do Asaas (§6). Responde 200 mesmo com erro de processamento, para o Asaas não pausar a fila; o erro fica em webhook_eventos. ---------- */
+  /* ---------- Webhook do Asaas (§6). Erro ao processar responde 500, para o Asaas mandar de novo; a rotina de 1 min também
+     tenta (pedidos.js, reprocessarEventos). Depois de algumas tentativas responde 200, para o Asaas não parar a fila inteira. ---------- */
   api.post("/webhooks/asaas", async (req, reply) => {
     if (!tokenConfere(req.headers["asaas-access-token"], cfg.asaasWebhookToken)) {
       req.log.warn("webhook do Asaas com token errado ou ausente");
       return reply.status(401).send({ erro: { codigo: "nao_autenticado", mensagem: "Token inválido." } });
     }
-    const ev = req.body || {};
-    const pay = ev.payment || {};
-    const idEvento = String(ev.id || `${ev.event}:${pay.id}:${pay.status}`);
-    const novo = await db.query("insert into webhook_eventos (id, evento, payload) values ($1, $2, $3) on conflict (id) do nothing returning id", [idEvento, String(ev.event || ""), JSON.stringify(ev)]);
-    if (!novo.rows.length) return { ok: true, repetido: true };
-
-    let resultado = "ignorado";
-    try {
-      const pedidoId = pay.externalReference;
-      const { rows } = pedidoId
-        ? await db.query("select id, asaas_cobranca_id, asaas_parcelamento_id from pedidos where id = $1", [pedidoId])
-        : { rows: [] };
-      const p = rows[0];
-      const daCobrancaAtual = p && (pay.id === p.asaas_cobranca_id || (pay.installment && pay.installment === p.asaas_parcelamento_id));
-      if (!p) resultado = "pedido_nao_encontrado";
-      else if (["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"].includes(ev.event)) {
-        resultado = await pedidos.confirmarPagamento(p.id, { valorCentavos: pay.installment ? null : Math.round(Number(pay.value) * 100) });
-      } else if (["PAYMENT_CREDIT_CARD_CAPTURE_REFUSED", "PAYMENT_REPROVED_BY_RISK_ANALYSIS"].includes(ev.event)) {
-        resultado = daCobrancaAtual ? await pedidos.recusarPagamento(p.id) : "cobranca_antiga";
-      } else if (ev.event === "PAYMENT_REFUNDED") {
-        resultado = await pedidos.concluirEstorno(p.id);
-      } else if (ev.event === "PAYMENT_REFUND_DENIED") {
-        resultado = await pedidos.falhaEstorno(p.id);
-      }
-      await db.query("update webhook_eventos set processado_em = now(), erro = $2 where id = $1", [idEvento, resultado.startsWith("valor_diferente") ? resultado : null]);
-    } catch (e) {
-      req.log.error(e, "erro ao processar webhook do Asaas");
-      await db.query("update webhook_eventos set erro = $2 where id = $1", [idEvento, String(e.message).slice(0, 500)]);
-      resultado = "erro";
-    }
-    req.log.info({ evento: ev.event, resultado }, "webhook do Asaas");
-    return { ok: true };
+    const ev = req.body && typeof req.body === "object" ? req.body : {};
+    const r = await pedidos.receberEvento(ev);
+    req.log.info({ evento: ev.event, resultado: r.resultado }, "webhook do Asaas");
+    if (!r.ok) return reply.status(500).send({ erro: { codigo: "erro_interno", mensagem: "Evento não processado. Mande de novo." } });
+    return r.repetido ? { ok: true, repetido: true } : { ok: true };
   });
 
   /* ---------- Modo simulado: página do "Asaas" para o cartão (aprovar, recusar ou voltar sem pagar) ---------- */
@@ -111,15 +95,18 @@ button.ok{background:#1b1b1b;color:#fff}</style></head><body><main>
     return reply.type("text/html; charset=utf-8").header("Cache-Control", "no-store").send(html);
   });
 
-  api.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string" }, (req, corpo, feito) => {
-    feito(null, Object.fromEntries(new URLSearchParams(corpo)));
-  });
-  api.post("/simulador/cartao/:id", async (req, reply) => {
-    const o = await pedidoDoComprador(req);
-    const r = req.body?.r;
-    if (o.status === "aguardando_pagamento" && (r === "aprovado" || r === "recusado")) {
-      await pagador.agendar(o.id, r === "aprovado" ? "confirmar" : "recusar", 3);
-    }
-    return reply.redirect(voltar(o), 303);
+  // formulário comum (urlencoded) só nesta página: o resto da API aceita só JSON, que outro site não consegue mandar
+  await api.register(async (sim) => {
+    sim.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string" }, (req, corpo, feito) => {
+      feito(null, Object.fromEntries(new URLSearchParams(corpo)));
+    });
+    sim.post("/simulador/cartao/:id", async (req, reply) => {
+      const o = await pedidoDoComprador(req);
+      const r = req.body?.r;
+      if (o.status === "aguardando_pagamento" && (r === "aprovado" || r === "recusado")) {
+        await pagador.agendar(o.id, r === "aprovado" ? "confirmar" : "recusar", 3);
+      }
+      return reply.redirect(voltar(o), 303);
+    });
   });
 }

@@ -264,7 +264,9 @@
   function chip(st) { return '<span class="st st--' + esc(st) + '">' + esc(STATUS_TXT[st] || st) + "</span>"; }
   /* Estorno automático ao cancelar pedido pago (contrato v1.5 §7): etiqueta ao lado do status.
      Cores do FARLO-71: grafite = estornado, âmbar = em andamento, vermelho = falhou (a loja faz pelo app do Asaas). */
-  var ESTORNO = { estornado: ["ok", "Estornado"], estorno_pendente: ["pend", "Estorno em andamento"], estorno_falhou: ["falhou", "Estorno falhou"] };
+  var ESTORNO = { estornado: ["ok", "Estornado"], estorno_pendente: ["pend", "Estorno em andamento"], estorno_falhou: ["falhou", "Estorno falhou"],
+    /* feitos direto no Asaas: o servidor não deixa enviar */
+    estornado_parcial: ["falhou", "Estorno parcial"], em_disputa: ["falhou", "Pagamento contestado"] };
   function estorno(o) { return (o && o.pagamento && ESTORNO[o.pagamento.status]) || null; }
   function estTag(o) { var e = estorno(o); return e ? '<span class="est est--' + e[0] + '">' + e[1] + "</span>" : ""; }
   function probAberto(o) { return !!(o.problema && !o.problema.resolvidoEm); }
@@ -872,7 +874,7 @@
     }, function (e) { btn.disabled = false; if (!fechado) odMsg(msg(e)); });
   }
   function perguntarCancelar(o) {
-    var pago = foiPago(o);
+    var pago = foiPago(o) && ["estornado", "em_disputa"].indexOf(o.pagamento.status) < 0;   /* esses já voltaram (ou estão presos) no Asaas */
     confirmar({
       titulo: "Cancelar o pedido nº " + o.numero + "?",
       /* contrato v1.5 §7: pedido pago → o servidor pede o estorno ao Asaas no mesmo PATCH */

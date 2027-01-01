@@ -76,7 +76,7 @@ export async function semearPedidosTeste(db, cfg, { log = console.log, conf } = 
   for (const c of CENARIOS) {
     const itens = livres.slice(k, k + c.pecas).map((p) => ({ produtoId: p.id, quantidade: 1 }));
     k += c.pecas;
-    const o = await servico.criar(u, { itens, entrega: c.correio ? ENDERECO_SP : endereco });
+    const o = await servico.criar(u, { itens, entrega: c.correio ? ENDERECO_SP : endereco }, { semLimite: true });
     await db.query(
       `update pedidos set pagamento = pagamento || $2::jsonb, asaas_cobranca_id = $3, pagamento_expira_em = now() + interval '3 days' where id = $1`,
       [o.id, JSON.stringify({ metodo: c.metodo, parcelas: c.parcelas || 1 }), `teste_${o.id}`],

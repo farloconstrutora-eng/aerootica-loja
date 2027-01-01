@@ -39,7 +39,7 @@ with i as (select x->>'produtoId' p, x->>'corId' c, (x->>'quantidade')::int q fr
  a as (update produto_cores set estoque = estoque + s.q from (select c, sum(q)::int q from i where c is not null group by c) s
        where id = s.c and estoque is not null)
 update produtos set estoque = estoque + s.q from (select p, sum(q)::int q from i group by p) s where id = s.p;
-truncate usuarios, pedidos, sessoes, tokens, simulacoes, notificacoes, webhook_eventos, movimentos_estoque;
+truncate usuarios, pedidos, cobrancas, sessoes, tokens, simulacoes, notificacoes, webhook_eventos, movimentos_estoque, operacoes_painel;
 alter sequence pedidos_numero_seq restart;
 commit;
 ```
