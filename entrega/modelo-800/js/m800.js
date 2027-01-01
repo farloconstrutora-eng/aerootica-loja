@@ -1014,6 +1014,7 @@
   function depoisDeEntrar(u, criou) {
     co.usuario = u; pintarConta(); topo(); aviso("");
     $("[data-conta-criada]").hidden = !criou;
+    if (u.emailAtivo === false) $("[data-conta-criada]").textContent = "Conta criada.";   /* envio desligado: não saiu link */
     go(2);
   }
   function entrar(btn) {

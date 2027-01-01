@@ -226,6 +226,7 @@
   }
   function endereco(o) {
     var e = o.entrega || {};
+    if (o.cliente.apagado) return e.cidade + " - " + e.uf + " (endereço apagado a pedido do cliente)";
     return e.rua + ", " + e.numero + (e.complemento ? " " + e.complemento : "") + " · " + e.bairro + ", " + e.cidade + " - " + e.uf + ", CEP " + String(e.cep || "").replace(/^(\d{5})(\d{3})$/, "$1-$2");
   }
   function telTxt(t) {
@@ -646,7 +647,7 @@
         row("Compra", compraTxt(o.criadoEm) + ", " + hora(o.criadoEm)) +
         (ent ? row("Prazo de entrega", "<strong>até " + ddmm(o.entrega.prazo) + "</strong> (" + quando(o.entrega.prazo) + ")") + row("Situação", sitTxt) : "") +
         row("Comprador", esc(o.cliente.nome)) +
-        row("Telefone", esc(telTxt(o.cliente.telefone))) +
+        (o.cliente.apagado ? "" : row("Telefone", esc(telTxt(o.cliente.telefone)))) +
         (o.cliente.email ? row("E-mail", esc(o.cliente.email)) : "") +
         row("Entrega", esc(endereco(o)) + "<br><span class=\"muted\">" + (local(o) ? "Entrega local, feita pela loja" : "Correio") + "</span>" +
           /* serviço cotado na compra: a loja posta por ele (o frete cobrado é o desse serviço) */
@@ -664,8 +665,8 @@
       (acoes ? '<div class="od__acts">' + acoes + "</div>" : "") +
       '<div class="od__envio" data-envio-form hidden></div>' +
       '<button class="btn btn--block btn--light od__prob" type="button" data-prob>' + (probAberto(o) ? "Resolver problema" : "Marcar problema") + "</button>" +
-      '<a class="btn btn--block btn--light od__wa" href="https://wa.me/' + waNumero(o.cliente.telefone) + "?text=" + encodeURIComponent("Olá, " + primeiroNome(o.cliente.nome) + "! Aqui é da Aero Ótica, sobre o seu pedido nº " + o.numero + ".") +
-        '" target="_blank" rel="noopener">' + A.icons.wa + "Falar com " + esc(primeiroNome(o.cliente.nome)) + ' no WhatsApp<span class="sr-only"> (abre em nova aba)</span></a>' +
+      (o.cliente.apagado ? "" : '<a class="btn btn--block btn--light od__wa" href="https://wa.me/' + waNumero(o.cliente.telefone) + "?text=" + encodeURIComponent("Olá, " + primeiroNome(o.cliente.nome) + "! Aqui é da Aero Ótica, sobre o seu pedido nº " + o.numero + ".") +
+        '" target="_blank" rel="noopener">' + A.icons.wa + "Falar com " + esc(primeiroNome(o.cliente.nome)) + ' no WhatsApp<span class="sr-only"> (abre em nova aba)</span></a>') +
       (podeCancelar ? '<button class="link link--quiet od__cancel" type="button" data-cancelar>Cancelar pedido</button>'
         : o.status === "enviado" ? '<p class="help od__nocancel">Pedido enviado não pode ser cancelado por aqui.</p>' : "");
     var r = $("#rastreio-cod", m);

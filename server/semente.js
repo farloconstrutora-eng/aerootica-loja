@@ -6,6 +6,8 @@ import path from "node:path";
 import vm from "node:vm";
 import crypto from "node:crypto";
 import { hashSenha, tokenAleatorio, hashToken } from "./util.js";
+import { cancelarLinksSenha } from "./sessao.js";
+import { mascarar } from "./email.js";
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -51,12 +53,14 @@ export async function semear(db, { log = console.log } = {}) {
 
 /* Conta admin a partir de ADMIN_EMAIL. Com ADMIN_SENHA (uso local e testes), a senha vem dela.
    Sem ADMIN_SENHA (produção), a conta nasce sem senha e o log mostra um link de primeiro acesso, de uso único,
-   para a própria pessoa criar a senha. Enquanto a senha não for criada, cada novo boot gera um link novo. */
+   para a própria pessoa criar a senha. Enquanto a senha não for criada, cada novo boot gera um link novo (só o último vale).
+   Conta que já existia só vira admin com a senha dela se o e-mail estiver confirmado: sem isso, quem cadastrasse antes o
+   e-mail da dona ganhava o painel. */
 export async function garantirAdmin(db, { log = console.log, urlPublica = urlDoAmbiente() } = {}) {
   const email = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   if (!email) return;
   const senha = process.env.ADMIN_SENHA || "";
-  const existe = await db.query("select id, papel, senha_hash from usuarios where email = $1", [email]);
+  const existe = await db.query("select id, papel, email_confirmado from usuarios where email = $1", [email]);
   let id = existe.rows[0]?.id;
   if (!id) {
     id = "u_admin_" + Date.now().toString(36);
@@ -67,15 +71,28 @@ export async function garantirAdmin(db, { log = console.log, urlPublica = urlDoA
     );
     log(`[admin] conta do painel criada para ${email}`);
   } else if (existe.rows[0].papel !== "admin") {
-    await db.query("update usuarios set papel = 'admin' where id = $1", [id]);
+    if (existe.rows[0].email_confirmado) {
+      await db.query("update usuarios set papel = 'admin' where id = $1", [id]);
+    } else {
+      const nova = senha ? await hashSenha(senha) : "pendente";
+      await db.tx(async (q) => {
+        await q.query("update usuarios set papel = 'admin', email_confirmado = true, senha_hash = $2 where id = $1", [id, nova]);
+        await q.query("delete from sessoes where usuario_id = $1", [id]);
+        await q.query("delete from tokens where usuario_id = $1", [id]);
+      });
+      log(`[admin] ${email} já tinha conta sem e-mail confirmado: a senha antiga e as sessões dela foram canceladas`);
+    }
     log(`[admin] ${email} virou admin`);
   }
   const { rows } = await db.query("select senha_hash from usuarios where id = $1", [id]);
   if (rows[0].senha_hash === "pendente") {
     const token = tokenAleatorio();
+    await cancelarLinksSenha(db, id); // os links dos boots anteriores estão no log
     await db.query("insert into tokens (hash, usuario_id, tipo, expira_em) values ($1, $2, 'redefinir_senha', now() + interval '48 hours')", [hashToken(token), id]);
     log(`[admin] PRIMEIRO ACESSO de ${email}: abra este link para criar a senha do painel (vale 48 h, uso único): ${urlPublica}/entrega/modelo-800/redefinir-senha.html?token=${token}`);
   }
+  const admins = (await db.query("select email from usuarios where papel = 'admin' order by criado_em")).rows;
+  if (admins.length > 1) log(`[admin] atenção: ${admins.length} contas abrem o painel (${admins.map((a) => mascarar(a.email)).join(", ")}). Confira se todas ainda devem ter acesso.`);
 }
 
 function urlDoAmbiente() {

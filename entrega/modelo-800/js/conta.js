@@ -52,6 +52,12 @@
   function marcarCriada() { try { sessionStorage.setItem(CRIADA, "1"); } catch (e) { /* sem armazenamento: a linha não aparece */ } }
   function lerCriada() { try { var v = sessionStorage.getItem(CRIADA); sessionStorage.removeItem(CRIADA); return !!v; } catch (e) { return false; } }
   /* "Reenviar e-mail": vira "E-mail reenviado" e fica desativado por 60 s; st = linha de status para o 429 e a rede */
+  /* Sem e-mail (envio desligado ou falhou): quem resolve é a loja */
+  function falarComLoja(el, txt) {
+    el.innerHTML = esc(txt) + ' <a class="link link--quiet" href="' + A.wa("Olá, Aero Ótica! Preciso de ajuda com a minha conta no site.") + '" target="_blank" rel="noopener">Falar no WhatsApp</a>';
+    el.hidden = false;
+  }
+  function semEmail(e) { return !!e && (e.codigo === "email_desligado" || e.codigo === "email_nao_enviado"); }
   function reenviar(btn, st) {
     if (btn.disabled) return;
     var txt = btn.textContent;
@@ -63,6 +69,7 @@
     }, function (e) {
       btn.disabled = false; btn.textContent = txt;
       if (e && e.status === 401) { irParaLogin(); return; }
+      if (st && semEmail(e)) { falarComLoja(st, msg(e)); return; }
       if (st) st.textContent = e && e.codigo === "muitas_tentativas" ? "Espere um minuto para pedir de novo." : msg(e);
     });
   }
@@ -248,6 +255,7 @@
         var ok = $("[data-ok]"); ok.hidden = false; ok.focus();
       }, function (err) {
         espera(btn, false);
+        if (semEmail(err)) { falarComLoja($("[data-alert]", f), msg(err)); return; }
         if (errosServidor(err && err.campos, { email: "e-email" })) return;
         alerta(f, msg(err));
       });
@@ -326,10 +334,11 @@
 
     var aviso = $("[data-email-aviso]"), criada = lerCriada();
     function pintarEmail(u) {
-      var pendente = u.emailConfirmado === false;
+      var pendente = u.emailConfirmado === false && u.emailAtivo !== false;   /* envio desligado: não há link para pedir */
       aviso.hidden = !pendente;
       if (pendente) $("[data-email-para]", aviso).textContent = u.email;
       $("[data-conta-criada]").hidden = !criada;
+      if (u.emailAtivo === false) $("[data-conta-criada]").textContent = "Conta criada.";
     }
     $("[data-reenviar]", aviso).addEventListener("click", function () { reenviar(this, $("[data-reenviar-st]", aviso)); });
     /* Conta admin (papel "admin"): data de nascimento opcional (pedido do Pedro, 08/12) */
@@ -341,10 +350,14 @@
       if (opc) i.removeAttribute("aria-required"); else i.setAttribute("aria-required", "true");
     }
     function ola(u) { $("[data-ola]").textContent = "Olá, " + String(u.nome || "").trim().split(/\s+/)[0] + "."; }
-    function preencher(u) {
+    /* depois de salvar um formulário, só ele é refeito: o que foi digitado no outro e ainda não foi salvo fica */
+    function preencherDados(u) {
       usuario = u; ola(u); pintarEmail(u); pintarNasc(u);
       fd.nome.value = u.nome || ""; fd.email.value = u.email || "";
       fd.telefone.value = A.maskPhone(u.telefone || ""); fd.nascimento.value = dataBR(u.nascimento); fd.cpf.value = A.maskCpf(u.cpf || "");
+      fd.aceitaNovidades.checked = !!u.aceitaNovidades;
+    }
+    function preencherEnd(u) {
       var e = u.endereco;
       $("[data-sem-end]").hidden = !!e;
       fa.cep.value = e ? A.maskCep(e.cep) : ""; fa.rua.value = e ? e.rua : ""; fa.numero.value = e ? e.numero : "";
@@ -353,7 +366,7 @@
     function carregar() {
       $("[data-wait]").hidden = false; $("[data-erro]").hidden = true;
       API.conta.get().then(function (u) {
-        preencher(u);
+        preencherDados(u); preencherEnd(u);
         $("[data-wait]").hidden = true; $("[data-on]").hidden = false;
         /* a página abriu escondida: leva à seção do endereço (#pedidos etc.) depois de mostrar */
         var alvo = location.hash && document.getElementById(location.hash.slice(1));
@@ -387,9 +400,10 @@
       if (!ok) { alerta(fd, "Confira os campos marcados."); focaInvalido(fd); return; }
       espera(btn, true, "Salvando…");
       API.conta.salvar({ nome: fd.nome.value.trim(), telefone: A.digits(fd.telefone.value),
-        nascimento: fd.nascimento.value.trim() ? dataISO(fd.nascimento.value) : null, cpf: A.digits(fd.cpf.value) || null
+        nascimento: fd.nascimento.value.trim() ? dataISO(fd.nascimento.value) : null, cpf: A.digits(fd.cpf.value) || null,
+        aceitaNovidades: fd.aceitaNovidades.checked
       }).then(function (u) {
-        espera(btn, false); preencher(u); okMsg(fd, "Dados salvos.");
+        espera(btn, false); preencherDados(u); okMsg(fd, "Dados salvos.");
       }, function (err) {
         espera(btn, false);
         if (err && err.status === 401) { irParaLogin(); return; }
@@ -441,7 +455,7 @@
       API.conta.salvar({ endereco: { cep: A.digits(fa.cep.value), rua: fa.rua.value.trim(), numero: fa.numero.value.trim(),
         complemento: fa.complemento.value.trim(), bairro: fa.bairro.value.trim(), cidade: fa.cidade.value.trim(), uf: fa.uf.value }
       }).then(function (u) {
-        espera(btn, false); preencher(u); okMsg(fa, "Endereço salvo.");
+        espera(btn, false); preencherEnd(u); okMsg(fa, "Endereço salvo.");
       }, function (err) {
         espera(btn, false);
         if (err && err.status === 401) { irParaLogin(); return; }
@@ -702,6 +716,13 @@
     });
     carregar();
   }
+
+  /* Voltar do navegador depois de sair: a página guardada na memória ainda mostra nome, endereço e pedido. Carrega de novo. */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted || !$("[data-conta-pg], [data-pedido-pg]")) return;
+    document.documentElement.style.visibility = "hidden";
+    location.reload();
+  });
 
   A.ready(function () {
     paginaEntrar();
